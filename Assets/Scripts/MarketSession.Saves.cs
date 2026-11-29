@@ -10,6 +10,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal const int MonthSaveSlots = 12; // 한 캠페인에 보관할 월초 스냅샷 수
         private GameSaveStore commonSaveStore; // 같은 설치에서 공유하는 자동 및 수동 저장소
         private GameSaveStore monthSaveStore; // 현재 캠페인의 식별자로 제한된 월초 저장소
+        private GameSaveStore demoHandoffStore; // 본편에서 데모 원본을 읽는 전용 저장소
+        private bool demoHandoffSaved; // 현재 데모 진행의 마감 인계 기록 성공 여부
         private int observedSaveDay; // 자동 저장 여부를 판별할 직전 거래일
         private int observedSettlementDay; // 장 마감 직후 자동 저장 기준일
         private bool saveMenuPaused; // 저장 메뉴가 시장 시간을 가리고 있는 상태
@@ -17,8 +19,23 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal event Action<TradingCampaign> CampaignReplaced; // 복원한 캠페인과 화면 관찰자를 다시 연결하는 알림
         internal string SaveMessage { get; private set; } = string.Empty; // 저장 작업과 복구 안내의 화면 문구
 
-        private static string SaveRoot => Path.Combine(Application.persistentDataPath, "CampaignSaves"); // 게임 설치마다 유지되는 공통 저장 폴더
+#if GAMMA_DEMO // 데모 플레이어를 만들 때만 전달하는 컴파일 구분
+        internal static bool IsDemoBuild => true; // 데모 실행 파일에서만 체험 제한
+#else // 에디터와 기존 개발 및 본편 실행
+        internal static bool IsDemoBuild => false; // 기존과 같은 전체 기간의 진행
+#endif // 플레이어별 실행 규칙 선택 완료
+
+        private static string SaveRoot => GameSaveStore.CampaignDirectory(ProfileRoot(), IsDemoBuild); // 같은 제품의 실행 종류별 저장 폴더
         private GameSaveStore CommonSaveStore => commonSaveStore ??= new GameSaveStore(SaveRoot); // 자동과 세 수동 위치의 공통 파일 접근
+        private GameSaveStore DemoHandoffStore => demoHandoffStore ??= new GameSaveStore(GameSaveStore.CampaignDirectory(ProfileRoot(), demoMode: true)); // 본편에서 사용할 같은 프로필의 데모 원본 위치
+        internal bool HasDemoHandoff => !IsDemoBuild && DemoHandoffStore.Exists(CampaignSaveSlot.DemoHandoff); // 본편 저장 메뉴에서만 데모 이어하기 표시
+        internal bool DemoHandoffSaved => demoHandoffSaved; // 데모 마감 화면에 보여 줄 실제 저장 결과
+
+        private static string ProfileRoot() // 신규 배포본의 독립 프로필 검증 경로 선택
+        {
+            var location = Environment.GetEnvironmentVariable("PROJECT_GAMMA_PROFILE_ROOT"); // 실제 시작 프로세스에 지정할 격리 프로필
+            return !string.IsNullOrWhiteSpace(location) && Path.IsPathRooted(location) ? Path.GetFullPath(location) : Application.persistentDataPath; // 정상 실행은 기존 Unity의 사용자 저장 위치 사용
+        }
 
         internal bool HasSave(CampaignSaveSlot slot) => CommonSaveStore.Exists(slot); // 버튼에 표시할 공통 슬롯 존재 여부
 
@@ -27,6 +44,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal bool TrySave(CampaignSaveSlot slot) => WriteSave(CommonSaveStore, slot, reportSuccess: true); // 수동이나 빠른 저장 요청 처리
 
         internal bool TryLoad(CampaignSaveSlot slot) => RestoreFrom(CommonSaveStore, slot); // 자동 또는 수동 진행 불러오기
+
+        internal bool TryContinueDemo() => !IsDemoBuild && RestoreFrom(DemoHandoffStore, CampaignSaveSlot.DemoHandoff, demoHandoff: true); // 본편에서 검증한 데모 진행만 명시적으로 불러오기
+
+        internal void SaveDemoHandoff() // 실제 데모 마감의 별도 파일 저장과 재시도
+        {
+            if (Campaign.IsDemoLimitReached && !demoHandoffSaved) // 현재 정산에 대한 첫 기록 또는 실패 뒤 다시 쓰기
+            {
+                demoHandoffSaved = WriteSave(CommonSaveStore, CampaignSaveSlot.DemoHandoff); // 이후 본편이 읽을 마감의 독립 저장
+            }
+        }
 
         internal bool TryLoadMonth(int month) // 현재 캠페인에서 도달했던 월초로 되돌리기
         {
@@ -48,7 +75,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private TradingCampaign StartCampaign() // 새 게임의 첫 거래일과 월초 저장 초기화
         {
-            AttachCampaign(new TradingCampaign(seed, startingDifficulty)); // 첫 시세와 이자 상태로 완성된 캠페인 연결
+            AttachCampaign(new TradingCampaign(seed, startingDifficulty, IsDemoBuild)); // 빌드 모드와 첫 시세 및 이자 상태 연결
             SaveMonthStart(); // 첫 거래일 09시의 독립된 월초 스냅샷 생성
             return campaign; // 기존 화면이 조회할 바로 시작한 상태
         }
@@ -61,6 +88,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             campaign = replacement; // 검증된 도메인 상태를 세션에 적용
             campaign.MonthStarted += SaveMonthStart; // 새 월의 09시 시점에 월초 스냅샷 저장
+            demoHandoffSaved = false; // 새로 선택한 진행의 마감 파일 기록 여부 초기화
             observedSaveDay = campaign.TradingDay; // 읽은 직후 상태가 자동 저장으로 덮이지 않도록 날짜 기준 변경
             observedSettlementDay = campaign.LastSettlement.Day; // 복원한 마감을 자동 저장의 관찰 시작점으로 사용
             monthSaveStore = new GameSaveStore(Path.Combine(SaveRoot, "Runs", campaign.SaveRunId.ToString("N"))); // 같은 캠페인의 여러 월초 파일만 같은 폴더 사용
@@ -87,6 +115,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             observedSaveDay = day; // 마지막으로 처리한 거래일 경계 반영
             observedSettlementDay = settledDay; // 반복 자동 쓰기를 피하는 마감 추적
             WriteSave(CommonSaveStore, CampaignSaveSlot.Automatic); // 현재 위치와 정산을 자동 슬롯에 기록
+            SaveDemoHandoff(); // 체험이 끝나면 자동 슬롯과 별도로 인계 파일 보관
         }
 
         private bool WriteSave(GameSaveStore store, CampaignSaveSlot slot, bool firstOnly = false, bool reportSuccess = false) // 해당 시점의 상태를 지정한 슬롯에 안전하게 저장
@@ -111,7 +140,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
         }
 
-        private bool RestoreFrom(GameSaveStore store, CampaignSaveSlot slot) // 바이트 복원이 끝난 뒤에만 게임 상태 교체
+        private bool RestoreFrom(GameSaveStore store, CampaignSaveSlot slot, bool demoHandoff = false) // 바이트 복원이 끝난 뒤에만 게임 상태 교체
         {
             if (!store.Exists(slot)) // 원본 또는 복구용 세이브가 있는지 확인
             {
@@ -123,7 +152,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             try // 저장 파일의 무결성 확인과 독립 캠페인 복원
             {
                 var save = store.Load(slot); // 정상 원본 또는 파일 백업 읽기
-                replacement = TradingCampaign.RestoreSave(save.Payload); // 기존 캠페인에 영향 없이 상태 파싱
+                replacement = demoHandoff ? TradingCampaign.RestoreDemoHandoff(save.Payload) : TradingCampaign.RestoreSave(save.Payload, IsDemoBuild); // 인계와 일반 슬롯의 진행 조건 검증
                 recovered = save.Recovered; // 복구한 저장인지 사용자에게 전달할 상태
             }
             catch (Exception error) when (IsSaveFailure(error)) // 지원하지 않는 저장이나 파일 접근 오류 확인
@@ -133,7 +162,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return false; // 이전 플레이 세션 유지
             }
             AttachCampaign(replacement); // 복원된 시간과 계좌로 세션 및 저장 이벤트 교체
-            SaveMessage = recovered ? "이전 백업 저장을 불러왔습니다." : "저장한 진행을 불러왔습니다."; // 정상 및 백업 로드의 실제 결과 표시
+            SaveDemoHandoff(); // 복구한 데모 마감도 종료 전에 인계 파일 확보
+            if (!replacement.IsDemoLimitReached || demoHandoffSaved) // 마감 파일 기록 오류가 있으면 안내 유지
+            {
+                SaveMessage = recovered ? "이전 백업 저장을 불러왔습니다." : demoHandoff ? "데모 진행을 불러왔습니다. 취침하면 22거래일이 시작됩니다." : "저장한 진행을 불러왔습니다."; // 정상과 백업 및 인계의 실제 결과 표시
+            }
             CampaignReplaced?.Invoke(replacement); // 화면의 시장과 계좌 구독을 새 진행에 연결
             return true; // 검증된 게임 교체 성공 전달
         }
@@ -145,6 +178,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (campaign != null) // 실제로 시작한 게임이 있는지 확인
             {
                 WriteSave(CommonSaveStore, CampaignSaveSlot.Automatic); // 종료 직전의 시각과 현재 위치 저장
+                SaveDemoHandoff(); // 마감 자동 기록이 실패한 경우 정상 종료에서 같은 원본 재시도
             }
         }
 

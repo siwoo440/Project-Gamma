@@ -14,6 +14,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private RectTransform roomSaveLayer; // 장소의 팝업보다 위에 표시할 방 저장 진입
         private Button saveCloseButton; // 저장 없이 기존 화면으로 복귀하는 조작
         private Button autoLoadButton; // 가장 최근 자동 저장을 읽는 조작
+        private Button demoContinueButton; // 본편에서 원본 데모 마감을 읽는 조작
         private Button[] manualLoadButtons; // 세 수동 슬롯의 불러오기 버튼
         private Text[] manualSlotStatuses; // 수동 슬롯마다 저장 파일이 있는지 표시
         private Button[] monthLoadButtons; // 현재 실행의 최대 열두 월초 복원 조작
@@ -55,10 +56,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             panel.anchoredPosition = Vector2.zero; // 전체 화면의 가운데 배치
             Label(panel, "Save title", "저장 및 불러오기", 30, 24, 655, 58, 34, Foreground, bold: true); // 현재 게임의 저장 메뉴 제목
             saveCloseButton = SaveMenuButton(panel, "Close saves", "닫기", 786, 30, 112, 44, Row, CloseSaveMenu); // 이전 위치로 돌아가는 메뉴 조작
-            Label(panel, "Quicksave shortcut", "F5 빠른 저장  ·  F9 빠른 불러오기  ·  수동 슬롯 1", 30, 85, 850, 36, 18, Muted); // 같은 슬롯을 쓰는 두 빠른 단축키 설명
+            BindLocaleKey(Label(panel, "Quicksave shortcut", "F5 빠른 저장  ·  F9 빠른 불러오기  ·  수동 슬롯 1", 30, 85, 850, 36, 18, Muted), "ui.save.quick_keys"); // 같은 슬롯을 쓰는 두 빠른 단축키 설명의 언어 키
             Block(panel, "Save menu divider", 30, 134, 868, 1, Border); // 제목·단축키와 슬롯 조작 구분
             BuildManualSaveSlots(panel); // 세 수동 슬롯과 자동 슬롯 조작 구성
             BuildMonthSaveSlots(panel); // 이 캠페인에서 선택할 월초 진행 구성
+            if (!MarketSession.IsDemoBuild) // 본편 저장 메뉴에만 인계 조작 표시
+            {
+                demoContinueButton = SaveMenuButton(panel, "Continue demo", "데모 이어하기", 480, 457, 408, 46, ActiveRow, ContinueDemo); // 완료한 데모 마감 불러오기
+            }
             saveMenuMessage = Label(panel, "Save operation result", "", 30, 517, 868, 48, 20, Foreground); // 파일 처리 성공과 실패 안내
             saveOverlay.gameObject.SetActive(false); // 초기 플레이 화면에서 저장 메뉴 숨김
 
@@ -69,6 +74,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             toast.anchoredPosition = new Vector2(0f, 88f); // 아래 상태바 위의 알림 위치
             saveToast = Label(toast, "Save notice", "", 15, 0, 510, 44, 18, Foreground, TextAnchor.MiddleCenter); // 일시 표시할 저장 상태 안내
             toast.gameObject.SetActive(false); // 작업 결과가 있을 때만 알림 확인
+            if (MarketSession.IsDemoBuild) // 데모에서만 마감 화면을 생성
+            {
+                BuildDemoLimit(full); // 체험 마감 안내와 제한된 조작 준비
+            }
         }
 
         private void BuildManualSaveSlots(RectTransform panel) // 수동 세 슬롯과 자동 한 슬롯 구성
@@ -80,7 +89,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var slot = CampaignSaveSlot.Manual(index + 1); // 실제 파일을 가리킬 현재 수동 슬롯
                 var row = Block(panel, $"Manual save {index + 1}", 30, 202 + index * 68, 420, 59, Row).rectTransform; // 슬롯 이름과 조작의 가로 행
-                Label(row, "Manual slot number", $"슬롯 {index + 1}", 13, 0, 72, 59, 18, Foreground, bold: true); // 빠른 저장 위치를 함께 찾을 슬롯 번호
+                BindLocaleKey(Label(row, "Manual slot number", $"슬롯 {index + 1}", 13, 0, 72, 59, 18, Foreground, bold: true), "ui.save.slot_name", ("slot", index + 1)); // 실제 슬롯 번호가 포함된 한영 표시
                 manualSlotStatuses[index] = Label(row, "Manual slot state", "", 94, 0, 104, 59, 16, Muted); // 현재 세이브 존재 상태
                 SaveMenuButton(row, "Write manual", "저장", 202, 10, 80, 39, ActiveRow, () => SaveToSlot(slot)); // 현재 진행을 선택 슬롯에 저장
                 manualLoadButtons[index] = SaveMenuButton(row, "Read manual", "불러오기", 295, 10, 112, 39, ActiveRow, () => LoadFromSlot(slot)); // 해당 파일에 보관한 진행 복원
@@ -98,6 +107,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var month = index + 1; // 개별 버튼에서 불러올 월 번호
                 monthLoadButtons[index] = SaveMenuButton(panel, $"Read month {month}", $"{month}개월차", 480 + index % 3 * 140, 206 + index / 3 * 61, 124, 50, Row, () => LoadMonthSlot(month)); // 해당 월 개장 스냅샷으로 되돌리기
+                BindLocaleKey(monthLoadButtons[index].GetComponentInChildren<Text>(true), "ui.save.month_name", ("month", month)); // 잠긴 슬롯에도 월 번호의 한영 제목 적용
             }
         }
 
@@ -111,6 +121,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void OpenSaveMenu() // 시장을 멈춘 채 수동·자동·월초 슬롯 창 열기
         {
             saveReturnFocus = EventSystem.current?.currentSelectedGameObject; // 메뉴를 닫았을 때 되돌릴 위치 기억
+            if (demoLimitOverlay != null) // 데모 마감 화면에서 저장 메뉴를 열 수 있는지 확인
+            {
+                demoLimitOverlay.gameObject.SetActive(false); // 저장 메뉴 뒤의 마감 화면 입력과 배경 가리기 해제
+            }
             saveOverlay.gameObject.SetActive(true); // 장소와 투자 화면 앞의 공통 저장 메뉴 표시
             saveToast.transform.parent.gameObject.SetActive(false); // 메뉴의 상태 표시와 중복되는 알림 숨김
             marketSession.SetSaveMenuPaused(true); // 슬롯을 살필 때 흐르는 시장 시간 정지
@@ -156,6 +170,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 manualLoadButtons[index].interactable = exists; // 비어 있는 슬롯의 불러오기 요청 차단
             }
             autoLoadButton.interactable = marketSession.HasSave(CampaignSaveSlot.Automatic); // 마감 등의 자동 저장이 있는 경우에만 활성
+            if (demoContinueButton != null) // 본편 저장 메뉴 여부 확인
+            {
+                demoContinueButton.gameObject.SetActive(marketSession.HasDemoHandoff); // 실제 데모 저장이 있는 경우에만 이어하기 표시
+            }
             for (var index = 0; index < monthLoadButtons.Length; index++) // 현재까지 도달한 월의 스냅샷 확인
             {
                 var month = index + 1; // 현재 스냅샷의 월 번호
@@ -212,7 +230,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (!saveOverlay.gameObject.activeSelf) // 메뉴가 없는 일반 프레임 확인
             {
-                return false; // 기존 방과 투자 화면의 단축키 실행
+                return HandleDemoLimit(); // 체험 마감 이후 기존 방과 투자 입력 차단
             }
             if (keyboard?.escapeKey.wasPressedThisFrame == true) // 저장 메뉴를 닫는 이전 화면 입력
             {
@@ -251,6 +269,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             marketSession.TryLoadMonth(month); // 현재 실행의 월초 세이브만 불러오기
             PresentSaveMessage(); // 저장 파일의 읽기 결과 표시
+        }
+
+        private void ContinueDemo() // 본편에서 데모 마감 원본 읽기
+        {
+            marketSession.TryContinueDemo(); // 호환 저장 검증 뒤에만 현재 캠페인 교체
+            PresentSaveMessage(); // 현재 진행이 바뀌었는지 결과 안내
         }
 
         private void PresentSaveMessage() // 메뉴 또는 플레이 화면에서 작업 처리 결과 표시

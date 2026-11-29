@@ -35,10 +35,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int? TomorrowTvDirection { get; private set; } // TV 화면에서 열람한 예정 시장 방향
         public long CarriedDeferredInterest { get; private set; } // 당월 납부액에 포함된 이전 달 이자
         public bool InterestDeferredThisMonth => deferredInterestNextMonth > 0; // 당월 고지서가 정상 이월된 표시
-        public bool CanUseMobileQuotes => !IsComplete && IsAwayFromRoom && HasEquipment(GameItem.Smartphone); // 장비를 설치한 외출의 시세 조회 조건
+        public bool CanUseMobileQuotes => !PlayActionsClosed && IsAwayFromRoom && HasEquipment(GameItem.Smartphone); // 장비를 설치한 외출의 시세 조회 조건
         public bool CancelsBlackout => HasEquipment(GameItem.BackupPower); // 정전 이벤트 적용 시 사용할 보호 상태
-        public bool CanUseCoffee => !IsComplete && !IsAwayFromRoom && HasEquipment(GameItem.CoffeeMachine) && !CoffeeUsedToday; // 당일 한 번의 커피 준비 조건
-        public bool CanWatchTelevision => !IsComplete && !IsAwayFromRoom && TradingDay < LastTradingDay && HasEquipment(GameItem.Television) && !TomorrowTvDirection.HasValue && GetRoomActionDuration(30) < MinutesUntilMidnight && (CurrentMinute < MarketEngine.OpeningMinute + MarketEngine.MinutesPerTick || CurrentMinute >= 18 * 60); // 09시 직후 또는 18시 이후의 시장 브리핑 시청 조건
+        public bool CanUseCoffee => !PlayActionsClosed && !IsAwayFromRoom && HasEquipment(GameItem.CoffeeMachine) && !CoffeeUsedToday; // 당일 한 번의 커피 준비 조건
+        public bool CanWatchTelevision => !PlayActionsClosed && !IsAwayFromRoom && TradingDay < LastTradingDay && HasEquipment(GameItem.Television) && !TomorrowTvDirection.HasValue && GetRoomActionDuration(30) < MinutesUntilMidnight && (CurrentMinute < MarketEngine.OpeningMinute + MarketEngine.MinutesPerTick || CurrentMinute >= 18 * 60); // 09시 직후 또는 18시 이후의 시장 브리핑 시청 조건
         public bool CanUseInterestDeferral => CanUseBanking(BankingChannel.Bank) && InterestPaymentAvailable && CarriedDeferredInterest == 0L && ItemCount(GameItem.InterestDeferral) > 0 && TradingDay - DayOfMonth + 1 + TradingDaysPerMonth <= LastTradingDay; // 다음 달이 있으며 같은 이자를 다시 이월하지 않는 창구 신청 조건
 
         public int ItemCount(GameItem item) // 남은 소모품 수 또는 설치 장비 수 조회
@@ -65,7 +65,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool CanBuyItem(GameItem item) // 위치·현금·장비의 중복 상태 확인
         {
             var definition = ItemCatalog.Find(item); // 실제 게임 상점의 판매 상품 확인
-            if (definition == null || IsComplete || Account.Cash < definition.Price) // 비용을 감당할 수 있는 진행 중 게임인지 확인
+            if (definition == null || PlayActionsClosed || Account.Cash < definition.Price) // 비용을 감당할 수 있는 진행 중 게임인지 확인
             {
                 return false; // 현금과 소유 상태 유지
             }
@@ -153,7 +153,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TryUseEconomicPaper() // 구입한 경제지의 실제 다음 거래일 기사 1건 열람
         {
-            if (Engine.IsUpdating || IsComplete || IsAwayFromRoom || TradingDay >= LastTradingDay || TomorrowPaperHeadline.HasValue || ItemCount(GameItem.EconomicPaper) == 0) // 한 날짜의 반복 열람과 자격 없는 사용 확인
+            if (Engine.IsUpdating || PlayActionsClosed || IsAwayFromRoom || TradingDay >= LastTradingDay || TomorrowPaperHeadline.HasValue || ItemCount(GameItem.EconomicPaper) == 0) // 한 날짜의 반복 열람과 자격 없는 사용 확인
             {
                 return false; // 기존 기사와 경제지 부수 유지
             }
@@ -172,7 +172,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TryUseResearchReport(int stockIndex) // 향후 5거래일의 예정 정보로 종목 방향 확인
         {
-            if (Engine.IsUpdating || IsComplete || IsAwayFromRoom || !Account.IsStockUnlocked(stockIndex) || TradingDay >= LastTradingDay || ItemCount(GameItem.ResearchReport) == 0 || ResearchForecast(stockIndex).HasValue) // 동일 종목 유효 보고서와 현재 소모품 검사
+            if (Engine.IsUpdating || PlayActionsClosed || IsAwayFromRoom || !Account.IsStockUnlocked(stockIndex) || TradingDay >= LastTradingDay || ItemCount(GameItem.ResearchReport) == 0 || ResearchForecast(stockIndex).HasValue) // 동일 종목 유효 보고서와 현재 소모품 검사
             {
                 return false; // 기존 전망을 덮거나 리포트를 중복 소모하지 않음
             }
@@ -193,7 +193,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TryVerifyNews(MarketNews item) // 공개 기사 한 건의 원본 진위만 즉시 확인
         {
-            if (Engine.IsUpdating || IsComplete || IsAwayFromRoom || !InternetBankingUnlocked || item.Id == null || IsNewsChecked(item) || ItemCount(GameItem.FactCheck) == 0 || !Engine.NewsHistory.Contains(item)) // 진짜 발행 원본과 확인권 재고를 검사
+            if (Engine.IsUpdating || PlayActionsClosed || IsAwayFromRoom || !InternetBankingUnlocked || item.Id == null || IsNewsChecked(item) || ItemCount(GameItem.FactCheck) == 0 || !Engine.NewsHistory.Contains(item)) // 진짜 발행 원본과 확인권 재고를 검사
             {
                 return false; // 원본이 아닌 요청이나 중복 확인의 재고 소모 없음
             }
@@ -219,7 +219,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TryAdvanceRoomAction(int minutes) // 유효한 방 행동의 시간과 커피 효과 처리
         {
-            if (Engine.IsUpdating || IsComplete || IsAwayFromRoom || minutes <= 0) // 외출이나 종료의 방 행동 요청 차단
+            if (Engine.IsUpdating || PlayActionsClosed || IsAwayFromRoom || minutes <= 0) // 외출이나 종료의 방 행동 요청 차단
             {
                 return false; // 잘못된 상태에서 시간과 커피 보존
             }

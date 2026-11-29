@@ -40,6 +40,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         public const int TradingDayLimit = 252; // 시작 채무 상환까지 허용하는 최대 거래일
         public const int TradingDaysPerMonth = 21; // 이자 회계에 사용하는 한 달의 거래일 수
+        internal const int DemoTradingDays = 21; // Windows 데모에서 체험할 거래일 수
         public const int InterestDueDay = 5; // 매월 이자 납부 가능 마지막 거래일
         public const long DailyLivingCost = 30000; // 하루 마감 시 적용할 생활비
         public const long RepaymentUnit = 100000; // 부분 상환에 적용하는 원금 단위
@@ -52,6 +53,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private const int LateWakeMinute = 10 * 60; // 자정에 자동 취침한 다음 날의 기상
         private const int MidnightMinute = OutingCatalog.EndOfDayMinute; // 외출 일정과 공통인 강제 취침 경계
         private readonly int tradingDayLimit; // 캠페인에서 허용하는 마지막 거래일
+        private readonly bool demoMode; // 현재 실행 파일의 데모 진행 제한
         private int livingMinute = MarketEngine.ClosingMinute; // 장 마감 이후의 게임 시각
         private long previousClosingValue; // 전일 비용 차감 후 총평가액
         private long principalDuringTrading; // 오늘 장중에 갚은 채무 원금 합계
@@ -81,12 +83,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long NetAssets => Account.GetAccountValue() - DebtBalance; // 현재 총평가액에서 채무 원금을 뺀 값
         public bool InterestPaid { get; private set; } // 이번 달 이자 고지서 완납 상태
         public bool InterestOverdue => interestMissed; // 이번 달 고지서의 연체 처리 여부
-        public bool InterestPaymentAvailable => !IsComplete && !InterestPaid && !InterestOverdue && !InterestDeferredThisMonth && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 납부 기간 안의 미납 고지서 확인
+        public bool InterestPaymentAvailable => !PlayActionsClosed && !InterestPaid && !InterestOverdue && !InterestDeferredThisMonth && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 납부 기간 안의 미납 고지서 확인
         public bool IsComplete => Result.Outcome != CampaignOutcome.InProgress; // 상환·파산·만기 결산 완료
+        public bool IsDemoLimitReached => demoMode && !IsComplete && AtDemoClosing; // 결말을 확정하지 않는 데모 마감 상태
         public DailySettlement LastSettlement { get; private set; } // 가장 최근에 마감한 거래일 기록
         public event Action Changed; // 시장 상태와 정산 변경 후의 화면 알림
 
         private int CurrentMinute => Engine.IsOpen ? Engine.TradingMinute : livingMinute; // 장중에는 시장 시각, 생활 중에는 행동 시각 사용
+        private bool AtDemoClosing => TradingDay == DemoTradingDays && LastSettlement.Day == DemoTradingDays && !Engine.IsOpen && CurrentMinute == MarketEngine.ClosingMinute; // 인계에 사용할 21일차 마감 정산 확인
+        private bool PlayActionsClosed => IsComplete || IsDemoLimitReached; // 결산과 체험 마감의 행동 제한 공통값
 
         public TradingCampaign(int seed) : this(seed, CampaignDifficulty.Normal) // 기존 보통 난이도 캠페인 시작
         {
@@ -96,10 +101,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
         }
 
-        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit, long? startingCash = null, long? startingDebt = null, StockUnlockRank startingRank = StockUnlockRank.E) // 시장 엔진과 기간 및 초기 자산 연결
+        internal TradingCampaign(int seed, CampaignDifficulty difficulty, bool demoMode) : this(new MarketEngine(seed, difficulty), demoMode: demoMode) // 저장 형식을 공유하는 실행 모드 선택
+        {
+        }
+
+        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit, long? startingCash = null, long? startingDebt = null, StockUnlockRank startingRank = StockUnlockRank.E, bool demoMode = false) // 시장 엔진과 기간 및 초기 자산 연결
         {
             Engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 사용
             tradingDayLimit = dayLimit > 0 ? dayLimit : throw new ArgumentOutOfRangeException(nameof(dayLimit)); // 양수인 최대 거래일만 사용
+            this.demoMode = demoMode; // 파일에 기록하지 않는 현재 실행의 경계 적용
             var debt = startingDebt ?? DifficultySettings.StartingDebt; // 난이도 기준 원금 또는 검증용 초기값
             DebtBalance = debt > 0L ? debt : throw new ArgumentOutOfRangeException(nameof(startingDebt)); // 양수인 시작 채무 원금 설정
             Account = new MarketAccount(Engine, startingCash ?? DifficultySettings.StartingCash, startingRank); // 첫 거래일의 설정 현금과 등급으로 계좌 생성
@@ -124,17 +134,21 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool AdvanceMinutes(int minutes) // 방 행동의 소요 시간을 장중과 생활 시간에 적용
         {
-            if (minutes <= 0 || IsComplete || Engine.IsUpdating) // 유효하지 않은 시간이나 정산 종료 상태 확인
+            if (minutes <= 0 || PlayActionsClosed || Engine.IsUpdating) // 유효하지 않은 시간이나 행동 종료 상태 확인
             {
                 return false; // 현재 시각과 시장 유지
             }
             var start = CurrentMinute; // 행동 직전 게임 시각
             var target = (int)Math.Min((long)start + minutes, MidnightMinute); // 자정을 넘지 않는 행동 종료 시각
+            if (demoMode && TradingDay == DemoTradingDays) // 마지막 체험일의 장중 행동 확인
+            {
+                target = Math.Min(target, MarketEngine.ClosingMinute); // 긴 행동도 정상 마감 시각까지만 진행
+            }
             if (Engine.IsOpen) // 행동 중 거래 시간이 있는 경우 확인
             {
                 Engine.AdvanceGameMinutes(Math.Min(target, MarketEngine.ClosingMinute) - start); // 15시 30분까지 필요한 시장 틱 진행
             }
-            if (!Engine.IsOpen && !IsComplete) // 마감 이후의 생활 시각 확인
+            if (!Engine.IsOpen && !PlayActionsClosed) // 마감 이후에도 계속 가능한 생활 시각 확인
             {
                 livingMinute = target; // 생활 시간의 시각 이동
                 if (livingMinute == MidnightMinute) // 자정까지 정상 취침하지 않은 경우 확인
@@ -157,7 +171,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private bool TryBeginNextDay(bool lateWake) // 계좌를 유지한 채 다음 날짜와 개장 상태 설정
         {
-            if (!Engine.TryOpenNextTradingDay()) // 시세 갱신 중 기존 날짜 변경 방지
+            if (IsDemoLimitReached || !Engine.TryOpenNextTradingDay()) // 데모 마감 또는 시세 갱신 중 날짜 변경 방지
             {
                 return false; // 기존 거래일 유지
             }
@@ -195,7 +209,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return true; // 날짜와 시장 전환 완료
         }
 
-        public MarketOrderPreview PreviewReservedOrder(OrderSide side, int stockIndex, int quantity) => IsComplete ? new MarketOrderPreview(MarketOrderError.ReservationFinalDay) : Account.PreviewReservedOrder(side, stockIndex, quantity); // 다음 거래일과 계좌 접수 조건 확인
+        public MarketOrderPreview PreviewReservedOrder(OrderSide side, int stockIndex, int quantity) => PlayActionsClosed ? new MarketOrderPreview(MarketOrderError.ReservationFinalDay) : Account.PreviewReservedOrder(side, stockIndex, quantity); // 다음 거래일과 계좌 접수 조건 확인
 
         public MarketNews? GetEarlyNewsAlert() => Account.CanReceiveEarlyNews && Engine.IsOpen ? Engine.GetNextUnpublishedNews(1) : null; // A등급의 다음 한 틱 일반 뉴스 미리 열람
 
@@ -212,7 +226,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public MarketOrderPreview PlaceReservedOrder(OrderSide side, int stockIndex, int quantity, out long id) // 다음 거래일 예약 접수와 화면 갱신
         {
             id = 0; // 접수하지 않은 주문의 기본값
-            if (IsComplete) // 마지막 거래일 이후 접수 차단
+            if (PlayActionsClosed) // 행동 마감 이후 예약 접수 차단
             {
                 return new MarketOrderPreview(MarketOrderError.ReservationFinalDay); // 준비금을 묶지 않고 거절
             }
@@ -226,7 +240,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool CancelReservedOrder(long id) // 개별 예약 취소와 화면 갱신
         {
-            if (!Account.CancelReservedOrder(id)) // 남아 있는 대기 주문인지 확인
+            if (IsDemoLimitReached || !Account.CancelReservedOrder(id)) // 데모에서 인계할 주문과 대기 상태 확인
             {
                 return false; // 자산을 변경하지 않은 취소 실패
             }
@@ -261,7 +275,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return paid; // 신청 결과가 전액 납부인지 전달
         }
 
-        public bool CanRepayDebt(long amount) => !IsComplete && amount > 0L && amount <= DebtBalance && amount <= Account.Cash && (amount == DebtBalance || amount % RepaymentUnit == 0L); // 원금 범위·가용 현금·최소 단위 검증
+        public bool CanRepayDebt(long amount) => !PlayActionsClosed && amount > 0L && amount <= DebtBalance && amount <= Account.Cash && (amount == DebtBalance || amount % RepaymentUnit == 0L); // 원금 범위·가용 현금·최소 단위 검증
 
         internal bool TryRepayDebt(long amount) // 검증 또는 승인된 경로에서 원금 일부 또는 전액 상환
         {

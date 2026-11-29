@@ -68,9 +68,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int TradingWeekday => (TradingDay - 1) % Weekdays; // 월요일을 0으로 하는 거래일 순번
         public int InterestDueTradingDay => TradingDay - DayOfMonth + InterestDueDay; // 캠페인 일차로 환산한 현재 월의 이자 기한
         public int MinutesUntilMidnight => MidnightMinute - CurrentMinute; // 다음 거래일까지 남은 생활 시각
-        public bool CanReadRoomMail => !IsComplete && !IsAwayFromRoom && UnreadMailCount > 0 && GetRoomActionDuration(MailReadMinutes) <= MinutesUntilMidnight; // 할인된 시간과 새 우편 및 방 상태 확인
-        public bool CanEatMeal => !IsComplete && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && GetRoomActionDuration(MealMinutes) < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
-        public bool CanReadNewspaper => !IsComplete && !IsAwayFromRoom && !NewspaperRead && GetRoomActionDuration(NewspaperMinutes) < MinutesUntilMidnight; // 방에서 자정 전에 끝나는 신문 열람
+        public bool CanReadRoomMail => !PlayActionsClosed && !IsAwayFromRoom && UnreadMailCount > 0 && GetRoomActionDuration(MailReadMinutes) <= MinutesUntilMidnight; // 할인된 시간과 새 우편 및 방 상태 확인
+        public bool CanEatMeal => !PlayActionsClosed && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && GetRoomActionDuration(MealMinutes) < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
+        public bool CanReadNewspaper => !PlayActionsClosed && !IsAwayFromRoom && !NewspaperRead && GetRoomActionDuration(NewspaperMinutes) < MinutesUntilMidnight; // 방에서 자정 전에 끝나는 신문 열람
         public long EffectiveLivingCost => MealEaten ? BaseLivingCost - MealSavings : BaseLivingCost; // 식사를 반영한 당일 생활비
 
         private void InitializeRoomMail() // 게임 시작 시 읽기 전용 우편함과 도입 서류 생성
@@ -115,7 +115,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool AddGroceries(int days) // 구매하고 입고된 하루 단위의 식료품 저장
         {
-            if (days <= 0 || days > int.MaxValue - GroceryDays || IsComplete || Engine.IsUpdating) // 재고 범위와 게임 종료 여부 검사
+            if (days <= 0 || days > int.MaxValue - GroceryDays || PlayActionsClosed || Engine.IsUpdating) // 재고 범위와 게임 종료 여부 검사
             {
                 return false; // 기존 재고를 유지하는 실패 결과
             }

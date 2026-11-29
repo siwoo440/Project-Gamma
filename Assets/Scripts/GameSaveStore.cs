@@ -8,6 +8,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         internal string FileName { get; } // 저장 폴더 안에서만 사용되는 파일명
         public static CampaignSaveSlot Automatic => new CampaignSaveSlot("auto.gamma"); // 상시 저장에 쓸 한 슬롯
+        internal static CampaignSaveSlot DemoHandoff => new CampaignSaveSlot("handoff.gamma"); // 데모 마지막 마감을 본편에 전달할 별도 슬롯
 
         private CampaignSaveSlot(string fileName) // 검증된 슬롯 이름으로 저장 위치 구성
         {
@@ -44,6 +45,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             this.directory = Path.GetFullPath(directory); // 실제 슬롯의 공통 절대 경로 저장
         }
+
+        internal static string CampaignDirectory(string persistentRoot, bool demoMode) => Path.Combine(persistentRoot, demoMode ? "DemoCampaignSaves" : "CampaignSaves"); // 같은 Windows 프로필에서 실행 종류별로 저장 분리
 
         public bool Exists(CampaignSaveSlot slot) // 아직 저장된 진행이 있는 위치 확인
         {

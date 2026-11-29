@@ -15,7 +15,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool TryStartOuting(OutingPlace place) // 지금 시각에 가능한 장소로 출발
         {
             var outing = PreviewOuting(place); // 입력 시점의 일정 재검사
-            if (!outing.CanStart || IsComplete || IsAwayFromRoom || Engine.IsUpdating || processingBanking) // 영업시간과 이동 가능 상태 확인
+            if (!outing.CanStart || PlayActionsClosed || IsAwayFromRoom || Engine.IsUpdating || processingBanking) // 영업시간과 이동 가능 상태 확인
             {
                 return false; // 시장과 플레이어 위치 유지
             }
@@ -26,7 +26,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 {
                     return false; // 시간 경과 불가 상태 유지
                 }
-                if (!IsComplete) // 이동 중 마지막 정산 발생 여부 확인
+                if (!IsComplete && (!IsDemoLimitReached || CurrentMinute >= outing.ArrivalMinute)) // 데모 마감 전에 실제로 도착했는지 확인
                 {
                     CurrentOuting = outing; // 출발이 완료된 장소의 체류 시작
                 }
@@ -42,7 +42,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool TryReturnFromOuting() // 남은 용무와 이동을 마치고 방으로 귀가
         {
             var returnMinute = OutingReturnMinute; // 현재 시각을 반영한 귀가 예정 시각
-            if (!returnMinute.HasValue || changingOuting || IsComplete || Engine.IsUpdating) // 장소 도착과 귀가 가능 상태 확인
+            if (!returnMinute.HasValue || changingOuting || PlayActionsClosed || Engine.IsUpdating) // 장소 도착과 귀가 가능 상태 확인
             {
                 return false; // 이동 중이거나 방에 있는 기존 상태 유지
             }
@@ -53,7 +53,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 {
                     return false; // 시간 경과 불가 상태 유지
                 }
-                ClearOuting(); // 방으로 귀가한 상태 반영
+                if (!IsDemoLimitReached || CurrentMinute >= returnMinute.Value) // 데모 경계에서 끝나지 않은 귀가의 현재 장소 보존
+                {
+                    ClearOuting(); // 이동이 끝났을 때 방으로 귀가한 상태 반영
+                }
             }
             finally // 시간 처리 이후 이동 잠금 회수
             {

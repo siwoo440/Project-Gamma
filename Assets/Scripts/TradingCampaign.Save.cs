@@ -57,7 +57,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return output.ToArray(); // 라이브 객체와 분리한 현재 진행 상태 전달
         }
 
-        public static TradingCampaign RestoreSave(byte[] payload) // 저장한 데이터를 새로운 캠페인 객체에 읽고 검증
+        public static TradingCampaign RestoreSave(byte[] payload) => RestoreSave(payload, demoMode: false); // 본편과 기존 도구의 저장 불러오기 경로
+
+        internal static TradingCampaign RestoreDemoHandoff(byte[] payload) // 데모 마감 파일을 본편 세션으로 검증
+        {
+            var campaign = RestoreSave(payload); // 같은 페이로드를 본편 규칙의 캠페인으로 복원
+            if (!campaign.AtDemoClosing || campaign.IsComplete || campaign.LastTradingDay != TradingDayLimit) // 진행 가능한 데모 마감과 캠페인 만기 확인
+            {
+                throw new InvalidDataException("본편에서 이어 할 수 있는 21거래일 데모 마감 저장이 아닙니다."); // 종료나 다른 거래일 파일 적용 방지
+            }
+            return campaign; // 기존 파일을 교체하지 않는 독립 본편 상태
+        }
+
+        internal static TradingCampaign RestoreSave(byte[] payload, bool demoMode) // 저장한 데이터를 현재 실행 모드의 캠페인에 읽고 검증
         {
             using var input = new MemoryStream(payload, writable: false); // 기존 라이브 상태를 건드리지 않는 읽기 범위
             using var reader = new BinaryReader(input); // 저장 당시 순서에 맞춘 필드 해석
@@ -67,11 +79,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var difficulty = expanded ? MarketAccount.ReadEnum<CampaignDifficulty>(reader) : CampaignDifficulty.Normal; // 기존 세이브는 보통으로 복구
             var dayLimit = expanded ? reader.ReadInt32() : firstValue; // 난이도 이후 실제 한도 또는 기존의 같은 슬롯
             var engine = MarketEngine.ReadMarketSave(reader, difficulty); // 원래 시드와 데이터로 가격 및 뉴스 복구
-            if (dayLimit < engine.TradingDay || dayLimit > TradingDayLimit) // 복원 시점의 날짜가 설정된 한도 안에 있는지 확인
+            if (dayLimit < engine.TradingDay || dayLimit > TradingDayLimit || demoMode && engine.TradingDay > DemoTradingDays) // 만기 및 현재 실행 모드의 날짜 범위 확인
             {
                 throw new InvalidDataException("저장된 캠페인 만기일이 맞지 않습니다."); // 게임이 지원하지 않는 기간을 가진 저장 파일 거절
             }
-            var campaign = new TradingCampaign(engine, dayLimit); // 복구한 시장 이벤트에 새 계좌와 만기 연결
+            var campaign = new TradingCampaign(engine, dayLimit, demoMode: demoMode); // 복구한 시장에 원래 만기와 현재 실행 모드 연결
             campaign.SaveRunId = runId; // 최초 게임과 같은 월초 스냅샷 열기
             campaign.Account.ReadAccountSave(reader); // 시장 시각에 맞는 이전 거래 원장과 자산 복구
             campaign.ReadCampaignSave(reader); // 경제·생활·종료 상태의 나머지 부분 복구

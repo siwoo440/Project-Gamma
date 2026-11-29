@@ -19,7 +19,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool AutoTransferUnlocked => Account.Rank >= StockUnlockRank.C; // 월초 자동이체 등급 해금 여부
         public bool AutoTransferFailedThisMonth { get; private set; } // 이번 달 자동이체의 현금 부족 여부
 
-        public bool CanUseBanking(BankingChannel channel) => !IsComplete && (channel switch // 선택한 금융 경로의 위치와 시간 확인
+        public bool CanUseBanking(BankingChannel channel) => !PlayActionsClosed && (channel switch // 선택한 금융 경로의 위치와 시간 확인
         {
             BankingChannel.Bank => !changingOuting && CurrentOuting is OutingPlan visit && visit.Place.Id == OutingPlace.Bank && visit.Place.IsOpenAt(CurrentMinute), // 은행에 도착한 영업시간 안의 창구 사용
             BankingChannel.Internet => InternetBankingUnlocked && !IsAwayFromRoom && InternetBankingMinutes < MinutesUntilMidnight, // 방에서 자정 전에 끝나는 온라인 업무
