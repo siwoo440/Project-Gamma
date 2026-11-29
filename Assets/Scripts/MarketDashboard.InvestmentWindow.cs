@@ -5,7 +5,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
     public sealed partial class MarketDashboard // 방과 함께 열리는 투자 화면
     {
-        private const float BrowserTitleHeight = 48f; // 투자 창 상단 탭 영역 높이
+        private const float BrowserTitleHeight = MarketPresentation.TitleHeight; // 투자 창 상단 탭 영역 높이
         private const float BrowserButtonWidth = 48f; // 제목 줄 조작 버튼의 공통 클릭 너비
         private const float InvestmentFadeSeconds = 0.3f; // 방과 투자 화면의 전환 시간
         private const float BrowserIconSize = 20f; // 최대화·복원·닫기 이미지의 공통 표시 크기
@@ -47,7 +47,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             viewport.offsetMin = Vector2.one; // 왼쪽과 아래쪽 테두리 노출
             viewport.offsetMax = new Vector2(-1f, -BrowserTitleHeight); // 오른쪽 테두리와 탭 영역 확보
             investmentContent = dashboard; // 기존 시장 화면 재사용
-            investmentContent.SetParent(viewport, false); // 기존 화면 크기를 유지한 채 창 안으로 이동
+            BuildInvestmentScrolling(viewport, dashboard); // 기본 화면과 확대 화면의 본문 및 스크롤 구성
             BuildInvestmentTitleBar(); // 상단 탭과 창 조작 배치
             LayoutInvestmentWindow(); // 최초 크기 계산
             SetInvestmentWindowVisible(!showingRoom); // 방을 먼저 표시하는 시작 상태 반영
@@ -128,15 +128,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void LayoutInvestmentWindow() // 창 크기와 기존 투자 UI 비율 계산
         {
             lastInvestmentBounds = investmentOverlay.rect.size; // 기준이 되는 현재 게임 화면 크기
-            var contentSize = investmentContent.sizeDelta; // 기존 대시보드의 고정 설계 크기
-            var frameInsets = new Vector2(2f, BrowserTitleHeight + 1f); // 테두리와 탭을 위해 남겨 둘 공간
-            var windowedBounds = lastInvestmentBounds - new Vector2(96f, 64f); // 기본 창 주변에 보이는 방 영역
-            var windowedContent = windowedBounds - frameInsets; // 기본 창 안에서 사용할 수 있는 대시보드 크기
-            var windowedScale = Mathf.Min(0.9f, windowedContent.x / contentSize.x, windowedContent.y / contentSize.y); // 대시보드 비율을 보존하는 기본 창 배율
-            investmentWindow.sizeDelta = investmentMaximized ? lastInvestmentBounds : contentSize * windowedScale + frameInsets; // 최대화 또는 방 위 기본 창 크기
-            var viewportSize = investmentWindow.sizeDelta - frameInsets; // 탭 아래의 실제 대시보드 영역
-            var contentScale = Mathf.Min(viewportSize.x / contentSize.x, viewportSize.y / contentSize.y); // 본문이 잘리지 않는 균일 배율
-            investmentContent.localScale = new Vector3(contentScale, contentScale, 1f); // 차트와 버튼에 같은 비율 적용
+            var layout = MarketPresentation.Layout(lastInvestmentBounds.x, lastInvestmentBounds.y, investmentMaximized, investmentUiPercent); // 검증과 같은 창의 실제 배율 계산
+            investmentWindow.sizeDelta = new Vector2(layout.WindowWidth, layout.WindowHeight); // 화면 안에 맞춘 창 크기
+            investmentContent.localScale = new Vector3(layout.ContentScale, layout.ContentScale, 1f); // 확대해도 투자 조작의 종횡비 유지
+            LayoutInvestmentScrolling(layout); // 넘치는 화면을 탐색할 스크롤을 필요할 때만 표시
             if (investmentMaximized) // 게임 화면 전체로 확장되는 상태 확인
             {
                 investmentWindow.anchoredPosition = Vector2.zero; // 최대화된 창을 화면 가운데 정렬

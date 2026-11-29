@@ -14,10 +14,21 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal static readonly Color32 Rising = new Color32(62, 218, 165, 255); // 상승봉 색상
         internal static readonly Color32 Falling = new Color32(255, 113, 123, 255); // 하락봉 색상
         internal static readonly Color32 Flat = new Color32(163, 183, 203, 255); // 보합봉 색상
+        private Color32 risingColor = Rising; // 표시 설정에 맞는 상승봉 색
+        private Color32 fallingColor = Falling; // 표시 설정에 맞는 하락봉 색
+        private Color32 flatColor = Flat; // 표시 설정에 맞는 보합봉 색
         private IReadOnlyList<MarketCandle> candles; // 선택한 종목의 캔들 이력
         private int lowestPrice; // 가격축의 아래 값
         private int axisStep; // 가격축의 한 간격 가격
         private int referencePrice; // 시세 이력이 비어 있을 때의 실제 기준가
+
+        internal void SetDirectionColors(Color32 rising, Color32 falling, Color32 flat) // 기본 차트와 비교 차트의 환경설정 색 적용
+        {
+            risingColor = rising; // 선택된 팔레트의 상승 색 저장
+            fallingColor = falling; // 선택된 팔레트의 하락 색 저장
+            flatColor = flat; // 선택된 팔레트의 보합 색 저장
+            SetVerticesDirty(); // 거래 틱을 기다리지 않고 현재 차트의 색 다시 그리기
+        }
 
         public void Show(IReadOnlyList<MarketCandle> history, int currentPrice, int movingAveragePeriod = 0, int extendedMovingAveragePeriod = 0) // 캔들 이력과 두 보조지표 갱신
         {
@@ -74,7 +85,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var candle = candles[index]; // 표시할 시가·고가·저가·종가
                 var x = plot.xMin + (index + 0.5f) * slotWidth; // 구간 가운데의 봉 위치
-                var tone = candle.Close > candle.Open ? Rising : candle.Close < candle.Open ? Falling : Flat; // 등락 방향의 색상
+                var rose = candle.Close > candle.Open; // 비어 있는 몸통으로도 구분할 상승봉
+                var tone = rose ? risingColor : candle.Close < candle.Open ? fallingColor : flatColor; // 등락 방향의 색상
                 var lowY = PriceY(candle.Low, plot); // 저가 꼬리 좌표
                 var highY = PriceY(candle.High, plot); // 고가 꼬리 좌표
                 var openY = PriceY(candle.Open, plot); // 시가 몸통 좌표
@@ -82,7 +94,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var bottomY = Mathf.Min(openY, closeY); // 몸통의 아래 좌표
                 var bodyHeight = Mathf.Max(2f, Mathf.Abs(closeY - openY)); // 보합봉의 최소 높이
                 AddRectangle(mesh, x - 0.75f, lowY, 1.5f, highY - lowY, tone); // 고가와 저가를 잇는 꼬리
-                AddRectangle(mesh, x - bodyWidth / 2f, bottomY, bodyWidth, bodyHeight, tone); // 시가와 종가의 몸통
+                var left = x - bodyWidth / 2f; // 가운데 꼬리와 몸통 왼쪽 좌표
+                if (rose) // 상승은 색과 별개로 가운데가 빈 윤곽 표시
+                {
+                    var edge = Mathf.Min(1.2f, bodyHeight * 0.28f); // 실제 몸통 크기 안에서 읽히는 테두리
+                    AddRectangle(mesh, left, bottomY, bodyWidth, edge, tone); // 상승봉의 아래 윤곽
+                    AddRectangle(mesh, left, bottomY + bodyHeight - edge, bodyWidth, edge, tone); // 상승봉의 위 윤곽
+                    AddRectangle(mesh, left, bottomY + edge, edge, bodyHeight - 2f * edge, tone); // 상승봉의 왼쪽 윤곽
+                    AddRectangle(mesh, left + bodyWidth - edge, bottomY + edge, edge, bodyHeight - 2f * edge, tone); // 상승봉의 오른쪽 윤곽
+                }
+                else // 하락 또는 보합은 기존 몸통의 채운 모양 유지
+                {
+                    AddRectangle(mesh, left, bottomY, bodyWidth, bodyHeight, tone); // 상승 윤곽과 구분하는 채운 몸통
+                } // 시가와 종가의 몸통
             }
             DrawMovingAverage(mesh, plot, slotWidth, averagePeriod, new Color32(252, 184, 48, 255)); // 장비가 제공하는 단기 평균선 표시
             DrawMovingAverage(mesh, plot, slotWidth, extendedAveragePeriod, new Color32(104, 168, 255, 255)); // 등급이 제공하는 장기 평균선 표시

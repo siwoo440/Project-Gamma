@@ -50,6 +50,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildDashboard() // 시장 연결과 화면 구성
         {
+            ReadDisplaySettings(); // 초기 화면에 저장된 팔레트와 배율 적용
             marketSession = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
             campaign = marketSession.Campaign; // 다음 거래일에도 유지되는 캠페인 상태
             engine = marketSession.Engine; // 현재 씬의 가격 엔진 사용
@@ -62,7 +63,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             canvas.renderMode = RenderMode.ScreenSpaceOverlay; // 시장 장면 위에 UI 표시
             var scaler = gameCanvas.AddComponent<CanvasScaler>(); // 화면 크기에 맞춘 배율 처리
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; // 해상도에 따른 일관된 배율
-            scaler.referenceResolution = new Vector2(1440f, 810f); // 대시보드의 기준 해상도
+            scaler.referenceResolution = new Vector2(MarketPresentation.DesignWidth, MarketPresentation.DesignHeight); // 헤드리스 검사와 공통인 기준 해상도
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // 다른 화면 비율에서도 화면 전체 유지
             gameCanvas.AddComponent<GraphicRaycaster>(); // 화면 클릭을 종목 버튼에 전달
 
@@ -99,6 +100,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
             BuildSaveInterface(full); // 방과 투자 화면의 공통 저장 메뉴 구성
+            BuildDisplaySettings(full); // 양쪽 화면의 색각과 배율 설정 추가
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -128,6 +130,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (marketSession != null) // 씬 종료에서 시장 세션의 삭제 순서 확인
             {
                 marketSession.CampaignReplaced -= OnCampaignReplaced; // 화면이 꺼진 동안 상태 교체 요청 해제
+                HideDisplaySettings(restoreFocus: false); // 비활성 게임에서 설정으로 멈춘 시장 해제
                 HideSaveMenu(restoreFocus: false); // 살아 있는 시장에서만 저장 메뉴의 정지 해제
             }
             if (canvas != null) // 씬 정리로 캔버스가 사라진 상태 확인
@@ -149,7 +152,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Update() // 방 이동과 종목의 키보드 조작
         {
-            if (HandleSaveInput()) // 전역 저장 단축키와 열린 저장 메뉴 입력 우선 처리
+            if (HandleDisplayInput() || HandleSaveInput()) // 전역 저장 단축키와 열린 저장 메뉴 입력 우선 처리
             {
                 return; // 숨겨진 방과 투자 화면의 키 입력 중복 방지
             }
@@ -163,6 +166,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 LayoutInvestmentWindow(); // 변경된 게임 화면에 맞춰 창 크기 갱신
             }
+            KeepInvestmentFocusVisible(); // 확대 화면에서 입력 대상이 보이도록 스크롤
             var keyboard = Keyboard.current; // 현재 입력 키보드
             if (keyboard == null) // 입력 키보드 장치 확인
             {
@@ -286,9 +290,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 Label(panel, $"Time axis {tick}", TimeText(time), x - 27f, 486, 54, 26, 15, Muted, TextAnchor.MiddleCenter); // 시각 눈금 표시
             }
             emptyChart = Label(panel, "Empty chart", "첫 10분봉 대기 중 · 시가", PlotLeft, PlotTop, PlotWidth, 58, 18, Foreground, TextAnchor.MiddleCenter); // 기준가 선과 겹치지 않는 첫 봉 안내
-            Label(panel, "Rising legend", "■ 상승", 28, 522, 96, 25, 15, CandlestickGraphic.Rising); // 상승봉 범례
-            Label(panel, "Falling legend", "■ 하락", 124, 522, 96, 25, 15, CandlestickGraphic.Falling); // 하락봉 범례
-            Label(panel, "Flat legend", "■ 보합", 220, 522, 96, 25, 15, CandlestickGraphic.Flat); // 보합봉 범례
+            risingLegend = Label(panel, "Rising legend", "▲ 상승", 28, 522, 96, 25, 15, risingTone); // 상승봉 범례
+            fallingLegend = Label(panel, "Falling legend", "▼ 하락", 124, 522, 96, 25, 15, fallingTone); // 하락봉 범례
+            flatLegend = Label(panel, "Flat legend", "— 보합", 220, 522, 96, 25, 15, flatTone); // 보합봉 범례
             BuildChartItemEffects(panel); // 설치 장비의 차트와 리포트 영역 구성
         }
 
@@ -383,6 +387,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             label.color = tint; // 화면 텍스트 색상 지정
             label.alignment = alignment; // 지정한 방향으로 정렬
             label.raycastTarget = false; // 버튼 위 텍스트의 클릭 가로채기 방지
+            displayLabels.Add((label, size)); // 다른 글자 배율에서 복원할 최초 크기
+            ApplyDisplayText(label, size); // 생성 시점에도 기기에서 선택한 글자 크기 적용
             return label; // 이후 값을 갱신할 텍스트 전달
         }
 

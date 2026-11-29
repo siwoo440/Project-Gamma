@@ -81,7 +81,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderAmountCaption = panel.Find("Order amount caption").GetComponent<Text>(); // 예약 시 의미가 달라지는 금액 라벨
             orderCashAfterCaption = panel.Find("Order estimated cash caption").GetComponent<Text>(); // 현금 차감 시점 라벨
             orderFeedback = Label(panel, "Order feedback", "", 22, 450, 274, 25, 15, Muted); // 오류와 거래 상태 영역
-            orderReceipt = Label(panel, "Order receipt", "", 22, 478, 274, 26, 14, CandlestickGraphic.Rising); // 체결 결과 영역
+            orderReceipt = Label(panel, "Order receipt", "", 22, 478, 274, 26, 14, risingTone); // 체결 결과 영역
             orderSubmit = OrderButton(panel, "Submit order", "", 22, 509, 274, 42, BuyButton, OpenOrderConfirmation); // 매수 또는 매도 확인창 열기
             submitCaption = orderSubmit.GetComponentInChildren<Text>(); // 제출 버튼 문구 갱신 대상
             orderQuantity.onValueChanged.AddListener(OnOrderQuantityChanged); // 수량 수정 후 즉시 주문 미리보기 갱신
@@ -268,7 +268,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             RefreshLimitOrderEntry(quantity); // D등급 장중 지정가 가격과 접수 가능 여부 표시
             submitCaption.text = reserved ? $"예약 {OrderSideText()}" : OrderSideText(); // 즉시 체결과 예약 접수 구분
             orderReceipt.text = lastFill ?? ""; // 이전 체결과 현재 주문 상태 동시 표시
-            orderFeedback.color = valid ? Muted : CandlestickGraphic.Falling; // 유효한 안내와 거절 상태 구분
+            orderFeedback.color = valid ? Muted : fallingTone; // 유효한 안내와 거절 상태 구분
             orderFeedback.text = valid && reserved ? "다음 거래일 09:00 시가에 체결됩니다." : OrderFeedbackText(preview.Error); // 주문 가능 여부와 시가 안내
             if (confirmingOrder) // 이미 열린 확인창만 갱신
             {
@@ -281,7 +281,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var detail = confirmingLimit ? $"지정가 {Won(SelectedLimitPrice())}/주   {(buying ? "확보 현금" : "지정가 기준")} {amount}" : confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 지정가·예약·즉시 주문의 금액 차이
                 confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}\n{OrderCostsText(confirmation)}"; // 종목, 수량, 금액과 예상 비용 확인
                 confirmationStatus.text = canConfirm ? (confirmingLimit ? "지정가 조건 충족 시 체결 · 마감까지 유효" : confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
-                confirmationStatus.color = canConfirm ? Muted : CandlestickGraphic.Falling; // 확인창의 현재 오류 표시
+                confirmationStatus.color = canConfirm ? Muted : fallingTone; // 확인창의 현재 오류 표시
                 confirmationSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 확인 방향의 색상
                 confirmationSubmit.interactable = canConfirm; // 조건을 벗어난 주문 확인 차단
             }

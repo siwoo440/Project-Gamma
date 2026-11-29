@@ -200,7 +200,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 row[3].text = Won(position.UnitPrice); // 조회 시점의 현재가
                 row[4].text = Won(position.Value); // 보유량과 현재가의 평가액
                 row[5].text = SignedWon(position.UnrealizedProfit); // 아직 체결하지 않은 평가 손익
-                row[5].color = position.UnrealizedProfit < 0 ? CandlestickGraphic.Falling : Foreground; // 평가 손실의 색상 표시
+                row[5].color = position.UnrealizedProfit < 0 ? fallingTone : Foreground; // 평가 손실의 색상 표시
                 row[6].text = TradeDateText(position.FirstBought); // 현재 수량의 최초 매수 시점
             }
             for (var row = usedRows; row < positionRows.Length; row++) // 현재 사용하지 않는 표 행 순회
@@ -326,7 +326,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 row[5].text = Won(trade.Fee); // 실제 수수료
                 row[6].text = Won(trade.Tax); // 실제 세금
                 row[7].text = trade.Side == OrderSide.Sell ? SignedWon(trade.RealizedProfit) : "—"; // 실현 손익 또는 매수의 미해당 표시
-                row[7].color = trade.RealizedProfit < 0 ? CandlestickGraphic.Falling : Foreground; // 손실 체결의 색상 강조
+                row[7].color = trade.RealizedProfit < 0 ? fallingTone : Foreground; // 손실 체결의 색상 강조
             }
         }
 

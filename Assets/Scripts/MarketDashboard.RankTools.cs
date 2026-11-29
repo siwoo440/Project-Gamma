@@ -147,7 +147,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     var correlation = account.GetIndustryCorrelation(row, column); // 해금된 산업 사이의 관측 수익률 계산
                     var label = correlationValues[row, column]; // 계산한 계수를 넣을 표 셀 조회
                     label.text = correlation.HasValue ? correlation.Value.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) : "—"; // 양수와 음수 및 표본 부족 표시
-                    label.color = correlation > 0.05d ? CandlestickGraphic.Rising : correlation < -0.05d ? CandlestickGraphic.Falling : Muted; // 방향을 색과 수치로 함께 표현
+                    label.color = correlation > 0.05d ? risingTone : correlation < -0.05d ? fallingTone : Muted; // 방향을 색과 수치로 함께 표현
                 }
             }
         }

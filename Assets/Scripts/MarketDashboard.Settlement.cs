@@ -95,7 +95,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             tradingDay.text = $"{campaign.TradingDay:D2} / {campaign.LastTradingDay}"; // 개설 조건의 마지막 거래일까지 진행 정도 표시
             totalAssets.text = Won(account.TotalValue); // 포트폴리오·정산과 일치하는 현재 총평가액
             debtBalance.text = Won(campaign.DebtBalance); // 현재 채무 원금 표시
-            netAssets.text = SignedWon(campaign.NetAssets); // 종가 또는 현재가 기준 순자산 표시
+            netAssets.text = SignedWon(campaign.NetAssets); // 좁은 헤더에서 순자산의 부호 표시
+            netAssets.color = campaign.NetAssets < 0 ? fallingTone : Foreground; // 좁은 상태 표시와 보정 색의 일치
             var input = EventSystem.current; // 현재 화면의 클릭과 키보드 선택 관리자
             var canSettle = !engine.IsOpen; // 정산 결과가 있는 상태 확인
             showingSettlement &= canSettle; // 새 거래일에는 차트 먼저 표시
@@ -122,16 +123,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             settlementTitle.text = campaign.IsComplete ? CampaignOutcomeTitle() : "일일 정산"; // 청산·파산·만기에 맞춘 제목
             var closeTime = campaign.IsComplete ? campaign.TimeOfDay : TimeSpan.FromMinutes(MarketEngine.ClosingMinute); // 장중 성공도 실제 종료 시각으로 표시
             settlementDate.text = $"{closing.Day}거래일 · {TimeText(closeTime)} {(campaign.IsComplete ? "종료" : "마감")}"; // 결과 유형과 정산 시각 표시
-            marketChange.text = SignedWon(closing.MarketChange); // 장중 시장 손익 표시
+            marketChange.text = DirectionWon(closing.MarketChange); // 장중 시장 손익 표시
+            marketChange.color = closing.MarketChange < 0 ? fallingTone : closing.MarketChange > 0 ? risingTone : Foreground; // 손익 화살표에 같은 보정 색 추가
             livingCostPaid.text = hasLivingCost ? SignedWon(-closing.LivingCostPaid) : closeTime.TotalMinutes < MarketEngine.ClosingMinute ? "정산 전 종료" : "미납 · 현금 부족"; // 생활비 차감 결과 또는 장중 종료 표시
-            livingCostPaid.color = hasLivingCost ? Foreground : CandlestickGraphic.Falling; // 차감하지 못한 생활비 강조
+            livingCostPaid.color = hasLivingCost ? Foreground : fallingTone; // 차감하지 못한 생활비 강조
             interestPaid.text = SignedWon(-closing.InterestPaid); // 당일 이자 지출 표시
             forcedSaleLoss.text = SignedWon(-closing.ForcedSaleLoss); // 강제 매도의 실제 평가액 손실 표시
-            forcedSaleLoss.color = closing.ForcedSaleLoss > 0 ? CandlestickGraphic.Falling : Foreground; // 강제 매도로 생긴 지출 강조
+            forcedSaleLoss.color = closing.ForcedSaleLoss > 0 ? fallingTone : Foreground; // 강제 매도로 생긴 지출 강조
             principalPaid.text = SignedWon(-closing.PrincipalPaid); // 이자와 분리하여 차감한 원금 표시
             itemPurchasesPaid.text = SignedWon(-closing.ItemPurchases); // 계좌에서 결제한 당일 아이템 구매비
-            dailyChange.text = SignedWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
-            dailyChange.color = closing.DailyChange < 0 ? CandlestickGraphic.Falling : Foreground; // 일일 자산 감소 강조
+            dailyChange.text = DirectionWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
+            dailyChange.color = closing.DailyChange < 0 ? fallingTone : closing.DailyChange > 0 ? risingTone : Foreground; // 일일 자산 감소 강조
             closingValue.text = Won(closing.ClosingValue); // 비용 반영 후 확정 총평가액 표시
             interestStatus.text = closing.RescueGrant > 0 ? $"파산 위기 구제금 {SignedWon(closing.RescueGrant)}\n{SettlementInterestText()}" : SettlementInterestText(); // 당일 구제금과 월 이자 상태 표시
             interestStatus.enabled = !campaign.IsComplete; // 최종 결과에서는 당월 납부 안내 숨김
@@ -177,6 +179,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
             return $"월 이자 {Won(campaign.MonthlyInterest)} · {campaign.InterestDueTradingDay}거래일까지 납부"; // 지출할 이자와 납부할 수 있는 마지막 날 안내
         }
+
+        private static string DirectionWon(long amount) => (amount > 0 ? "▲ " : amount < 0 ? "▼ " : "— ") + SignedWon(amount); // 색 없이 전달하는 방향 기호와 금액
 
         private static string SignedWon(long amount) // 변화 방향을 포함한 원화 금액
         {
