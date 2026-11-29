@@ -1,0 +1,22 @@
+fileFormatVersion: 2
+guid: 7749e8b95a78b2c651815779b2b68723
+AudioImporter:
+  externalObjects: {}
+  serializedVersion: 7
+  defaultSettings:
+    serializedVersion: 2
+    loadType: 2
+    sampleRateSetting: 0
+    sampleRateOverride: 24000
+    compressionFormat: 1
+    quality: 0.68
+    conversionMode: 0
+  platformSettingOverrides: {}
+  forceToMono: 0
+  normalize: 0
+  preloadAudioData: 0
+  loadInBackground: 1
+  ambisonic: 0
+  userData: Original deterministic PCM synthesis
+  assetBundleName:
+  assetBundleVariant:

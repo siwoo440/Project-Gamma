@@ -138,6 +138,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             interestStatus.text = closing.RescueGrant > 0 ? $"파산 위기 구제금 {SignedWon(closing.RescueGrant)}\n{SettlementInterestText()}" : SettlementInterestText(); // 당일 구제금과 월 이자 상태 표시
             interestStatus.enabled = !campaign.IsComplete; // 최종 결과에서는 당월 납부 안내 숨김
             campaignResultText.enabled = campaign.IsComplete; // 캠페인 최종 결산 정보 표시
+            endingEntry.gameObject.SetActive(campaign.IsComplete); // 확정 결과에서만 해당 에필로그에 접근
             if (campaign.IsComplete) // 최종 결산이 확정된 상태 확인
             {
                 var result = campaign.Result; // 이후 차트를 보더라도 고정된 결산 기록

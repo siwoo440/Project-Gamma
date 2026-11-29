@@ -63,6 +63,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void LateUpdate() // 화면 전환과 현재 선택 처리 이후 원래 아트 위의 표시 갱신
         {
             RefreshEffectAudio(); // 방과 투자 화면에서 모두 실제 프레임의 효과음 처리
+            RefreshMusicAudio(); // 화면 전환과 공개된 장의 배경음 처리
             if (roomCueLayer == null) // 방이 없는 씬도 같은 대시보드를 사용하는지 확인
             {
                 return; // 투자 전용 화면에서는 방 표시 접근 생략

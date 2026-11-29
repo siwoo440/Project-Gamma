@@ -101,7 +101,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
             BuildSaveInterface(full); // 방과 투자 화면의 공통 저장 메뉴 구성
             PrepareAudio(); // 현재 화면에 연결된 효과음 재생기와 저장 환경 준비
+            PrepareMusic(); // 효과음과 독립된 음악 출력과 설정 준비
             BuildDisplaySettings(full); // 양쪽 화면의 색각과 배율 설정 추가
+            BuildEndingOverlay(full); // 최종 정산의 일러스트와 에필로그 카드 구성
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -124,6 +126,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void OnDisable() // 대시보드 정지와 이벤트 회수
         {
+            musicTrack = null; // 화면 복귀 시 현재 장면의 배경음을 다시 준비
             if (campaign != null) // 아직 초기화되지 않았거나 종료된 캠페인의 참조 검사
             {
                 campaign.Changed -= Refresh; // 비활성 화면의 캠페인 구독 해제
@@ -153,7 +156,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Update() // 방 이동과 종목의 키보드 조작
         {
-            if (HandleDisplayInput() || HandleSaveInput()) // 전역 저장 단축키와 열린 저장 메뉴 입력 우선 처리
+            if (HandleEndingInput() || HandleDisplayInput() || HandleSaveInput()) // 엔딩과 전역 설정 및 저장 모달의 입력 우선 처리
             {
                 return; // 숨겨진 방과 투자 화면의 키 입력 중복 방지
             }

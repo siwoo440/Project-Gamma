@@ -1,0 +1,73 @@
+{"endings": [
+  {
+    "id": "ENDING_REPAID",
+    "kind": "ending",
+    "trigger": "campaignOutcome",
+    "runtimeReference": "Repaid",
+    "selector": 0,
+    "titleKey": "narrative.ending_repaid.title",
+    "bodyKey": "narrative.ending_repaid.body",
+    "titleKo": "청산",
+    "bodyKo": "정산표의 채무 잔액 칸에 처음으로 0원이 찍혔다. 상환일 {endingDay}거래일과 수신인 {playerName}의 이름이 적힌 확인서를 보증 계약서 위에 얹었다.\n\n늘 있던 원룸이었다. 컴퓨터 화면에는 마지막 거래 내역이 남아 있었고, 다음 이자 고지서를 기다릴 이유가 사라졌다.",
+    "titleEn": "Debt Repaid",
+    "bodyEn": "For the first time, the debt balance on the statement reads zero. The receipt, addressed to {playerName} and dated trading day {endingDay}, goes on top of the guarantee contract.\n\nThe studio looks the way it always did. The last trades are still on the computer, and there is no reason to wait for another interest bill.",
+    "runtimeStatus": "catalog-only"
+  },
+  {
+    "id": "ENDING_REPAID_EARLY",
+    "kind": "ending",
+    "trigger": "campaignOutcome",
+    "runtimeReference": "RepaidEarly",
+    "selector": 0,
+    "titleKey": "narrative.ending_repaid_early.title",
+    "bodyKey": "narrative.ending_repaid_early.body",
+    "titleKo": "조기 청산",
+    "bodyKo": "{endingDay}거래일째 원금 전액의 납부가 확인됐다. {playerName} 앞으로 온 납부 확인서를 펼쳐 둔 채, 벽 달력의 남은 납부 예정일에 표시했던 동그라미를 하나씩 지웠다.\n\n종이가 조금 닳은 달력을 다시 걸었다. 이제 그 빈칸에 거래 기한을 적을 필요는 없다.",
+    "titleEn": "Early Repayment",
+    "bodyEn": "Full repayment is confirmed on trading day {endingDay}. With the receipt addressed to {playerName} open on the desk, the circles around the remaining payment dates come off the wall calendar, one by one.\n\nThe calendar goes back up, its paper a little worn. There is no need to fill the empty squares with trading deadlines now.",
+    "runtimeStatus": "catalog-only"
+  },
+  {
+    "id": "ENDING_TOP_INVESTOR",
+    "kind": "ending",
+    "trigger": "campaignOutcome",
+    "runtimeReference": "TopInvestor",
+    "selector": 0,
+    "titleKey": "narrative.ending_top_investor.title",
+    "bodyKey": "narrative.ending_top_investor.body",
+    "titleKo": "최고의 투자자",
+    "bodyKo": "채무 잔액이 0원이 된 뒤, 화면에는 최종 순자산 {netAssets}가 남았다. {playerName}의 이름이 적힌 결산 기록을 저장하고 우편함에서 가져온 첫 계약서를 서랍에 넣었다.\n\n화면의 장중 시각은 결산 순간에 멈춰 있다. 책상 위에는 첫 청구서 대신 원금을 전부 갚았다는 확인서가 놓여 있다.",
+    "titleEn": "Top Investor",
+    "bodyEn": "Once the debt balance reaches zero, the final net assets on the screen are {netAssets}. The closing record bearing {playerName}'s name is saved, and the first contract from the mailbox goes into a drawer.\n\nThe market clock is still at the moment of settlement. The first bill has been replaced on the desk by a receipt for the full principal.",
+    "runtimeStatus": "catalog-only"
+  },
+  {
+    "id": "ENDING_BANKRUPTCY",
+    "kind": "ending",
+    "trigger": "campaignOutcome",
+    "runtimeReference": "Bankruptcy",
+    "selector": 0,
+    "titleKey": "narrative.ending_bankruptcy.title",
+    "bodyKey": "narrative.ending_bankruptcy.body",
+    "titleKo": "파산",
+    "bodyKo": "{endingDay}거래일에 캠페인 결산이 마감됐다. 화면에는 파산 사유와 마지막 잔액이 남았고, 새 거래를 입력하던 칸은 닫혔다.\n\n{playerName} 앞으로 온 고지서를 날짜순으로 쌓았다. 맨 위에는 거래를 시작하던 날 받은 보증 계약서를 놓았다.",
+    "titleEn": "Bankruptcy",
+    "bodyEn": "The campaign closes on trading day {endingDay}. The reason for bankruptcy and the final balance remain on screen, while the field for entering a new trade is closed.\n\nThe notices addressed to {playerName} are stacked by date. The guarantee contract that arrived on the first trading day is placed on top.",
+    "runtimeStatus": "catalog-only"
+  },
+  {
+    "id": "ENDING_MATURITY",
+    "kind": "ending",
+    "trigger": "campaignOutcome",
+    "runtimeReference": "Maturity",
+    "selector": 0,
+    "titleKey": "narrative.ending_maturity.title",
+    "bodyKey": "narrative.ending_maturity.body",
+    "titleKo": "만기",
+    "bodyKo": "{endingDay}거래일의 시장이 닫혔다. 마지막 결산서에는 미상환 원금 {remainingDebt}가 남아 있었다. 계약서 첫 장의 만기 표시 옆에 그 숫자와 명의인 {playerName}의 이름을 옮겨 적었다.\n\n달력에는 더 넘길 거래일이 없었다. 닫힌 시장의 화면에 마지막 종가가 남아 있었다.",
+    "titleEn": "Maturity",
+    "bodyEn": "The market closes on trading day {endingDay}. The final statement shows {remainingDebt} in unpaid principal. The amount and the account holder's name, {playerName}, are copied next to the maturity date on the first page of the contract.\n\nThere is no next trading day on the calendar. The closed market screen still shows the last closing prices.",
+    "runtimeStatus": "catalog-only"
+  }
+]
+}
