@@ -29,18 +29,18 @@ internal static class StockCatalogChecks // 여섯 종목의 가격과 거래 �
     {
         var market = new MarketEngine(new DirectionalRandom()); // 주가를 움직이는 결정적 시장
         var account = new MarketAccount(market); // 종목별 원가와 손익 기억
-        account.ExecuteMarketOrder(OrderSide.Buy, 0, 2, confirmed: true); // 시가로 두 주 매입
+        var initial = account.ExecuteMarketOrder(OrderSide.Buy, 0, 2, confirmed: true); // 시가로 두 주 매입
         market.Advance(2d); // 다음 틱의 새로운 주가
         var nextPrice = market.Quotes[0].Price; // 두 번째 매입의 체결 시세
-        account.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true); // 두 번째 시세로 한 주 매입
+        var added = account.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true); // 두 번째 시세로 한 주 매입
         Require(account.RealizedProfit == 0 && account.Rank == StockUnlockRank.E, "미실현 이익 또는 매입으로 해금됨"); // 매입과 평가 손익의 분리 확인
         market.Advance(4d); // 매도가가 다시 바뀌는 구간
         var salePrice = market.Quotes[0].Price; // 두 매도에 사용할 시가
-        var cost = 2L * 35000 + nextPrice; // 세 주의 정수 원 매입 원가
-        account.ExecuteMarketOrder(OrderSide.Sell, 0, 1, confirmed: true); // 첫 한 주의 가중평균 원가 실현
-        Require(account.RealizedProfit == salePrice - (long)Math.Round(cost / 3m, MidpointRounding.AwayFromZero), "부분 매도의 가중평균 원가 오류"); // 소수 원 배분을 반올림한 실현 손익
-        account.ExecuteMarketOrder(OrderSide.Sell, 0, 2, confirmed: true); // 남은 두 주와 원가 정리
-        Require(account.RealizedProfit == 3L * salePrice - cost && account.GetShares(0) == 0, "분할 매도 전체의 원가 또는 손익 불일치"); // 반올림 이후에도 전체 원가 보존 확인
+        var cost = 2L * 35000 + nextPrice + initial.Fee + added.Fee; // 수수료를 포함한 세 주 매입 원가
+        var first = account.ExecuteMarketOrder(OrderSide.Sell, 0, 1, confirmed: true); // 첫 한 주의 가중평균 원가 실현
+        Require(account.RealizedProfit == salePrice - (long)Math.Round(cost / 3m, MidpointRounding.AwayFromZero) - first.Fee - first.Tax, "부분 매도의 가중평균 원가 오류"); // 원가 배분과 차감한 비용 확인
+        var last = account.ExecuteMarketOrder(OrderSide.Sell, 0, 2, confirmed: true); // 남은 두 주와 원가 정리
+        Require(account.RealizedProfit == 3L * salePrice - cost - first.Fee - first.Tax - last.Fee - last.Tax && account.GetShares(0) == 0, "분할 매도 전체의 원가 또는 손익 불일치"); // 반올림 이후에도 전체 원가 보존 확인
     }
 
     private static void CheckEarnedUnlocks() // 누적 매도 손익에 따른 D·C·B 변경
@@ -58,7 +58,7 @@ internal static class StockCatalogChecks // 여섯 종목의 가격과 거래 �
         var unlocked = 0; // 실체결로 달성한 신규 등급 수
         for (var day = 0; day < 15 && unlocked < ranks.Length; day++) // 수익을 재투자하여 단계별 등급 달성
         {
-            var quantity = (int)(account.Cash / market.Quotes[0].Price); // 현금으로 살 수 있는 수량
+            var quantity = (int)(account.Cash / (market.Quotes[0].Price * (1m + account.FeeRate))); // 수수료를 감안한 매수 수량
             Require(account.ExecuteMarketOrder(OrderSide.Buy, 0, quantity, confirmed: true).Error == MarketOrderError.None, "해금 시험 매수 실패"); // 장중 시장가 매수 확인
             campaign.AdvanceMinutes(380); // 닫히기 직전까지 상승 틱 처리
             var previousRank = account.Rank; // 현재 보유 주식의 미실현 상태
@@ -74,11 +74,12 @@ internal static class StockCatalogChecks // 여섯 종목의 가격과 거래 �
         }
         Require(unlocked == 3 && Enumerable.Range(0, 6).All(account.IsStockUnlocked), "실제 거래로 여섯 종목 전체가 열리지 않음"); // 캠페인에서 실제 해금 가능 확인
         random.Falling = true; // 손실 실현 후 이전 종목을 계속 사용할지 검증
-        var lossQuantity = (int)(account.Cash / market.Quotes[0].Price); // 하락 전 매입 가능 최대 수량
+        var lossQuantity = (int)(account.Cash / (market.Quotes[0].Price * (1m + account.FeeRate))); // 하락 전 수수료를 낼 수 있는 매입 수량
         account.ExecuteMarketOrder(OrderSide.Buy, 0, lossQuantity, confirmed: true); // 하락 직전 시장가 매입
         campaign.AdvanceMinutes(380); // 하락 시세 장중 처리
         account.ExecuteMarketOrder(OrderSide.Sell, 0, lossQuantity, confirmed: true); // 하락장에서 손실 확정
         Require(account.RealizedProfit < thresholds[2] && account.Rank == StockUnlockRank.B && account.IsStockUnlocked(5), "손실 후 이미 열린 종목이 다시 잠김"); // 캠페인 동안 해금 유지 확인
+        Require(account.FeeRate == 0.0008m, "B등급의 수수료 인하 누락"); // 등급을 유지하는 수수료 우대 확인
     }
 
     private static void CheckVolatilityAndPriceFloor() // 종목별 변동 폭과 5% 최저가

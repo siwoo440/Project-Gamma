@@ -51,12 +51,12 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
         Close(campaign); // 첫 거래일 상한가 마감
         var closing = market.Quotes[0].Price; // 다음 개장의 기준인 첫날 종가
         Require(closing == 45500, "첫날 상한가 시험값 불일치"); // 최초 시가의 30% 상한 확인
-        Require(campaign.LastSettlement.MarketChange == 2L * (closing - 35000) && campaign.LastSettlement.ClosingValue == campaign.Account.GetAccountValue(), "정산의 시장 손익 또는 자산 불일치"); // 장중 거래와 종가 평가의 손익 확인
+        Require(campaign.LastSettlement.MarketChange == 2L * (closing - 35000) - 70 && campaign.LastSettlement.ClosingValue == campaign.Account.GetAccountValue(), "정산의 시장 손익 또는 자산 불일치"); // 거래 수수료와 종가의 손익 확인
         var yesterday = campaign.Account.GetAccountValue(); // 비용 차감 후 전일 총평가액
         Require(campaign.TrySleep(), "둘째 거래일 열기 실패"); // 첫 정산 후 정상 취침
         var opening = market.Quotes[0].Price; // 둘째 거래일의 시가
         Require(opening > closing && opening <= Math.Round(closing * 1.03d, MidpointRounding.AwayFromZero), "전일 종가 기준 개장 갭 불일치"); // 전일 종가와 최대 시가 갭 비교
-        Require(campaign.Account.GetShares(0) == 2 && campaign.Account.Cash == 4900000 && market.IsOpen, "다음 거래일의 보유량·현금 불일치"); // 기존 계좌의 상태 보존 확인
+        Require(campaign.Account.GetShares(0) == 2 && campaign.Account.Cash == 4899930 && market.IsOpen, "다음 거래일의 보유량·현금 불일치"); // 수수료를 적용한 기존 계좌 보존
         Close(campaign); // 둘째 거래일 상한가 마감
         Require(market.Quotes[0].Price == opening * 13 / 10 && market.Quotes[0].Price > closing, "둘째 거래일 상한가 재설정 실패"); // 새 시가 기준 가격 제한 확인
         Require(campaign.LastSettlement.DailyChange == campaign.Account.GetAccountValue() - yesterday, "둘째 거래일 손익 기준 불일치"); // 정산한 전일 자산을 기준으로 계산 확인
@@ -93,11 +93,11 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
     private static void CheckInsufficientCashAndOverdue() // 비용 부족 처리와 납부 기한 확인
     {
         var campaign = new TradingCampaign(42); // 첫 달 비용 검증용 시장
-        campaign.Account.ExecuteMarketOrder(OrderSide.Buy, 1, 200, confirmed: true); // 현금 전액으로 가온리츠 매수
+        campaign.Account.ExecuteMarketOrder(OrderSide.Buy, 1, 199, confirmed: true); // 수수료를 포함해 생활비 미만의 현금 남김
         for (var day = 1; day <= 5; day++) // 첫 달 이자 납부 가능 다섯 거래일 진행
         {
             Close(campaign); // 생활비와 이자 납부 가능 상태 확인
-            Require(campaign.LastSettlement.LivingCostPaid == 0 && campaign.Account.Cash == 0 && campaign.Account.GetShares(1) == 200, "생활비 부족이 잔고나 보유 주식을 변경"); // 현금이 부족할 때 잔고와 수량 보존 확인
+            Require(campaign.LastSettlement.LivingCostPaid == 0 && campaign.Account.Cash == 20025 && campaign.Account.GetShares(1) == 199, "생활비 부족이 잔고나 보유 주식을 변경"); // 현금이 부족할 때 잔고와 수량 보존 확인
             Require(!campaign.TryPayInterest() && !campaign.InterestOverdue, "납부 가능 기간의 부족 처리 또는 연체 표시 오류"); // 이자 차감 실패와 납부 기간 유지 확인
             campaign.TrySleep(); // 다음 날짜까지 진행
         }

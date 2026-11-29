@@ -34,7 +34,8 @@ internal static class ReservedOrderChecks // 예약 주문 접수·취소·체�
         var cash = account.Cash; // 접수 전 사용 가능 현금
         var value = account.GetAccountValue(); // 접수 전 총평가액
         var close = campaign.Engine.Quotes[0].Price; // 전일 종가
-        var expected = close * 103L / 100L * 3L; // 가능한 최대 시가의 3주 준비금
+        var amount = close * 103L / 100L * 3L; // 가능한 최대 시가의 3주 원금
+        var expected = amount + (long)Math.Round(amount * 0.001m, MidpointRounding.AwayFromZero); // 최대 시가와 C등급 수수료 포함 준비금
         Require(campaign.PlaceReservedOrder(OrderSide.Buy, 0, 3, out var id).Error == MarketOrderError.None && id > 0, "예약 매수 접수 실패"); // 유효한 예약과 고유 ID 확인
         Require(account.Cash == cash - expected && account.ReservedCash == expected && account.GetAccountValue() == value, "가용 현금·준비금·총평가액 불일치"); // 예약 후 자산은 그대로 확인
         Require(!account.TryDebit(account.Cash + 1) && campaign.PreviewReservedOrder(OrderSide.Buy, 0, int.MaxValue).Error == MarketOrderError.InsufficientCash, "묶인 예산 사용 허용"); // 기존 비용과 다음 주문의 준비금 보호
@@ -70,7 +71,7 @@ internal static class ReservedOrderChecks // 예약 주문 접수·취소·체�
         var openingBuy = campaign.Engine.Quotes[1].Price; // 실제 매수 체결 단가
         var fills = account.OpeningFills; // 이번 개장에 기록된 체결 결과
         Require(fills.Count == 2 && fills[0].Order.Id == sellId && fills[1].Order.Id == buyId && fills[0].Result.UnitPrice == openingSell && fills[1].Result.UnitPrice == openingBuy, "체결 순서 또는 시가 불일치"); // 같은 시가에서 차례대로 체결
-        Require(account.Cash == cash + 2L * openingSell - 3L * openingBuy && buy.Amount > 3L * openingBuy && account.ReservedCash == 0, "실제 매수 대금과 예약 차액 반환 불일치"); // 상한으로 확보한 여분 반환
+        Require(account.Cash == cash + 2L * openingSell - 3L * openingBuy - fills[0].Result.Fee - fills[0].Result.Tax - fills[1].Result.Fee && buy.Amount > 3L * openingBuy && account.ReservedCash == 0, "실제 매수 대금과 예약 차액 반환 불일치"); // 실제 비용과 준비금 차액 반환 확인
         Require(account.GetShares(0) == 1 && account.GetShares(1) == 3 && account.ReservedOrders.Count == 0 && !campaign.CancelReservedOrder(buyId), "체결 뒤 보유량, 대기열 또는 취소 상태 오류"); // 중복 체결·취소 방지
         campaign.AdvanceMinutes(10); // 첫 장중 틱
         Require(account.GetShares(1) == 3 && account.OpeningFills.Count == 2, "장중에 예약 주문이 다시 체결됨"); // 09시 한 번 체결 확인
@@ -98,7 +99,7 @@ internal static class ReservedOrderChecks // 예약 주문 접수·취소·체�
         var campaign = new TradingCampaign(new MarketEngine(random)); // 정상 게임 캠페인
         for (var day = 1; day <= 15; day++) // 실제 거래를 반복하여 실현 수익 누적
         {
-            var quantity = (int)(campaign.Account.Cash / campaign.Engine.Quotes[0].Price); // 개장가에 살 수 있는 수량
+            var quantity = (int)(campaign.Account.Cash / (campaign.Engine.Quotes[0].Price * (1m + campaign.Account.FeeRate))); // 수수료까지 감안한 수량
             campaign.Account.ExecuteMarketOrder(OrderSide.Buy, 0, quantity, confirmed: true); // 매수로 보유량 생성
             campaign.AdvanceMinutes(380); // 폐장 직전까지 가격 상승 적용
             campaign.Account.ExecuteMarketOrder(OrderSide.Sell, 0, quantity, confirmed: true); // 매도로 실현 수익 달성

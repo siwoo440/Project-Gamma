@@ -67,7 +67,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return preview; // 계좌 변경 없이 사유 반환
             }
             id = ++nextReservationId; // 정렬과 취소에 사용할 고유 번호
-            var cash = side == OrderSide.Buy ? preview.Amount : 0L; // 매수 주문의 최대 준비금
+            var cash = side == OrderSide.Buy ? preview.Amount + preview.Fee : 0L; // 최대 시가와 수수료를 포함한 준비금
             pendingReservations.Add(new ReservedOrder(id, side, stockIndex, quantity, cash)); // 접수 순서대로 대기열에 저장
             if (side == OrderSide.Buy) // 현금 예약 처리
             {

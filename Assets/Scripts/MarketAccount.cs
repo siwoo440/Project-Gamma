@@ -29,14 +29,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public MarketOrderError Error { get; } // 주문 거절 사유
         public int UnitPrice { get; } // 한 주의 현재 틱 가격
         public long Amount { get; } // 거래 수량과 현재가의 곱
+        public long Fee { get; } // 예상 또는 실제 매매 수수료
+        public long Tax { get; } // 매도 이익에 대한 양도소득세
+        public long RealizedProfit { get; } // 매도 원가와 비용을 뺀 실현 손익
+        internal long CostBasis { get; } // 신규 매입 원가 또는 배분한 매도 원가
         public long CashAfter { get; } // 체결 후 사용 가능 현금
         public bool RequiresConfirmation { get; } // 체결 전 확인 여부
 
-        internal MarketOrderPreview(MarketOrderError error, int unitPrice = 0, long amount = 0, long cashAfter = 0, bool requiresConfirmation = false) // 주문 결과 생성
+        internal MarketOrderPreview(MarketOrderError error, int unitPrice = 0, long amount = 0, long cashAfter = 0, bool requiresConfirmation = false, long fee = 0, long tax = 0, long realizedProfit = 0, long costBasis = 0) // 주문 결과 생성
         {
             Error = error; // 주문 처리 상태 저장
             UnitPrice = unitPrice; // 주당 체결가 저장
             Amount = amount; // 총 체결액 저장
+            Fee = fee; // 매매 수수료 저장
+            Tax = tax; // 양도소득세 저장
+            RealizedProfit = realizedProfit; // 비용을 차감한 실현 손익 저장
+            CostBasis = costBasis; // 잔여 보유 원가를 갱신할 금액 저장
             CashAfter = cashAfter; // 예상 현금 잔고 저장
             RequiresConfirmation = requiresConfirmation; // 확인 조건 저장
         }
@@ -64,6 +72,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         }
 
         public long GetShares(int stockIndex) => holdings[stockIndex]; // 시세 목록 순서에 따른 보유 주식 수 조회
+        public decimal GetAverageCost(int stockIndex) => holdings[stockIndex] == 0 ? 0m : positionCost[stockIndex] / (decimal)holdings[stockIndex]; // 수수료가 포함된 가중평균 매입 단가
+        public decimal FeeRate => Rank >= StockUnlockRank.B ? 0.0008m : 0.001m; // 계좌 등급에 따른 매수·매도 수수료율
 
         public bool IsStockUnlocked(int stockIndex) => stockIndex >= 0 && stockIndex < holdings.Length && StockCatalog.All[stockIndex].UnlockRank <= Rank; // 종목별 해금 등급 판정
 
@@ -98,18 +108,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var buying = side == OrderSide.Buy; // 매수 여부에 따른 잔고 방향
             var price = reserving && buying ? engine.MaximumOpeningPrice(stockIndex) : engine.Quotes[stockIndex].Price; // 예약 매수는 시가 상한, 나머지는 현재 시세
             var amount = (long)price * quantity; // 원 단위 주문 금액
-            if (buying && amount > Cash) // 매수에 사용할 수 있는 현금 확인
+            var fee = RoundWon(amount * FeeRate); // 거래에 적용할 원 단위 수수료
+            if (buying && amount + fee > Cash) // 원금과 수수료를 모두 낼 수 있는지 확인
             {
-                return new MarketOrderPreview(MarketOrderError.InsufficientCash, price, amount); // 현금 한도 초과 거절
+                return new MarketOrderPreview(MarketOrderError.InsufficientCash, price, amount, fee: fee); // 수수료를 포함한 현금 부족 표시
             }
             if (!buying && quantity > GetAvailableShares(stockIndex)) // 예약에 묶이지 않은 매도 가능 주식 확인
             {
-                return new MarketOrderPreview(MarketOrderError.InsufficientShares, price, amount); // 보유 수량 초과 거절
+                return new MarketOrderPreview(MarketOrderError.InsufficientShares, price, amount, fee: fee); // 보유 수량 초과 거절
             }
 
-            var cashAfter = buying ? Cash - amount : reserving ? Cash : Cash + amount; // 예약 매도의 대금은 개장 체결 이후에 반영
-            var needsConfirmation = reserving || filledOrderCount < 10 || (buying && cashAfter < price) || amount > GetAccountValue() * 0.30m; // 예약·초반·전액·큰 주문의 확인 조건
-            return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, needsConfirmation); // 계좌 변경 없는 주문 요약
+            var cost = buying ? amount + fee : RoundWon((decimal)positionCost[stockIndex] * quantity / holdings[stockIndex]); // 매수 원가 또는 매도 수량의 평균 원가
+            var gain = buying ? 0L : amount - cost; // 매도 수수료 차감 전 이익
+            var tax = RoundWon(Math.Max(0L, gain) * 0.22m); // 양수인 매도 이익에만 22% 과세
+            var cashAfter = buying ? Cash - cost : reserving ? Cash : Cash + amount - fee - tax; // 수수료와 세금을 포함한 현금 변동
+            var needsConfirmation = reserving || filledOrderCount < 10 || (buying && cashAfter < price + RoundWon(price * FeeRate)) || amount > GetAccountValue() * 0.30m; // 한 주 추가 매수와 주문 규모를 포함한 확인 조건
+            return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, needsConfirmation, fee, tax, buying ? 0L : gain - fee - tax, cost); // 수수료와 세금 및 원가를 포함한 미리보기
         }
 
         public MarketOrderPreview ExecuteMarketOrder(OrderSide side, int stockIndex, int quantity, bool confirmed = false) // 현재 틱 가격으로 주문 즉시 전량 체결
@@ -121,20 +135,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (order.RequiresConfirmation && !confirmed) // 확정이 필요한 주문 검증
             {
-                return new MarketOrderPreview(MarketOrderError.ConfirmationRequired, order.UnitPrice, order.Amount, order.CashAfter, true); // 계좌 변경 없이 확인 요청
+                return new MarketOrderPreview(MarketOrderError.ConfirmationRequired, order.UnitPrice, order.Amount, order.CashAfter, true, order.Fee, order.Tax, order.RealizedProfit, order.CostBasis); // 계산한 비용을 유지하면서 확인 요청
             }
 
             if (side == OrderSide.Buy) // 매입 원가와 수량 추가
             {
-                positionCost[stockIndex] += order.Amount; // 새 매입 대금의 원가 누적
+                positionCost[stockIndex] += order.CostBasis; // 체결액과 매수 수수료를 원가에 누적
                 holdings[stockIndex] += quantity; // 체결한 주식의 수량 추가
             }
             else // 매도 원가와 실현 손익 확정
             {
-                var cost = (long)Math.Round((decimal)positionCost[stockIndex] * quantity / holdings[stockIndex], MidpointRounding.AwayFromZero); // 매도 수량의 가중평균 원가
-                positionCost[stockIndex] -= cost; // 매도한 주식의 원가 제거
+                positionCost[stockIndex] -= order.CostBasis; // 체결한 매도 수량의 매입 원가 제거
                 holdings[stockIndex] -= quantity; // 매도 수량만큼 보유량 감소
-                RealizedProfit += order.Amount - cost; // 매도 수익과 손실의 누적
+                RealizedProfit += order.RealizedProfit; // 비용까지 포함한 실현 손익 누적
                 var earned = StockCatalog.EarnedRank(RealizedProfit); // 실현 손익으로 달성한 해금 등급
                 Rank = earned > Rank ? earned : Rank; // 해금된 종목을 캠페인 동안 유지
             }
@@ -142,6 +155,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             filledOrderCount++; // 체결 수 누적
             return order; // 실제 체결 가격과 잔고 반환
         }
+
+        private static long RoundWon(decimal amount) => (long)Math.Round(amount, MidpointRounding.AwayFromZero); // 원 단위 반올림 공통 처리
 
         internal bool TryDebit(long amount) // 보유 현금 범위의 고정비 지출
         {

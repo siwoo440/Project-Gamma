@@ -20,10 +20,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text orderTicker; // 주문 대상 종목 코드
         private Text orderCash; // 현재 사용 가능한 현금
         private Text orderShares; // 현재 종목 보유량
+        private Text orderAverageCost; // 매수 수수료를 포함한 평균단가
         private Text orderAmount; // 예상 총 체결액
         private Text orderAmountCaption; // 즉시 대금 또는 준비금 표시
         private Text orderCashAfter; // 주문 후 예상 현금
         private Text orderCashAfterCaption; // 현금이 바뀌는 시점 표시
+        private Text orderCosts; // 예상 수수료와 세금
         private Text orderFeedback; // 현재 주문의 거절 또는 확인 안내
         private Text orderReceipt; // 직전에 체결된 주문 결과
         private Text submitCaption; // 매수·매도 버튼 문구
@@ -49,9 +51,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderTicker = Label(panel, "Order ticker", "", 150, 20, 51, 44, 15, Accent, TextAnchor.MiddleCenter, true); // 주문 대상 티커
             reservationListButton = OrderButton(panel, "Reserved orders button", "예약 내역", 211, 26, 85, 32, Row, OpenReservationList); // 대기와 체결 주문을 표시
             reservationListButton.GetComponentInChildren<Text>().fontSize = 14; // 오른쪽 주문 내역 제목 크기
-            orderCash = OrderValue(panel, "Order cash", "가용 현금", 78); // 예약 준비금을 제외한 현금
-            orderShares = OrderValue(panel, "Order shares", "매도 가능", 114); // 예약에 묶이지 않은 수량
-            Block(panel, "Order balance divider", 22, 158, 274, 1, Border); // 잔고와 주문 구분선
+            orderCash = OrderValue(panel, "Order cash", "가용 현금", 71); // 예약 준비금을 제외한 현금
+            orderShares = OrderValue(panel, "Order shares", "매도 가능", 102); // 예약에 묶이지 않은 수량
+            orderAverageCost = OrderValue(panel, "Order average cost", "평균단가", 133); // 매수 수수료를 포함한 원가
+            Block(panel, "Order balance divider", 22, 168, 274, 1, Border); // 잔고와 주문 구분선
 
             buyTab = OrderButton(panel, "Buy side", "매수", 22, 178, 132, 40, Row, () => SetOrderSide(OrderSide.Buy)); // 매수 탭 버튼
             sellTab = OrderButton(panel, "Sell side", "매도", 164, 178, 132, 40, Row, () => SetOrderSide(OrderSide.Sell)); // 매도 탭 버튼
@@ -71,12 +74,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             OrderButton(panel, "Quantity -1", "−1", 92, 321, 63, 34, Row, () => AdjustOrderQuantity(-1)); // 수량 한 주 감소
             OrderButton(panel, "Quantity +1", "+1", 163, 321, 63, 34, Row, () => AdjustOrderQuantity(1)); // 수량 한 주 증가
             OrderButton(panel, "Quantity +10", "+10", 233, 321, 63, 34, Row, () => AdjustOrderQuantity(10)); // 수량 열 주 증가
-            orderAmount = OrderValue(panel, "Order amount", "예상 체결액", 371); // 현재 시세 기준의 체결 금액
-            orderCashAfter = OrderValue(panel, "Order estimated cash", "체결 후 현금", 407); // 매매 후 예상 현금
+            orderAmount = OrderValue(panel, "Order amount", "예상 체결액", 362); // 현재 시세 기준의 체결 금액
+            orderCosts = Label(panel, "Order costs", "", 22, 394, 274, 22, 14, Muted); // 예상 수수료와 세금
+            orderCashAfter = OrderValue(panel, "Order estimated cash", "체결 후 현금", 419); // 수수료와 세금을 반영한 예상 현금
             orderAmountCaption = panel.Find("Order amount caption").GetComponent<Text>(); // 예약 시 의미가 달라지는 금액 라벨
             orderCashAfterCaption = panel.Find("Order estimated cash caption").GetComponent<Text>(); // 현금 차감 시점 라벨
-            orderFeedback = Label(panel, "Order feedback", "", 22, 444, 274, 27, 15, Muted); // 오류와 거래 상태 영역
-            orderReceipt = Label(panel, "Order receipt", "", 22, 473, 274, 27, 14, CandlestickGraphic.Rising); // 체결 결과 영역
+            orderFeedback = Label(panel, "Order feedback", "", 22, 450, 274, 25, 15, Muted); // 오류와 거래 상태 영역
+            orderReceipt = Label(panel, "Order receipt", "", 22, 478, 274, 26, 14, CandlestickGraphic.Rising); // 체결 결과 영역
             orderSubmit = OrderButton(panel, "Submit order", "", 22, 509, 274, 42, BuyButton, OpenOrderConfirmation); // 매수 또는 매도 확인창 열기
             submitCaption = orderSubmit.GetComponentInChildren<Text>(); // 제출 버튼 문구 갱신 대상
             orderQuantity.onValueChanged.AddListener(OnOrderQuantityChanged); // 수량 수정 후 즉시 주문 미리보기 갱신
@@ -231,12 +235,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var available = account.GetAvailableShares(selectedIndex); // 예약에 묶이지 않은 주식
             var owned = account.GetShares(selectedIndex); // 예약 수량을 포함한 실제 보유 주식
             orderShares.text = available == owned ? $"{owned:N0}주" : $"{available:N0} / {owned:N0}주"; // 매도 가능 수량과 전체 보유 수량
+            orderAverageCost.text = $"₩{account.GetAverageCost(selectedIndex):#,0.##}"; // 실제 평균단가의 소수 둘째 자리까지 표시
             var quantity = SelectedOrderQuantity(); // 미리보기용 현재 입력 수량
             var preview = PreviewOrderEntry(reserved, quantity); // 장 상태에 맞는 시장가 미리보기나 예약 준비금
             var valid = preview.Error == MarketOrderError.None; // 입력과 잔고 한도를 통과한 주문
             orderAmountCaption.text = reserved ? (buying ? "확보할 현금" : "종가 기준 금액") : "예상 체결액"; // 시가 준비금과 체결 대금 구분
             orderCashAfterCaption.text = reserved ? "접수 후 현금" : "체결 후 현금"; // 자산 반영 시점 표시
-            orderAmount.text = preview.Amount > 0 ? Won(preview.Amount) : "—"; // 유효한 원화 금액의 미리보기
+            orderAmount.text = OrderAmountText(preview, reserved && buying); // 즉시 체결 원금 또는 수수료가 포함된 준비금
+            orderCosts.text = preview.Amount > 0 ? OrderCostsText(preview) : "수수료 —   세금 —"; // 계좌와 확인창의 예상 비용 표시
             orderCashAfter.text = valid ? Won(preview.CashAfter) : "—"; // 체결 가능한 주문의 예상 잔고
             buyTab.targetGraphic.color = buying ? BuyButton : Row; // 매수 탭 선택 강조
             sellTab.targetGraphic.color = buying ? Row : SellButton; // 매도 탭 선택 강조
@@ -253,9 +259,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var verb = confirmingReservation ? $"예약 {OrderSideText()}" : OrderSideText(); // 확인창을 열 때 선택한 종류와 방향
                 confirmationTitle.text = $"{verb}하시겠습니까?"; // 현재 주문에 대한 질문
                 var quote = engine.Quotes[selectedIndex]; // 확인창과 차트가 공유하는 최신 시세
-                var amount = confirmation.Amount > 0 ? Won(confirmation.Amount) : "—"; // 유효한 준비금 또는 미리보기 금액
+                var amount = OrderAmountText(confirmation, confirmingReservation && buying); // 유효한 준비금 또는 미리보기 금액
                 var detail = confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 예약과 즉시 주문의 금액 차이
-                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}"; // 확인할 종목, 수량과 금액
+                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}\n{OrderCostsText(confirmation)}"; // 종목, 수량, 금액과 예상 비용 확인
                 confirmationStatus.text = canConfirm ? (confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
                 confirmationStatus.color = canConfirm ? Muted : CandlestickGraphic.Falling; // 확인창의 현재 오류 표시
                 confirmationSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 확인 방향의 색상
@@ -266,6 +272,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 RefreshReservationList(); // 접수, 취소와 다음 개장의 변경 반영
             }
         }
+
+        private static string OrderAmountText(MarketOrderPreview order, bool includeFee) => order.Amount > 0 ? Won(order.Amount + (includeFee ? order.Fee : 0L)) : "—"; // 매수 준비금 또는 거래 원금
+
+        private static string OrderCostsText(MarketOrderPreview order) => $"수수료 {Won(order.Fee)}   세금 {Won(order.Tax)}"; // 패널과 확인창의 공통 비용 표기
 
         private static string OrderFeedbackText(MarketOrderError error) => error switch // 시장가 주문 안내와 거절 사유
         {
