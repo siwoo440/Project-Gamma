@@ -1,0 +1,185 @@
+﻿key,ko,en,context,source_ref
+narrative.intro_guarantee.title,보증 계약서와 상환 독촉장,Guarantee Contract and Repayment Demand,도입 문서 제목,GDD 2.4 / 2.5
+narrative.intro_guarantee.body,"{playerName}, 28세. 지인의 사업에 보증을 섰다가 채무를 떠안았다. 그 일로 직장을 잃어 지금은 고정 수입이 없다.
+
+첫날 원룸 우편함에 두 문서가 들어 있었다. 보증 계약서에는 채무 원금 {startingPrincipal}, 월 이자율 {monthlyRate}, 상환 기한 {termMonths}개월이 적혀 있다. 독촉장에 적힌 채권자는 강민호다.
+
+책상에는 컴퓨터 한 대가 있다. 화면을 켜고 개장 시각부터 확인했다.","{playerName}, 28, guaranteed an acquaintance's business debt and was left responsible for it. The default cost the guarantor a job and left no regular income.
+
+Two documents arrived in the studio mailbox on the first day. The guarantee contract lists a principal of {startingPrincipal}, monthly interest of {monthlyRate}, and a repayment term of {termMonths} months. The repayment demand names Kang Min-ho as the creditor.
+
+A single computer sits on the desk. Its screen lights up, and the first thing to check is when the market opens.",도입 문서 본문,GDD 2.4 / 2.5
+narrative.bill_month_01.title,1개월차 이자 고지서,Month 1 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_01.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+첫 납부 기간입니다. 원금 상환 내역과 당월 이자 납부 내역은 별도의 항목으로 기록됩니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+This is the first payment window. Principal repayments and this month's interest are recorded separately.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_02.title,2개월차 이자 고지서,Month 2 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_02.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+새 거래월의 청구 내역입니다. 지난달에 이자를 납부했다면 영수증에 지난 거래월이 표시돼 있습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+This notice covers the new trading month. If you paid last month's interest, the receipt is marked with the previous trading month.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_03.title,3개월차 이자 고지서,Month 3 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_03.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+고지서의 원금은 발행 시점의 잔액입니다. 발행 뒤 상환한 금액은 계좌의 최신 내역에서 확인할 수 있습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+The principal shown is the balance at issuance. Repayments made after issuance appear in the latest account record.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_04.title,4개월차 이자 고지서,Month 4 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_04.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+이번 고지서에는 직전까지의 원금 상환분이 발행 시점 잔액에 반영돼 있습니다. 처음 받은 계약서와 함께 두면 시작 원금과 비교할 수 있습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+The balance on this notice already reflects any principal repaid before it was issued. Keep it with the original contract to compare it with the starting balance.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_05.title,5개월차 이자 고지서,Month 5 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_05.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+납부 기한은 거래일 기준입니다. 일반 달력의 날짜로 옮겨 적을 때에는 거래일과 구분해 주십시오.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+The deadline is counted in trading days. Keep that number separate from the date on your ordinary calendar.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_06.title,6개월차 이자 고지서,Month 6 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_06.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+여섯 번째 거래월의 고지서입니다. 계약 기간의 절반 지점에 다가왔으며 남은 원금은 위 잔액란에 표시했습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+This is the notice for the sixth trading month. The contract is approaching its halfway point. The outstanding principal is shown above.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_07.title,7개월차 이자 고지서,Month 7 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_07.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+이번 문서는 계약 후반부의 첫 고지서입니다. 이전 거래월의 이자를 확인할 때에는 그 달의 납부 기록을 조회하십시오.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+This is the first bill in the second half of the contract. Consult the payment record for the relevant month when checking earlier interest charges.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_08.title,8개월차 이자 고지서,Month 8 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_08.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+자동이체를 설정한 계좌의 경우 청구 내역과 실제 이체 결과를 각각 확인하십시오. 이 고지서는 납부 완료 여부를 표시하지 않습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+If the account uses automatic payments, check the bill and the transfer result separately. This notice does not show whether payment was completed.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_09.title,9개월차 이자 고지서,Month 9 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_09.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+보관 중인 고지서가 여러 장이면 표지의 거래월로 구분하십시오. 발행 이후 조정된 금액은 계좌 내역에서 확인할 수 있습니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+If you have several notices on file, sort them by the trading month printed on the front. Check the account record for any changes since issuance.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_10.title,10개월차 이자 고지서,Month 10 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_10.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+계약 만기와 이달 이자 납부 기한은 별개입니다. 상환 계획에는 계약서의 최종 거래일도 함께 기록하십시오.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+The contract maturity date and this month's interest deadline are separate. Keep the final trading day from the contract in your repayment records.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_11.title,11개월차 이자 고지서,Month 11 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_11.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+계약 기한이 가까워졌습니다. 이자 납부 확인서는 당월 청구액의 납부 여부를 보여 주며, 원금 완납은 별도의 결산 기록에 표시됩니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+The contract deadline is approaching. An interest receipt records payment of the monthly bill. Full repayment of principal is shown on the settlement statement.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.bill_month_12.title,12개월차 이자 고지서,Month 12 Interest Notice,월별 고지서 제목,GDD 3.0.6 / 10.6
+narrative.bill_month_12.body,"청구 이자 {interestAmount} · 남은 원금 {debtBalance} · 납부 기한 {dueTradingDay}거래일.
+
+계약의 마지막 거래월에 발행된 고지서입니다. 최종 결산에는 실제 상환 내역을 반영한 잔여 원금이 표시됩니다.
+
+{balanceBandNote}","Interest due: {interestAmount}. Principal remaining: {debtBalance}. Pay by trading day {dueTradingDay}.
+
+This notice was issued in the final trading month of the contract. The closing statement will show the principal remaining after all repayments actually made.
+
+{balanceBandNote}",월별 고지서 본문,GDD 3.0.6 / 10.6
+narrative.overdue_stage_01.title,1차 이자 연체 통지,First Overdue Interest Notice,연체 통지 제목,GDD 3.4.5 / 10.6
+narrative.overdue_stage_01.body,"채권자 강민호. 이자 {unpaidInterest}의 미납을 첫 연체로 기록했습니다. 이번 고지서의 납부 기한은 {dueTradingDay}거래일이며, 연체 내역은 당월 계좌 기록과 함께 확인할 수 있습니다.",Creditor: Kang Min-ho. Unpaid interest of {unpaidInterest} has been recorded as the first missed payment. The deadline shown on this bill is trading day {dueTradingDay}. The missed payment can be checked against this month's account record.,연체 통지 본문,GDD 3.4.5 / 10.6
+narrative.overdue_stage_02.title,2차 연속 연체 독촉장,Second Consecutive Overdue Notice,연체 통지 제목,GDD 3.4.5 / 10.6
+narrative.overdue_stage_02.body,채권자 강민호. 이자 {unpaidInterest}의 미납이 확인돼 연체가 두 번 연속 기록됐습니다. {dueTradingDay}거래일을 납부 기한으로 표시한 이번 고지서를 이전 내역과 함께 보관해 주십시오.,"Creditor: Kang Min-ho. Unpaid interest of {unpaidInterest} was confirmed, marking a second consecutive missed payment. Please keep this notice, which lists trading day {dueTradingDay} as the deadline, with your earlier records.",연체 통지 본문,GDD 3.4.5 / 10.6
+narrative.overdue_stage_03.title,3차 연속 연체 최종 통지,Final Notice of a Third Consecutive Miss,연체 통지 제목,GDD 3.4.5 / 10.6
+narrative.overdue_stage_03.body,채권자 강민호. 납부 기한이 {dueTradingDay}거래일인 이자 {unpaidInterest}의 미납이 세 번째 연속 연체로 기록됐습니다. 계좌의 최종 상태는 캠페인 결산에서 확인할 수 있습니다.,"Creditor: Kang Min-ho. Unpaid interest of {unpaidInterest}, with trading day {dueTradingDay} listed as the deadline, has been recorded as a third consecutive missed payment. The campaign statement records the account's final status.",연체 통지 본문,GDD 3.4.5 / 10.6
+narrative.overdue_final_record.title,연체 회수 절차 기록,Arrears Collection Record,연체 통지 제목,GDD 3.4.5 / 10.6
+narrative.overdue_final_record.body,"채권자 강민호. 이자 연속 미납으로 캠페인 결산이 확정됐습니다. 결산일 {endingDay}거래일의 미상환 원금은 {remainingDebt}이며, 이 서류에는 해당 결산의 연체 사유가 기록됩니다.",Creditor: Kang Min-ho. The campaign closed after consecutive missed interest payments. Principal outstanding on trading day {endingDay} was {remainingDebt}. This document records the arrears behind that closing result.,연체 통지 본문,GDD 3.4.5 / 10.6
+narrative.living_rent_statement.title,원룸 임대료 명세,Studio Rent Statement,생활 문서 제목,GDD 10.6
+narrative.living_rent_statement.body,"관리인이 기존 계약 기간을 적은 임대료 명세서를 우편함에 넣었다. 맨 아래에는 임대료 문의를 받는 창구가, 뒷면에는 종이 우편을 보관하는 방법이 적혀 있다.",The building manager left a rent statement showing the current lease term. The bottom lists where to ask about rent. The reverse explains how to keep paper statements on file.,생활 문서 본문,GDD 10.6
+narrative.living_utility_reading.title,공용 계량기 검침 안내,Shared Meter Reading Notice,생활 문서 제목,GDD 10.6
+narrative.living_utility_reading.body,건물 입구에 이번 달 공용 전기 계량기를 확인한다는 통지가 붙었다. 우편함에 들어온 사본에는 개별 세대 검침과 공용 시설 검침을 구분해 적었다.,A notice by the entrance says the building's shared electricity meter will be read this month. The mailbox copy distinguishes readings for common areas from those for individual units.,생활 문서 본문,GDD 10.6
+narrative.living_convenience_flyer.title,편의점 식료품 안내 전단,Convenience Store Grocery Flyer,생활 문서 제목,GDD 10.6
+narrative.living_convenience_flyer.body,동네 편의점이 식료품 세트의 진열 위치를 바꿨다는 전단을 보냈다. 포장에 적힌 보관 방법을 보고 집에서 먹을 만큼 고르라고 안내했다.,The local convenience store sent a flyer showing the new location of its grocery packs. The flyer suggests checking the storage instructions and choosing an amount to take home.,생활 문서 본문,GDD 10.6
+narrative.living_bookshop_notice.title,서점 경제지 진열 안내,Bookshop Financial Paper Notice,생활 문서 제목,GDD 10.6
+narrative.living_bookshop_notice.body,서점에서 경제지의 새 진열대를 계산대 옆에 마련했다는 안내가 왔다. 종이에 그려 놓은 매장 약도는 입구부터 진열대까지만 표시한다.,The bookshop sent a notice about its new financial paper rack beside the register. The printed map shows only the route from the entrance to the rack.,생활 문서 본문,GDD 10.6
+narrative.living_parcel_shelf_notice.title,현관 택배 보관대 안내,Shared Entryway Parcel Shelf,생활 문서 제목,GDD 10.6
+narrative.living_parcel_shelf_notice.body,원룸 건물의 공용 현관에 택배를 잠시 두는 선반이 생겼다. 관리인은 물건을 가져갈 때 송장에 적힌 수령인을 먼저 확인해 달라고 안내했다.,A shelf for parcels has been added to the building's shared entrance. The manager asks residents to check the recipient on the label before taking a package upstairs.,생활 문서 본문,GDD 10.6
+narrative.living_electronics_leaflet.title,동네 전자상가 장비 안내,Neighborhood Electronics Leaflet,생활 문서 제목,GDD 10.6
+narrative.living_electronics_leaflet.body,전자상가에서 책상용 장비의 크기와 전원 단자를 미리 확인할 수 있는 안내지를 보냈다. 매장에 가져갈 책상 치수를 적으라고 아래에 빈칸을 남겨 두었다.,The electronics shop sent a leaflet with desk equipment dimensions and power connector details. A blank box at the bottom lets customers jot down their desk measurements before visiting.,생활 문서 본문,GDD 10.6
+narrative.ending_repaid.title,청산,Debt Repaid,엔딩 에필로그 제목,GDD 2.9 / 10.9
+narrative.ending_repaid.body,"정산표의 채무 잔액 칸에 처음으로 0원이 찍혔다. 상환일 {endingDay}거래일과 수신인 {playerName}의 이름이 적힌 확인서를 보증 계약서 위에 얹었다.
+
+늘 있던 원룸이었다. 컴퓨터 화면에는 마지막 거래 내역이 남아 있었고, 다음 이자 고지서를 기다릴 이유가 사라졌다.","For the first time, the debt balance on the statement reads zero. The receipt, addressed to {playerName} and dated trading day {endingDay}, goes on top of the guarantee contract.
+
+The studio looks the way it always did. The last trades are still on the computer, and there is no reason to wait for another interest bill.",엔딩 에필로그 본문,GDD 2.9 / 10.9
+narrative.ending_repaid_early.title,조기 청산,Early Repayment,엔딩 에필로그 제목,GDD 2.9 / 10.9
+narrative.ending_repaid_early.body,"{endingDay}거래일째 원금 전액의 납부가 확인됐다. {playerName} 앞으로 온 납부 확인서를 펼쳐 둔 채, 벽 달력의 남은 납부 예정일에 표시했던 동그라미를 하나씩 지웠다.
+
+종이가 조금 닳은 달력을 다시 걸었다. 이제 그 빈칸에 거래 기한을 적을 필요는 없다.","Full repayment is confirmed on trading day {endingDay}. With the receipt addressed to {playerName} open on the desk, the circles around the remaining payment dates come off the wall calendar, one by one.
+
+The calendar goes back up, its paper a little worn. There is no need to fill the empty squares with trading deadlines now.",엔딩 에필로그 본문,GDD 2.9 / 10.9
+narrative.ending_top_investor.title,최고의 투자자,Top Investor,엔딩 에필로그 제목,GDD 2.9 / 10.9
+narrative.ending_top_investor.body,"채무 잔액이 0원이 된 뒤, 화면에는 최종 순자산 {netAssets}가 남았다. {playerName}의 이름이 적힌 결산 기록을 저장하고 우편함에서 가져온 첫 계약서를 서랍에 넣었다.
+
+화면의 장중 시각은 결산 순간에 멈춰 있다. 책상 위에는 첫 청구서 대신 원금을 전부 갚았다는 확인서가 놓여 있다.","Once the debt balance reaches zero, the final net assets on the screen are {netAssets}. The closing record bearing {playerName}'s name is saved, and the first contract from the mailbox goes into a drawer.
+
+The market clock is still at the moment of settlement. The first bill has been replaced on the desk by a receipt for the full principal.",엔딩 에필로그 본문,GDD 2.9 / 10.9
+narrative.ending_bankruptcy.title,파산,Bankruptcy,엔딩 에필로그 제목,GDD 2.9 / 10.9
+narrative.ending_bankruptcy.body,"{endingDay}거래일에 캠페인 결산이 마감됐다. 화면에는 파산 사유와 마지막 잔액이 남았고, 새 거래를 입력하던 칸은 닫혔다.
+
+{playerName} 앞으로 온 고지서를 날짜순으로 쌓았다. 맨 위에는 거래를 시작하던 날 받은 보증 계약서를 놓았다.","The campaign closes on trading day {endingDay}. The reason for bankruptcy and the final balance remain on screen, while the field for entering a new trade is closed.
+
+The notices addressed to {playerName} are stacked by date. The guarantee contract that arrived on the first trading day is placed on top.",엔딩 에필로그 본문,GDD 2.9 / 10.9
+narrative.ending_maturity.title,만기,Maturity,엔딩 에필로그 제목,GDD 2.9 / 10.9
+narrative.ending_maturity.body,"{endingDay}거래일의 시장이 닫혔다. 마지막 결산서에는 미상환 원금 {remainingDebt}가 남아 있었다. 계약서 첫 장의 만기 표시 옆에 그 숫자와 명의인 {playerName}의 이름을 옮겨 적었다.
+
+달력에는 더 넘길 거래일이 없었다. 닫힌 시장의 화면에 마지막 종가가 남아 있었다.","The market closes on trading day {endingDay}. The final statement shows {remainingDebt} in unpaid principal. The amount and the account holder's name, {playerName}, are copied next to the maturity date on the first page of the contract.
+
+There is no next trading day on the calendar. The closed market screen still shows the last closing prices.",엔딩 에필로그 본문,GDD 2.9 / 10.9
+narrative.balance_above_75.body,남은 원금은 시작 잔액의 75%를 초과합니다.,The principal remaining exceeds 75% of the starting balance.,고지서 원금 구간 문구,GDD 3.0.6 / 10.6
+narrative.balance_50_to_75.body,남은 원금이 시작 잔액의 75% 이하입니다.,The principal remaining is 75% or less of the starting balance.,고지서 원금 구간 문구,GDD 3.0.6 / 10.6
+narrative.balance_25_to_50.body,남은 원금은 시작 잔액의 절반 이하입니다.,The principal remaining is half of the starting balance or less.,고지서 원금 구간 문구,GDD 3.0.6 / 10.6
+narrative.balance_0_to_25.body,남은 원금은 시작 잔액의 25% 이하입니다.,The principal remaining is 25% or less of the starting balance.,고지서 원금 구간 문구,GDD 3.0.6 / 10.6

@@ -1,0 +1,5 @@
+﻿id,minExclusivePct,maxInclusivePct,bodyKey,bodyKo,bodyEn
+BALANCE_ABOVE_75,75,,narrative.balance_above_75.body,남은 원금은 시작 잔액의 75%를 초과합니다.,The principal remaining exceeds 75% of the starting balance.
+BALANCE_50_TO_75,50,75,narrative.balance_50_to_75.body,남은 원금이 시작 잔액의 75% 이하입니다.,The principal remaining is 75% or less of the starting balance.
+BALANCE_25_TO_50,25,50,narrative.balance_25_to_50.body,남은 원금은 시작 잔액의 절반 이하입니다.,The principal remaining is half of the starting balance or less.
+BALANCE_0_TO_25,0,25,narrative.balance_0_to_25.body,남은 원금은 시작 잔액의 25% 이하입니다.,The principal remaining is 25% or less of the starting balance.
