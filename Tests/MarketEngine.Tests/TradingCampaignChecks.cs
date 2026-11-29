@@ -16,7 +16,7 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
 
     private static void CheckTwentyDays() // 완전한 20거래일과 종료 경계 확인
     {
-        var campaign = new TradingCampaign(42); // 실제 씬과 같은 시작 시나리오
+        var campaign = new TradingCampaign(new MarketEngine(42), dayLimit: 20); // 20거래일 미니 캠페인의 종료 경계 확인
         var market = campaign.Engine; // 거래일에 따라 이어지는 시장 엔진
         Require(campaign.Account.Cash == 5000000 && campaign.DebtBalance == 50000000, "초기 현금·채무 불일치"); // 보통 난이도 시작값 확인
         for (var day = 1; day <= 20; day++) // 첫날부터 마지막 거래일까지 순회
@@ -132,7 +132,7 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
 
     private static void CheckInterestAcrossMonths() // 연체가 다음 달에만 가산되고 납부 후 초기화되는지 확인
     {
-        var campaign = new TradingCampaign(new MarketEngine(42), dayLimit: 50); // 두 번의 월초를 확인할 수 있는 장기 시험
+        var campaign = new TradingCampaign(new MarketEngine(42), dayLimit: 50, startingCash: 50000000L); // 파산 기준을 넘는 두 번의 월초 검증
         for (var day = 1; day <= 21; day++) // 첫 달의 기한까지 의도적으로 미납
         {
             Close(campaign); // 첫 달의 생활비 정산

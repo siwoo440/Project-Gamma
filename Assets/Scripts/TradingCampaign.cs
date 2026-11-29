@@ -9,16 +9,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long LivingCostPaid { get; } // 실제 지출한 당일 생활비
         public long InterestPaid { get; } // 실제 지출한 당일 이자
         public long ForcedSaleLoss { get; } // 강제 매도가 낮은 단가와 비용으로 줄인 평가액
-        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss; // 모든 비용을 포함한 당일 순변동
+        public long PrincipalPaid { get; } // 해당 거래일에 상환한 채무 원금
+        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss - PrincipalPaid; // 비용과 원금 상환을 포함한 당일 평가액 변동
         public long ClosingValue { get; } // 실제 비용 차감 후 총평가액
 
-        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0) // 마감 정산과 이자 납부 기록 생성
+        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0, long principalPaid = 0) // 마감 정산과 원금 납부 기록 생성
         {
             Day = day; // 해당 거래일 저장
             MarketChange = marketChange; // 비용 차감 전 자산 변화 저장
             LivingCostPaid = livingCostPaid; // 실제 생활비 지출 저장
             InterestPaid = interestPaid; // 실제 이자 지출 저장
             ForcedSaleLoss = forcedSaleLoss; // 강제 매도 과정에서의 평가액 감소 기록
+            PrincipalPaid = principalPaid; // 이자와 분리한 채무 원금 상환액 기록
             ClosingValue = closingValue; // 정산 이후 최종 자산 저장
         }
     }
@@ -30,17 +32,25 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Complete // 마지막 거래일 정산 완료
     }
 
-    public sealed class TradingCampaign // 20거래일의 생활 시간과 시장 진행
+    public sealed class TradingCampaign // 캠페인의 생활 시간과 시장 및 상환 진행
     {
-        public const int TradingDayLimit = 20; // 프로토타입의 마지막 거래일
+        public const int TradingDayLimit = 252; // 시작 채무 상환까지 허용하는 최대 거래일
         public const int TradingDaysPerMonth = 21; // 이자 회계에 사용하는 한 달의 거래일 수
         public const int InterestDueDay = 5; // 매월 이자 납부 가능 마지막 거래일
         public const long DailyLivingCost = 30000; // 하루 마감 시 적용할 생활비
+        public const long RepaymentUnit = 100000; // 부분 상환에 적용하는 원금 단위
+        private const int BankruptcyGraceDays = 21; // 신규 플레이어 파산 유예 거래일
+        private const int BankruptcyStreak = 3; // 파산 기준에 도달하는 연속 미납 횟수
+        private const int EarlyRepaymentDay = 126; // 조기 청산 엔딩을 받을 마지막 거래일
+        private const long NetAssetFloor = -10000000L; // 연속 하회 시 파산 판정에 쓰는 순자산
+        private const long TopInvestorNetAssets = 1000000000L; // 최고 투자자 엔딩의 순자산 기준
         private const int LateWakeMinute = 10 * 60; // 자정에 자동 취침한 다음 날의 기상
         private const int MidnightMinute = 24 * 60; // 강제 취침 경계
         private readonly int tradingDayLimit; // 캠페인에서 허용하는 마지막 거래일
         private int livingMinute = MarketEngine.ClosingMinute; // 장 마감 이후의 게임 시각
         private long previousClosingValue; // 전일 비용 차감 후 총평가액
+        private long principalDuringTrading; // 오늘 장중에 갚은 채무 원금 합계
+        private int lowNetAssetsStreak; // 순자산이 위험 기준 이하인 연속 마감 횟수
         private bool interestMissed; // 이번 달 연체가 이미 기록된 상태
 
         public MarketEngine Engine { get; } // 거래일이 바뀌어도 유지되는 시장 엔진
@@ -49,7 +59,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public TimeSpan TimeOfDay => TimeSpan.FromMinutes(CurrentMinute); // 방과 투자 창의 공통 시각
         public bool LateWake { get; private set; } // 강제 취침 다음 날의 늦은 기상
         public TradingPhase Phase => IsComplete ? TradingPhase.Complete : Engine.IsOpen ? TradingPhase.Trading : TradingPhase.Evening; // 현재 생활 또는 시장 구간
-        public long DebtBalance { get; } = 50000000; // 보통 난이도 시작 채무 원금
+        public long DebtBalance { get; private set; } // 원금 상환액을 뺀 남은 채무
+        public int LastTradingDay => tradingDayLimit; // 캠페인 개설 시 확정된 기간
+        public CampaignResult Result { get; private set; } // 캠페인 종료 시 고정된 결산 정보
         public int Month => (TradingDay - 1) / TradingDaysPerMonth + 1; // 첫 달부터 현재의 월 번호
         public int DayOfMonth => (TradingDay - 1) % TradingDaysPerMonth + 1; // 월별 이자 납부 기간 계산용 거래일
         public int ConsecutiveOverdue { get; private set; } // 미납한 연속 월수
@@ -60,8 +72,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long NetAssets => Account.GetAccountValue() - DebtBalance; // 현재 총평가액에서 채무 원금을 뺀 값
         public bool InterestPaid { get; private set; } // 이번 달 이자 고지서 완납 상태
         public bool InterestOverdue => interestMissed; // 이번 달 고지서의 연체 처리 여부
-        public bool InterestPaymentAvailable => LastSettlement.Day == TradingDay && !InterestPaid && !InterestOverdue && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 정산 후 납부 기간 안의 미납 고지서 확인
-        public bool IsComplete => TradingDay == tradingDayLimit && LastSettlement.Day == TradingDay; // 마지막 장까지 정산한 상태
+        public bool InterestPaymentAvailable => !IsComplete && LastSettlement.Day == TradingDay && !InterestPaid && !InterestOverdue && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 정산 후 납부 기간 안의 미납 고지서 확인
+        public bool IsComplete => Result.Outcome != CampaignOutcome.InProgress; // 상환·파산·만기 결산 완료
         public DailySettlement LastSettlement { get; private set; } // 가장 최근에 마감한 거래일 기록
         public event Action Changed; // 시장 상태와 정산 변경 후의 화면 알림
 
@@ -71,11 +83,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
         }
 
-        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit) // 시장 엔진과 기간을 거래 계좌에 연결
+        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit, long startingCash = 5000000L, long startingDebt = 50000000L) // 시장 엔진과 기간 및 초기 자산 연결
         {
             Engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 사용
             tradingDayLimit = dayLimit > 0 ? dayLimit : throw new ArgumentOutOfRangeException(nameof(dayLimit)); // 양수인 최대 거래일만 사용
-            Account = new MarketAccount(Engine); // 첫 거래일의 플레이어 계좌 생성
+            DebtBalance = startingDebt > 0L ? startingDebt : throw new ArgumentOutOfRangeException(nameof(startingDebt)); // 양수인 시작 채무 원금 설정
+            Account = new MarketAccount(Engine, startingCash); // 첫 거래일의 설정 현금으로 계좌 생성
             previousClosingValue = Account.GetAccountValue(); // 첫 정산의 기준 자산 저장
             Engine.Ticked += OnMarketTick; // 마지막 틱의 정산과 화면 갱신 연결
         }
@@ -179,7 +192,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TryPayInterest() // 정산 화면에서 이번 달 이자 납부
         {
-            if (!InterestPaymentAvailable) // 납부 기간과 동일 고지서의 중복 결제 확인
+            if (Engine.IsUpdating || !InterestPaymentAvailable) // 가격 반영 중 재진입과 고지서의 중복 결제 확인
             {
                 return false; // 아직 가능한 납부가 없는 상태
             }
@@ -205,9 +218,42 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 RegisterOverdueInterest(); // 같은 월의 미수납을 한 번 기록
             }
             previousClosingValue = Account.TotalValue; // 강제 체결과 이자 수납 이후의 실제 자산 저장
-            LastSettlement = new DailySettlement(TradingDay, LastSettlement.MarketChange, LastSettlement.LivingCostPaid, paid ? interest : 0L, previousClosingValue, forcedSaleLoss); // 비용을 당일 정산과 총평가액에 함께 반영
+            LastSettlement = new DailySettlement(TradingDay, LastSettlement.MarketChange, LastSettlement.LivingCostPaid, paid ? interest : 0L, previousClosingValue, forcedSaleLoss, LastSettlement.PrincipalPaid); // 기존 원금과 별도로 납부 비용을 당일 정산에 반영
             Changed?.Invoke(); // 잔고·고지서·거래 내역 변경을 한 번 알림
             return paid; // 신청 결과가 전액 납부인지 전달
+        }
+
+        public bool CanRepayDebt(long amount) => !IsComplete && amount > 0L && amount <= DebtBalance && amount <= Account.Cash && (amount == DebtBalance || amount % RepaymentUnit == 0L); // 원금 범위·가용 현금·최소 단위 검증
+
+        public bool TryRepayDebt(long amount) // 원금 일부 또는 전액을 현재 현금으로 상환
+        {
+            if (Engine.IsUpdating || !CanRepayDebt(amount) || !Account.TryDebit(amount)) // 시세 갱신 중 재진입 차단과 최신 잔고 재검증
+            {
+                return false; // 어느 자산도 이동하기 전에 유효하지 않은 상환 거절
+            }
+            DebtBalance -= amount; // 이자 산정에 사용하는 남은 원금 감소
+            if (LastSettlement.Day == TradingDay) // 시장 마감 후의 상환인지 확인
+            {
+                var closing = LastSettlement; // 당일에 이미 발생한 생활비와 이자 기록
+                previousClosingValue = Account.TotalValue; // 다음 날 계산의 기준 평가액 조정
+                LastSettlement = new DailySettlement(TradingDay, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid + amount); // 오늘 상환액과 정산 결과 업데이트
+            }
+            else // 장중에 원금이 줄어든 경우
+            {
+                principalDuringTrading += amount; // 장 마감 시 시장 손익과 구분할 상환액 저장
+            }
+            if (DebtBalance == 0L) // 이번 상환으로 원금 전액 청산 확인
+            {
+                if (LastSettlement.Day != TradingDay) // 장중에 종료된 날짜의 마지막 정산 생성
+                {
+                    var value = Account.TotalValue; // 상환 뒤 실제 총평가액
+                    LastSettlement = new DailySettlement(TradingDay, value - previousClosingValue + principalDuringTrading, 0L, 0L, value, principalPaid: principalDuringTrading); // 장 종료 전 확정된 상환과 평가액 기록
+                }
+                var outcome = NetAssets >= TopInvestorNetAssets ? CampaignOutcome.TopInvestor : TradingDay <= EarlyRepaymentDay ? CampaignOutcome.RepaidEarly : CampaignOutcome.Repaid; // 순자산과 소요일에 따른 성공 엔딩
+                Finish(outcome); // 상환과 같은 순간에 캠페인의 최종 결산 생성
+            }
+            Changed?.Invoke(); // 채무와 이자 및 결산 표시 갱신
+            return true; // 실제 원금 상환에 성공한 상태
         }
 
         private void RegisterOverdueInterest() // 미납 월에 연체 횟수 한 번 추가
@@ -224,13 +270,41 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (!Engine.IsOpen) // 거래일의 마지막 15시 30분 틱 확인
             {
                 livingMinute = MarketEngine.ClosingMinute; // 마지막 10분봉에서 저녁 시각으로 연결
-                var marketChange = Account.GetAccountValue() - previousClosingValue; // 전일 정산 대비 비용 전 시장 손익
+                var marketChange = Account.TotalValue - previousClosingValue + principalDuringTrading; // 장중 상환 영향을 제외한 순수 시장 손익
                 var livingCost = Account.TryDebit(DailyLivingCost) ? DailyLivingCost : 0L; // 보유 현금으로 생활비 차감 시도
                 LivingCostMissedStreak = livingCost == 0 ? LivingCostMissedStreak + 1 : 0; // 생활비의 연속 미납 여부 갱신
                 previousClosingValue = Account.GetAccountValue(); // 비용 차감 이후 종가 기준 자산 저장
-                LastSettlement = new DailySettlement(TradingDay, marketChange, livingCost, 0L, previousClosingValue); // 현재 거래일의 정산 결과 기록
+                LastSettlement = new DailySettlement(TradingDay, marketChange, livingCost, 0L, previousClosingValue, principalPaid: principalDuringTrading); // 장중 원금 상환과 당일 정산 기록
+                principalDuringTrading = 0L; // 다음 거래일의 분리된 원금 상환 기록 시작
+                EvaluateClosingOutcome(); // 보호 기간과 실패 상태를 마지막 평가액으로 검사
             }
             Changed?.Invoke(); // 시세와 정산이 반영된 화면 상태 알림
+        }
+
+        private void EvaluateClosingOutcome() // 마감 정산 뒤 파산 또는 미상환 만기 검사
+        {
+            lowNetAssetsStreak = NetAssets <= NetAssetFloor ? lowNetAssetsStreak + 1 : 0; // 기준 이하 순자산의 연속 거래일 계산
+            if (TradingDay > BankruptcyGraceDays) // 신규 보호 기간이 끝났는지 확인
+            {
+                var reason = ConsecutiveOverdue >= BankruptcyStreak ? BankruptcyReason.UnpaidInterest : LivingCostMissedStreak >= BankruptcyStreak ? BankruptcyReason.UnpaidLivingCosts : lowNetAssetsStreak >= BankruptcyStreak ? BankruptcyReason.NegativeNetAssets : BankruptcyReason.None; // 적용할 파산 조건의 원인 분류
+                if (reason != BankruptcyReason.None) // 세 가지 파산 조건 중 하나 확인
+                {
+                    Finish(CampaignOutcome.Bankruptcy, reason); // 원인과 최종 계좌 기록 확정
+                    return; // 같은 거래일의 만기 엔딩 중복 적용 방지
+                }
+            }
+            if (TradingDay == tradingDayLimit) // 마지막 거래일에 잔여 원금이 있는 경우 확인
+            {
+                Finish(CampaignOutcome.Maturity); // 마지막 시장과 거래 내역 확정
+            }
+        }
+
+        private void Finish(CampaignOutcome outcome, BankruptcyReason reason = BankruptcyReason.None) // 마감과 상환에서 공유하는 최종 결산
+        {
+            livingMinute = CurrentMinute; // 장중 종료도 실제 결산 시각으로 고정
+            Engine.EndCampaign(); // 종료 뒤 추가 틱과 시장가 주문 차단
+            Account.ReleaseAllReservations(); // 이후 시가에 체결될 수 없는 주문의 자산 반환
+            Result = new CampaignResult(outcome, reason, TradingDay, NetAssets, DebtBalance, Account.TradeHistory); // 성공·실패 종류와 자산 및 성과 확정
         }
     }
 }

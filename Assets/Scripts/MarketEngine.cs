@@ -55,6 +55,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly int[] openingPrices; // 당일 가격 제한의 기준 시가
         private double remainingSeconds; // 한 틱에 못 미친 누적 시간
         private bool advancing; // 틱 처리 중 재진입 감시
+        private bool campaignEnded; // 최종 결산 이후 추가 틱과 개장 차단
 
         public IReadOnlyList<StockQuote> Quotes { get; private set; } // 현재 틱의 전체 종목 시세
         public IReadOnlyList<MarketNews> PublishedNews { get; } // 공개 이후에만 조회하는 시간순 뉴스 목록
@@ -63,7 +64,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal static TimeSpan SessionOpeningTime => TimeSpan.FromMinutes(OpeningMinute); // 거래일의 개장 시각
         public TimeSpan MarketTime => SessionOpeningTime.Add(TimeSpan.FromMinutes(TickCount * MinutesPerTick)); // 현재 장중 시각
         internal int TradingMinute => OpeningMinute + TickCount * MinutesPerTick + (IsOpen ? (int)Math.Floor((remainingSeconds + TickBoundaryTolerance) * MinutesPerTick / SecondsPerTick) : 0); // 마지막 틱 이후의 분까지 포함한 시각
-        public bool IsOpen => TickCount < TicksPerSession; // 장 운영 상태
+        public bool IsOpen => !campaignEnded && TickCount < TicksPerSession; // 캠페인 종료도 포함한 장 운영 상태
         internal bool IsUpdating => advancing; // 시세 알림 중 날짜와 시계 변경 차단
         public event Action Ticked; // 전체 시세 갱신 완료 알림
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
@@ -95,7 +96,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         internal bool TryOpenNextTradingDay() // 전일 종가 기준으로 다음 거래일 개장
         {
-            if (IsOpen || advancing) // 장중 또는 마감 알림 처리 중의 개장 요청 차단
+            if (campaignEnded || IsOpen || advancing) // 종료·장중·마감 알림 중의 개장 요청 차단
             {
                 return false; // 현재 시장 상태 유지
             }
@@ -123,6 +124,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         }
 
         public void Advance(double elapsedSeconds) => Advance(elapsedSeconds, MaxTicksPerFrame); // 실제 프레임에서 제한된 시장 틱 처리
+
+        internal void EndCampaign() => campaignEnded = true; // 마지막 순자산과 시세를 확정한 뒤 시장 종료
 
         internal void AdvanceGameMinutes(int minutes) => Advance(minutes * SecondsPerTick / MinutesPerTick, TicksPerSession); // 행동 경과를 시장 마감까지 한꺼번에 처리
 

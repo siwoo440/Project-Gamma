@@ -57,13 +57,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly long[] positionCost; // 종목별 남은 매입 원가
         private long filledOrderCount; // 이미 체결된 거래 수
 
-        public long Cash { get; private set; } = 5000000; // 보통 난이도 시작 현금
+        public long Cash { get; private set; } // 캠페인에서 사용할 수 있는 현재 현금
         public long RealizedProfit { get; private set; } // 확정 매도로 누적된 실현 손익
         public StockUnlockRank Rank { get; private set; } // 캠페인에서 달성한 최고 종목 해금 등급
 
-        public MarketAccount(MarketEngine engine) // 시장에 연결된 계좌 생성
+        public MarketAccount(MarketEngine engine) : this(engine, 5000000L) // 보통 난이도 시장의 시작 계좌 생성
+        {
+        }
+
+        internal MarketAccount(MarketEngine engine, long startingCash) // 캠페인의 초기 현금이 지정된 계좌 생성
         {
             this.engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 저장
+            Cash = startingCash >= 0L ? startingCash : throw new ArgumentOutOfRangeException(nameof(startingCash)); // 캠페인 조건의 가용 현금
             holdings = new long[engine.Quotes.Count]; // 잠긴 종목을 포함한 초기 보유량
             positionCost = new long[holdings.Length]; // 종목별 원가 계산 영역
             firstPurchases = new TradeTimestamp[holdings.Length]; // 종목별 최초 매수 시각 저장 영역

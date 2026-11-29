@@ -12,5 +12,6 @@
     <Compile Include="../../Assets/Scripts/MarketAccount.Reservations.cs" /> <!-- 실제 예약 주문 계좌 소스 -->
     <Compile Include="../../Assets/Scripts/MarketNews.cs" /> <!-- 실제 뉴스 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
+    <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 실제 캠페인의 결산 결과 소스 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->
 </Project> <!-- 콘솔 검증 프로젝트 끝 -->

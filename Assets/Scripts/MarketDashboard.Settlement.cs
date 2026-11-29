@@ -18,6 +18,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text livingCostPaid; // 당일 생활비 지출 또는 부족 상태
         private Text interestPaid; // 당일 이자 납부 금액
         private Text forcedSaleLoss; // 낮은 강제 체결가와 매도 비용에 따른 평가액 감소
+        private Text principalPaid; // 시장 손익과 분리한 당일 원금 상환액
+        private Text campaignResultText; // 최종 엔딩 원인과 투자 기록
         private Text dailyChange; // 비용을 반영한 일일 손익
         private Text closingValue; // 정산 후 총평가액
         private Text interestStatus; // 납부 기간과 이자 상태 안내
@@ -26,6 +28,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text marketPhaseCaption; // 투자 화면에서 현재 가능한 동작 이름
         private Button eveningAction; // 정산 이후 저녁 또는 다음 거래일 이동
         private bool showingSettlement; // 차트와 별도로 선택한 정산 보기
+        private bool resultAnnounced; // 종료 후 한 차례 기본 정산 전환 기록
 
         private void BuildCampaignHeader(RectTransform frame) // 거래일·채무·순자산 헤더 배치
         {
@@ -41,20 +44,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildSettlementPanel(RectTransform frame) // 장 마감 정산 화면 구성
         {
-            marketPhaseAction = OrderButton(frame, "Market phase action", "", 262, 87, 188, 38, ActiveRow, ToggleSettlement); // 차트 위에서 정산 조회
+            marketPhaseAction = OrderButton(frame, "Market phase action", "", 263, 112, 94, 25, ActiveRow, ToggleSettlement); // 차트 위에서 정산 조회
             marketPhaseCaption = marketPhaseAction.GetComponentInChildren<Text>(); // 현재 단계에 맞는 동작 표시
             settlementPanel = Block(frame, "Daily settlement", 330, 170, 730, 568, Panel).rectTransform; // 장중 차트와 동일한 중앙 영역
             settlementTitle = Label(settlementPanel, "Settlement title", "일일 정산", 28, 20, 665, 49, 31, Foreground, bold: true); // 마감 후 정산 제목
             settlementDate = Label(settlementPanel, "Settlement date", "", 28, 70, 674, 30, 17, Muted); // 정산 대상 거래일
             Block(settlementPanel, "Settlement header divider", 28, 115, 674, 1, Border); // 정산 제목과 계정 행 구분선
-            marketChange = SettlementValue("Settlement market change", "시장 손익", 124); // 비용 차감 전 자산 변화
-            livingCostPaid = SettlementValue("Settlement living cost", "생활비", 163); // 생활비 지출 내역
-            interestPaid = SettlementValue("Settlement interest cost", "이자 납부액", 202); // 이자 지출 내역
-            forcedSaleLoss = SettlementValue("Settlement forced sale loss", "강제 매도 비용", 241); // 거래 페널티와 수수료 표시
-            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 280); // 실제 비용 지출 후 변화
-            Block(settlementPanel, "Settlement balance divider", 28, 322, 674, 1, Border); // 정산 최종 자산 구분선
-            closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 333); // 당일 정산 반영 후 자산
-            interestStatus = Label(settlementPanel, "Interest status", "", 28, 397, 674, 38, 16, Muted); // 지급 여부와 납부 기한 표시
+            marketChange = SettlementValue("Settlement market change", "시장 손익", 117); // 비용 차감 전 자산 변화
+            livingCostPaid = SettlementValue("Settlement living cost", "생활비", 154); // 생활비 지출 내역
+            interestPaid = SettlementValue("Settlement interest cost", "이자 납부액", 191); // 이자 지출 내역
+            forcedSaleLoss = SettlementValue("Settlement forced sale loss", "강제 매도 비용", 228); // 거래 페널티와 수수료 표시
+            principalPaid = SettlementValue("Settlement principal paid", "원금 상환액", 265); // 원금을 줄인 출금 표시
+            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 302); // 실제 비용과 원금 상환 후 변화
+            Block(settlementPanel, "Settlement balance divider", 28, 344, 674, 1, Border); // 정산 최종 자산 구분선
+            closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 355); // 당일 정산 반영 후 자산
+            interestStatus = Label(settlementPanel, "Interest status", "", 28, 406, 674, 39, 16, Muted); // 지급 여부와 납부 기한 표시
+            campaignResultText = Label(settlementPanel, "Campaign result", "", 28, 403, 674, 120, 19, Foreground); // 종료 원인과 최종 투자 기록
             payInterest = OrderButton(settlementPanel, "Pay interest", "이자 납부", 28, 474, 228, 52, Row, () => campaign.TryPayInterest()); // 은행 연결 전의 임시 이자 납부
             eveningAction = OrderButton(settlementPanel, "Evening routine", "저녁 생활", 448, 474, 254, 52, ActiveRow, ContinueToEvening); // 정산 확인 후 방 생활로 이동
         }
@@ -85,13 +90,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void RefreshSettlement() // 거래일 상태와 마감 결과 갱신
         {
-            tradingDay.text = $"{campaign.TradingDay:D2} / {TradingCampaign.TradingDayLimit}"; // 거래일 진행 정도 표시
+            tradingDay.text = $"{campaign.TradingDay:D2} / {campaign.LastTradingDay}"; // 개설 조건의 마지막 거래일까지 진행 정도 표시
             totalAssets.text = Won(account.TotalValue); // 포트폴리오·정산과 일치하는 현재 총평가액
             debtBalance.text = Won(campaign.DebtBalance); // 현재 채무 원금 표시
             netAssets.text = SignedWon(campaign.NetAssets); // 종가 또는 현재가 기준 순자산 표시
             var input = EventSystem.current; // 현재 화면의 클릭과 키보드 선택 관리자
             var canSettle = !engine.IsOpen; // 정산 결과가 있는 상태 확인
             showingSettlement &= canSettle; // 새 거래일에는 차트 먼저 표시
+            if (campaign.IsComplete && !resultAnnounced) // 이 거래일에 캠페인 종료를 처음 인식한 상태
+            {
+                showingSettlement = true; // 완료 결과를 먼저 보여 준 뒤 차트 전환 허용
+                resultAnnounced = true; // 이후 시세 조회 중 강제 정산 전환 방지
+            }
             if (!canSettle && input?.currentSelectedGameObject == eveningAction.gameObject) // 방이 없는 씬에서 다음 날을 선택한 경우
             {
                 input.SetSelectedGameObject(stockRows[selectedIndex].gameObject); // 선택 종목으로 키보드 포커스 이동
@@ -107,18 +117,27 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
             var closing = campaign.LastSettlement; // 이번 거래일의 실제 정산 결과
             var hasLivingCost = closing.LivingCostPaid > 0; // 생활비 차감 성공 여부
-            settlementTitle.text = campaign.IsComplete ? "20거래일 완료" : "일일 정산"; // 마지막 거래일의 종료 표시
-            settlementDate.text = $"{closing.Day}거래일 · {TimeText(TimeSpan.FromMinutes(MarketEngine.ClosingMinute))} 마감"; // 현재 생활 시각과 분리한 마감 시각
+            settlementTitle.text = campaign.IsComplete ? CampaignOutcomeTitle() : "일일 정산"; // 청산·파산·만기에 맞춘 제목
+            var closeTime = campaign.IsComplete ? campaign.TimeOfDay : TimeSpan.FromMinutes(MarketEngine.ClosingMinute); // 장중 성공도 실제 종료 시각으로 표시
+            settlementDate.text = $"{closing.Day}거래일 · {TimeText(closeTime)} {(campaign.IsComplete ? "종료" : "마감")}"; // 결과 유형과 정산 시각 표시
             marketChange.text = SignedWon(closing.MarketChange); // 장중 시장 손익 표시
-            livingCostPaid.text = hasLivingCost ? SignedWon(-closing.LivingCostPaid) : "미납 · 현금 부족"; // 생활비 차감 또는 실패 상태 표시
+            livingCostPaid.text = hasLivingCost ? SignedWon(-closing.LivingCostPaid) : closeTime.TotalMinutes < MarketEngine.ClosingMinute ? "정산 전 종료" : "미납 · 현금 부족"; // 생활비 차감 결과 또는 장중 종료 표시
             livingCostPaid.color = hasLivingCost ? Foreground : CandlestickGraphic.Falling; // 차감하지 못한 생활비 강조
             interestPaid.text = SignedWon(-closing.InterestPaid); // 당일 이자 지출 표시
             forcedSaleLoss.text = SignedWon(-closing.ForcedSaleLoss); // 강제 매도의 실제 평가액 손실 표시
             forcedSaleLoss.color = closing.ForcedSaleLoss > 0 ? CandlestickGraphic.Falling : Foreground; // 강제 매도로 생긴 지출 강조
+            principalPaid.text = SignedWon(-closing.PrincipalPaid); // 이자와 분리하여 차감한 원금 표시
             dailyChange.text = SignedWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
             dailyChange.color = closing.DailyChange < 0 ? CandlestickGraphic.Falling : Foreground; // 일일 자산 감소 강조
             closingValue.text = Won(closing.ClosingValue); // 비용 반영 후 확정 총평가액 표시
             interestStatus.text = SettlementInterestText(); // 첫 달 이자 상태와 기한 표시
+            interestStatus.enabled = !campaign.IsComplete; // 최종 결과에서는 당월 납부 안내 숨김
+            campaignResultText.enabled = campaign.IsComplete; // 캠페인 최종 결산 정보 표시
+            if (campaign.IsComplete) // 최종 결산이 확정된 상태 확인
+            {
+                var result = campaign.Result; // 이후 차트를 보더라도 고정된 결산 기록
+                campaignResultText.text = $"{CampaignOutcomeDetail()}\n최종 순자산 {SignedWon(result.NetAssets)}    거래 {result.TradeCount:N0}건\n최대 이익 {Won(result.MaximumProfit)}    최대 손실 {SignedWon(result.MaximumLoss)}"; // 규칙에 따른 결말과 투자 성과 표시
+            }
             if (campaign.InterestPaid && input?.currentSelectedGameObject == payInterest.gameObject) // 키보드 포커스가 납부 버튼에 남은 상태 확인
             {
                 var next = campaign.IsComplete ? marketPhaseAction : eveningAction; // 종료 시 차트 전환, 일반 정산에서는 저녁 행동 선택

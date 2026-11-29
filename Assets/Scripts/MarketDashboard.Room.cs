@@ -102,6 +102,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void ShowRoom(bool show) // 한 시장 세션 안에서 방과 투자 화면 전환
         {
+            if (showingDebtRepayment) // 투자 창을 닫기 전에 열려 있는 원금 상환 확인
+            {
+                CloseDebtRepayment(); // 이전 입력을 정리한 뒤 방으로 이동
+            }
             if (showingAccount) // 투자 차단막 위에 남은 자산 조회 확인
             {
                 CloseAccountView(); // 다음 모니터 진입 전에 조회 화면과 입력 초기화
@@ -109,7 +113,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var input = EventSystem.current; // 화면의 현재 선택 관리자
             input?.SetSelectedGameObject(null); // 숨겨질 화면의 조작 대상 초기화
             showingRoom = show; // 전환할 화면 저장
-            showingSettlement = false; // 모니터를 다시 열 때 차트부터 표시
+            showingSettlement = campaign.IsComplete; // 캠페인 종료 상태에서는 모니터에 결산 먼저 표시
             ResetOrderIntent(); // 화면 이동 전의 주문 확인 상태 해제
             roomMonitor.interactable = show; // 투자 창 뒤에 있는 모니터의 중복 조작 제한
             investmentOverlay.gameObject.SetActive(!show); // 방 위에 투자 창 표시 또는 숨김
