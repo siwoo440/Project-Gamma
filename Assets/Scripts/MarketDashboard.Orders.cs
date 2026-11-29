@@ -131,7 +131,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             image.raycastTarget = true; // 버튼 클릭 입력 허용
             var button = image.gameObject.AddComponent<Button>(); // Unity 클릭과 포커스 처리
             button.targetGraphic = image; // 배경에 버튼 상태 연결
-            button.onClick.AddListener(() => click()); // 버튼의 주문 동작 등록
+            button.onClick.AddListener(() => // 실행되는 모든 공통 UI 버튼과 효과음 연결
+            {
+                PlayEffect("ui_click"); // 실제 누른 버튼의 짧은 확인음
+                click(); // 원래 등록한 버튼 동작 수행
+            });
             return button; // 버튼 상태 변경용 참조
         }
 
@@ -210,23 +214,29 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var preview = PreviewOrderEntry(confirmingReservation, quantity, confirmingLimit); // 개장 전후 경계까지 포함한 마지막 검사
             if (preview.Error != MarketOrderError.None) // 현재 조건에서 접수할 수 없는 경우
             {
+                PlayEffect("order_rejected"); // 확인 시점의 실제 주문 거절 알림
                 RefreshOrderPanel(); // 체결 없이 확인창에 실제 제한 표시
                 return; // 확인창을 닫거나 다시 확인할 때까지 대기
             }
             SetOrderConfirmationVisible(false); // 자산이 바뀌기 전에 확인창 종료
             if (confirmingLimit) // 지정가 확인에서 선택한 요청 처리
             {
+                var before = account.LimitOrders.Count; // 접수 전 대기 지정가 수 확인
                 var order = campaign.PlaceLimitOrder(orderSide, selectedIndex, quantity, SelectedLimitPrice(), out var id); // 지정가 접수 또는 즉시 체결
+                PlayEffectIf(order.Error != MarketOrderError.None, "order_rejected"); // 지정가가 실제로 거절된 결과
+                PlayEffectIf(account.LimitOrders.Count > before, "limit_queued"); // 즉시 체결을 제외한 새 대기 주문 확인음
                 lastFill = order.Error == MarketOrderError.None ? $"#{id} 지정가 주문 접수" : OrderFeedbackText(order.Error); // 등록 결과와 식별 번호 표시
             }
             else if (confirmingReservation) // 접수한 주문 종류를 기준으로 처리
             {
                 var reservation = campaign.PlaceReservedOrder(orderSide, selectedIndex, quantity, out var id); // 다음 개장 예약과 준비금 확보
+                PlayEffect(reservation.Error == MarketOrderError.None ? "reservation_queued" : "order_rejected"); // 실제 예약 접수와 실패의 별도 안내
                 lastFill = reservation.Error == MarketOrderError.None ? $"#{id} 예약 접수 · 다음 09:00" : OrderFeedbackText(reservation.Error); // 체결과 구분되는 예약 접수 결과
             }
             else // 시장가 주문
             {
                 var result = account.ExecuteMarketOrder(orderSide, selectedIndex, quantity, confirmed: true); // 확인 후 현재 틱 가격으로 전량 체결
+                PlayEffectIf(result.Error != MarketOrderError.None, "order_rejected"); // 주문 순간 다시 확인한 오류만 알림
                 lastFill = result.Error == MarketOrderError.None ? $"{engine.Quotes[selectedIndex].Ticker} {quantity:N0}주 {OrderSideText()} 체결 · {Won(result.UnitPrice)}/주" : OrderFeedbackText(result.Error); // 체결 종목과 가격 표시
             }
             Refresh(); // 체결 직후 잔고와 종목 해금을 같은 화면에 반영

@@ -237,7 +237,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void SaveToSlot(CampaignSaveSlot slot) // 빠른 저장과 메뉴의 수동 저장 처리
         {
-            marketSession.TrySave(slot); // 실제 슬롯의 안전한 파일 교체 요청
+            PlayEffectIf(marketSession.TrySave(slot), "save_done"); // 수동 저장 파일의 실제 쓰기 완료음
             PresentSaveMessage(); // 화면에서 파일 처리 결과 확인
         }
 

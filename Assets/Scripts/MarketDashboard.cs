@@ -100,6 +100,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
             BuildSaveInterface(full); // 방과 투자 화면의 공통 저장 메뉴 구성
+            PrepareAudio(); // 현재 화면에 연결된 효과음 재생기와 저장 환경 준비
             BuildDisplaySettings(full); // 양쪽 화면의 색각과 배율 설정 추가
         }
 

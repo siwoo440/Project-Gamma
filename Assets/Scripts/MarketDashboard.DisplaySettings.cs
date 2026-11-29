@@ -64,7 +64,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             shield.raycastTarget = true; // 설정 뒤의 주문과 방 조작의 포인터 입력 제한
             displayOverlay = shield.rectTransform; // 정중앙의 접근성 창을 담는 전체 표시 영역
             StretchDisplayArea(displayOverlay); // 장치 종횡비 전체의 클릭 영역 확보
-            var panel = Block(displayOverlay, "Display options panel", 0, 0, 850, 464, Panel).rectTransform; // 세 종류 옵션만 표시하는 정사각형에 가까운 패널
+            var panel = Block(displayOverlay, "Display options panel", 0, 0, 850, 582, Panel).rectTransform; // 읽기와 효과음이 함께 표시되는 정중앙 패널
             panel.anchorMin = new Vector2(0.5f, 0.5f); // 화면 중앙에 놓는 최소 앵커
             panel.anchorMax = panel.anchorMin; // 화면 크기와 관계없이 중앙에 유지
             panel.pivot = panel.anchorMin; // 패널 중심 기준점
@@ -75,7 +75,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             colorModeButtons = BuildDisplayChoices(panel, "색각 보정", new[] { "일반", "적록 보정", "청황 보정" }, 108, SelectDisplayColor); // 색상 보정의 세 종류
             uiSizeButtons = BuildDisplayChoices(panel, "투자 화면 크기", Array.ConvertAll(uiSizeChoices, value => $"{value}%"), 184, SelectDisplayUiSize); // 본문에서 조작 가능한 네 확대율
             textSizeButtons = BuildDisplayChoices(panel, "글자 크기", Array.ConvertAll(textSizeChoices, value => $"{value}%"), 260, SelectDisplayTextSize); // 화면에 보이는 글자 확대 연결
-            Label(panel, "Display zoom guidance", "확대한 투자 화면은 스크롤바로 이동합니다.\n긴 뉴스 본문은 본문 안에서 스크롤할 수 있습니다.", 28, 340, 793, 83, 17, Muted); // 확대와 뉴스 글자의 스크롤 조작 위치
+            BuildAudioChoices(panel); // 효과음 볼륨과 독립 알림음 선택
+            Label(panel, "Display zoom guidance", "확대한 투자 화면은 스크롤바로 이동합니다.\n긴 뉴스 본문은 본문 안에서 스크롤할 수 있습니다.", 28, 483, 793, 83, 17, Muted); // 확대와 뉴스 글자의 스크롤 조작 위치
             ConfigureDisplayNavigation(); // 설정 항목 사이에서만 방향키와 탭을 사용
             displayOverlay.gameObject.SetActive(false); // 명시한 조작 전까지 설정 화면 숨김
             ApplyDisplayAppearance(); // 기존 차트와 설명에 저장된 팔레트 및 글자 크기 연결

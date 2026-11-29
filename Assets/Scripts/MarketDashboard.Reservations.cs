@@ -89,6 +89,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 RefreshReservationList(); // 이미 체결된 행의 취소 조작 제거
                 return; // 중복 반환 없이 결과 유지
             }
+            PlayEffect("order_canceled"); // 실제 대기 주문이 성공적으로 취소됐음을 확인
             reservationNotice.text = $"#{id} 취소 · 확보한 자산을 반환했습니다."; // 선택한 대기 주문의 취소 결과
             EventSystem.current?.SetSelectedGameObject(reservationClose.gameObject); // 사라지는 취소 버튼 대신 닫기 선택
         }

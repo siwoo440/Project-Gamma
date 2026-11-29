@@ -131,6 +131,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void SleepFromRoomPanel() // 취침 요청의 확인 화면 닫기와 다음 거래일 진입
         {
             CloseRoomPanel(); // 방에 키보드 포커스 복귀
+            PlayEffect("sleep"); // 취침이 가능한 방 조작의 전환음
             marketSession.Sleep(); // 정상 취침 후 다음 거래일 시작
         }
 
