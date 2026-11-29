@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk"> <!-- 실제 투자 화면 배치의 계산 검증 -->
+  <PropertyGroup> <!-- 콘솔 검증 실행 설정 -->
+    <OutputType>Exe</OutputType> <!-- 자동 레이아웃 검사를 실행하는 콘솔 -->
+    <TargetFramework>net10.0</TargetFramework> <!-- 시장 회귀 검증과 같은 .NET 실행 환경 -->
+  </PropertyGroup> <!-- 실행 설정 완료 -->
+  <ItemGroup> <!-- 실제 게임 소스의 배치와 팔레트 연결 -->
+    <Compile Include="../../Assets/Scripts/MarketPresentation.cs" /> <!-- 투자 창·텍스트 배율·색각 보정의 실제 계산 -->
+  </ItemGroup> <!-- 검증할 게임 소스 연결 완료 -->
+</Project> <!-- 투자 화면 회귀 검증 프로젝트 끝 -->
