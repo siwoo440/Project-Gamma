@@ -17,8 +17,11 @@
 .idea/
 *.csproj
 !/Tests/MarketEngine.Tests/MarketEngine.Tests.csproj
+!/Tools/GammaSimulation/GammaSimulation.csproj
 /Tests/**/bin/
 /Tests/**/obj/
+/Tools/GammaSimulation/bin/
+/Tools/GammaSimulation/obj/
 *.sln
 *.slnx
 *.suo

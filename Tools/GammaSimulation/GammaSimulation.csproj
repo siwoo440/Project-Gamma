@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk"> <!-- 헤드리스 시뮬레이션 프로젝트 -->
+  <PropertyGroup> <!-- 콘솔 빌드 설정 -->
+    <OutputType>Exe</OutputType> <!-- 콘솔 실행 파일 -->
+    <TargetFramework>net10.0</TargetFramework> <!-- 기존 시장 검증과 같은 실행 환경 -->
+    <LangVersion>9.0</LangVersion> <!-- Unity 시장 코드와 같은 문법 버전 -->
+  </PropertyGroup> <!-- 콘솔 빌드 설정 끝 -->
+  <ItemGroup> <!-- 게임 도메인과 데이터 연결 -->
+    <Compile Include="../../Assets/Scripts/MarketEngine.cs" /> <!-- 시세와 장중 틱 처리 -->
+    <Compile Include="../../Assets/Scripts/StockCatalog.cs" /> <!-- 전체 종목과 등급 해금 -->
+    <Compile Include="../../Assets/Scripts/MarketAccount*.cs" /> <!-- 주문과 계좌 및 강제 매도 -->
+    <Compile Include="../../Assets/Scripts/MarketNews*.cs" /> <!-- 뉴스 규칙과 데이터 및 일정 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 거래일과 부채 정산 -->
+    <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 게임과 동일한 결산 -->
+    <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 실행 파일의 게임 데이터 사본 -->
+    <None Include="../../Assets/StreamingAssets/Data/event_chains.json" Condition="Exists('../../Assets/StreamingAssets/Data/event_chains.json')" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 배포 데이터가 있는 경우 연속 이벤트 연결 -->
+  </ItemGroup> <!-- 게임 도메인과 데이터 연결 끝 -->
+</Project> <!-- 헤드리스 시뮬레이션 프로젝트 끝 -->
