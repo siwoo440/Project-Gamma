@@ -14,13 +14,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public MarketAccount Account => Campaign.Account; // 날짜 변경 후에도 유지되는 플레이어 계좌 조회
         internal bool ShowNewsReliability => showNewsReliability; // 뉴스 바의 신뢰도 수치 표시 조건
 
-        internal void StartNextTradingDay() // 새 거래일의 Unity 시간 기준 설정
+        internal void WaitMinutes(int minutes) // 행동 시간과 같은 프레임의 중복 경과 방지
         {
-            if (Campaign.TryStartNextDay()) // 실제로 새 거래일이 시작되었는지 확인
+            if (Campaign.AdvanceMinutes(minutes)) // 실제로 행동 시간이 흘렀는지 확인
             {
-                previousFrameTime = Time.unscaledTimeAsDouble; // 장이 닫혀 있던 마지막 프레임의 시간 제외
+                previousFrameTime = Time.unscaledTimeAsDouble; // 행동 직전의 실제 프레임 시간 제외
             }
         }
+
+        internal void WaitForOpening() => WaitMinutes(MarketEngine.OpeningMinute - (int)Campaign.TimeOfDay.TotalMinutes); // 09시까지 남은 아침 시간 진행
 
         private void OnEnable() // 씬 활성화 시 시간 기준 설정
         {
@@ -32,7 +34,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var currentFrameTime = Time.unscaledTimeAsDouble; // 배속과 무관한 현재 프레임 시각
             var elapsedSeconds = currentFrameTime - previousFrameTime; // 시각 차이로 정확한 경과 시간 계산
             previousFrameTime = currentFrameTime; // 다음 프레임의 시간 기준 갱신
-            Engine.Advance(elapsedSeconds); // 누적 시간에 따라 고정 틱 진행
+            Campaign.AdvanceRealTime(elapsedSeconds); // 장중에만 실시간으로 게임 시각과 틱 진행
         }
     }
 }

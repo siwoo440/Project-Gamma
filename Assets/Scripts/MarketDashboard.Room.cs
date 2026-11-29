@@ -19,6 +19,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text roomDebt; // 채무 원금
         private Text roomInterest; // 첫 달 이자 납부 안내
         private Button roomMonitor; // 투자 창을 열 수 있는 방 모니터
+        private Button roomWait; // 방에서 30분 기다리기
+        private Button roomRoutine; // 아침 개장 대기 또는 저녁 취침
+        private Text roomRoutineLabel; // 아침과 저녁에 달라지는 행동 이름
+        private Text roomWakeNotice; // 자정에 취침한 뒤 늦게 기상한 안내
 
         private void BuildPlayerRoom(RectTransform full, RectTransform dashboard) // 방 배경과 공유 HUD 구성
         {
@@ -78,7 +82,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomDebt = RoomBalance("Room debt", "채무 잔액", 968, 458, CandlestickGraphic.Falling); // 채무 잔액 표시
             Block(roomFrame, "Room footer", 0, 752, 1440, 58, RoomBar); // 방의 하단 상태바
             Block(roomFrame, "Room footer line", 0, 752, 1440, 2, Border); // 방과 상태바 사이 경계선
-            roomInterest = Label(roomFrame, "Room interest", "", 24, 758, 1392, 42, 20, Foreground); // 실제 월 이자와 납부 상태 표시
+            roomInterest = Label(roomFrame, "Room interest", "", 24, 758, 636, 42, 19, Foreground); // 실제 월 이자와 납부 상태 표시
+            roomWakeNotice = Label(roomFrame, "Room wake notice", "", 663, 758, 340, 42, 17, RoomAmber); // 늦게 기상한 날의 시장 경과 안내
+            roomWait = OrderButton(roomFrame, "Room wait", "30분 대기", 1015, 760, 175, 40, Row, () => marketSession.WaitMinutes(30)); // 방에서 행동 시간 진행
+            roomRoutine = OrderButton(roomFrame, "Room routine", "", 1204, 760, 222, 40, ActiveRow, RepeatRoomRoutine); // 시기에 맞는 주요 행동
+            roomRoutineLabel = roomRoutine.GetComponentInChildren<Text>(); // 주요 행동 버튼의 문구
         }
 
         private RectTransform RoomHudCard(string name, float x, float width) // 시안과 같은 얇은 테두리의 상태 상자
@@ -99,6 +107,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var input = EventSystem.current; // 화면의 현재 선택 관리자
             input?.SetSelectedGameObject(null); // 숨겨질 화면의 조작 대상 초기화
             showingRoom = show; // 전환할 화면 저장
+            showingSettlement = false; // 모니터를 다시 열 때 차트부터 표시
             ResetOrderIntent(); // 화면 이동 전의 주문 확인 상태 해제
             roomMonitor.interactable = show; // 투자 창 뒤에 있는 모니터의 중복 조작 제한
             investmentOverlay.gameObject.SetActive(!show); // 방 위에 투자 창 표시 또는 숨김
@@ -111,10 +120,23 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             input?.SetSelectedGameObject(focus); // 화면 전환 후에도 키보드 탐색 유지
         }
 
+        private void RepeatRoomRoutine() // 현재 생활 시간에 어울리는 행동 실행
+        {
+            if (campaign.Phase == TradingPhase.Morning) // 아침의 남은 준비 시간 확인
+            {
+                marketSession.WaitForOpening(); // 방에서 09시 개장까지 진행
+            }
+            else // 저녁 주요 행동
+            {
+                campaign.TrySleep(); // 취침하고 다음 거래일 아침으로 이동
+            }
+            FocusRoomEntry(); // 행동 버튼을 숨긴 뒤 모니터 선택 복원
+        }
+
         private void FocusRoomEntry() // 방에서 키보드로 투자 화면을 선택
         {
             var input = EventSystem.current; // 현재 화면 입력 관리자
-            if (input != null && input.currentSelectedGameObject == null) // 초기 진입 또는 빈 곳 클릭으로 선택이 없는 상태 확인
+            if (input != null && (input.currentSelectedGameObject == null || !input.currentSelectedGameObject.activeInHierarchy)) // 선택이 없거나 버튼이 숨겨진 상태 확인
             {
                 input.SetSelectedGameObject(roomMonitor.gameObject); // 모니터에 키보드 선택 연결
             }
@@ -127,13 +149,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return; // 방 상태 텍스트 접근 생략
             }
             roomDay.text = $"{campaign.TradingDay}일차"; // 현재 캠페인 거래일 표시
-            roomClock.text = TimeText(engine.MarketTime); // 실시간 게임 시각 표시
-            roomMarketState.text = engine.IsOpen ? "장중" : "장 마감"; // 실제 장 운영 상태
+            roomClock.text = TimeText(campaign.TimeOfDay); // 거래일 전체에서 공통으로 쓰는 시각
+            roomMarketState.text = PhaseText(campaign.Phase); // 아침·장중·저녁·종료 표시
             roomMarketChip.color = engine.IsOpen ? RoomAmber : ActiveRow; // 장중과 마감의 시각 구분
             roomMarketState.color = engine.IsOpen ? RoomBar : Foreground; // 상태 배경과 글자 대비 유지
             roomCash.text = Won(account.Cash); // 최신 계좌 현금 표시
             roomDebt.text = Won(campaign.DebtBalance); // 같은 캠페인의 채무 원금 표시
             roomInterest.text = SettlementInterestText(); // 정산 화면과 일치하는 납부 안내
+            roomWakeNotice.text = campaign.LateWake ? "늦잠 · 개장 후 1시간 경과" : ""; // 자정 이후 늦게 기상한 안내
+            roomWait.gameObject.SetActive(!campaign.IsComplete); // 마지막 정산 이후 행동 제한
+            var hasRoutine = campaign.Phase == TradingPhase.Morning || campaign.Phase == TradingPhase.Evening; // 생활 시간의 주요 행동 활성화 조건
+            roomRoutine.gameObject.SetActive(hasRoutine); // 장중과 캠페인 종료 후 중복 행동 숨김
+            roomRoutineLabel.text = campaign.Phase == TradingPhase.Morning ? "개장까지 대기" : "취침"; // 아침과 저녁의 행동 이름
         }
     }
 }

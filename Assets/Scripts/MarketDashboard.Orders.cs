@@ -160,6 +160,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderFeedback.color = error != MarketOrderError.None ? CandlestickGraphic.Falling : confirmingOrder ? Accent : Muted; // 상태에 따른 색상 표시
             orderFeedback.text = error switch // 시장가 주문 실패 사유와 현재 단계 안내
             {
+                MarketOrderError.MarketClosed when campaign.Phase == TradingPhase.Morning => "09:00 개장 후 주문할 수 있습니다.", // 개장 전 주문 안내
                 MarketOrderError.MarketClosed => "장 마감으로 주문할 수 없습니다.", // 장 마감 안내
                 MarketOrderError.InsufficientCash => "매수 가능한 현금이 부족합니다.", // 매수금 부족 안내
                 MarketOrderError.InsufficientShares => "매도 가능한 보유 수량이 부족합니다.", // 보유량 부족 안내

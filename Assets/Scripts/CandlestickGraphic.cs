@@ -4,21 +4,25 @@ using UnityEngine.UI; // 캔들 메시 렌더링
 
 namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
+    [RequireComponent(typeof(CanvasRenderer))] // 에디터와 플레이어에서 차트 렌더러를 먼저 연결
     public sealed class CandlestickGraphic : MaskableGraphic // 거래일의 캔들과 격자 표시
     {
         public const int GridIntervals = 4; // 세로 가격 눈금 사이 간격 수
         internal static readonly int[] TimeGridTicks = { 0, 9, 18, 27, MarketEngine.TicksPerSession }; // 거래 시각 눈금의 틱 번호
         private static readonly Color32 Grid = new Color32(47, 65, 85, 255); // 기준선 색상
+        private static readonly Color32 ReferenceLine = new Color32(100, 184, 220, 255); // 개장 전과 첫 틱 전 기준가 선
         internal static readonly Color32 Rising = new Color32(62, 218, 165, 255); // 상승봉 색상
         internal static readonly Color32 Falling = new Color32(255, 113, 123, 255); // 하락봉 색상
         internal static readonly Color32 Flat = new Color32(163, 183, 203, 255); // 보합봉 색상
         private IReadOnlyList<MarketCandle> candles; // 선택한 종목의 캔들 이력
         private int lowestPrice; // 가격축의 아래 값
         private int axisStep; // 가격축의 한 간격 가격
+        private int referencePrice; // 시세 이력이 비어 있을 때의 실제 기준가
 
         public void Show(IReadOnlyList<MarketCandle> history, int currentPrice) // 캔들 이력과 가격축 갱신
         {
             candles = history; // 선택한 종목의 이력 저장
+            referencePrice = currentPrice; // 첫 봉 전 기준가 유지
             var low = currentPrice; // 고저가 조회의 초기 하한
             var high = currentPrice; // 고저가 조회의 초기 상한
             foreach (var candle in candles) // 거래일의 전체 범위 조회
@@ -54,6 +58,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (candles == null) // 첫 화면 갱신 이전의 빈 차트 확인
             {
                 return; // 격자만 표시
+            }
+            if (candles.Count == 0) // 첫 10분봉이 생기기 전 확인
+            {
+                var referenceY = PriceY(referencePrice, plot); // 현재 기준가의 가격축 높이
+                AddRectangle(mesh, plot.xMin, referenceY - 1f, plot.width, 2f, ReferenceLine); // 실제 기준가의 가로선 표시
+                return; // 첫 봉이 기록될 때까지 기준선 유지
             }
 
             var slotWidth = plot.width / MarketEngine.TicksPerSession; // 거래일을 한 봉씩 나눈 너비
