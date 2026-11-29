@@ -3,6 +3,7 @@ using UnityEngine.UI; // 단일 메시로 표시하는 UI 그래프
 
 namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
+    [RequireComponent(typeof(CanvasRenderer))] // 런타임 그래프의 필수 메시 렌더러 연결
     internal sealed class PortfolioAllocationGraphic : MaskableGraphic // 현금과 종목의 자산 비중 그래프
     {
         private static readonly Color32[] Tones = // 현금과 여섯 종목의 고정 그래프 색상
