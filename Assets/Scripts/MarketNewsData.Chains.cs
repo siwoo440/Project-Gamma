@@ -27,12 +27,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
     internal static partial class MarketNewsData // 작성 시트에서 연속 이벤트 조건을 읽는 데이터 계층
     {
-        internal static MarketNewsTimeline LoadProductionTimeline(int seed) // Windows 빌드의 일반 뉴스와 연속 이벤트를 같은 데이터로 구성
+        internal static (MarketReplayData Source, Action<string> Warn) LoadReplayBundle() // 게임과 저장에 사용할 시작 당시의 시장 원본 데이터
         {
             var (directory, warn) = GetDataLocation(); // 뉴스와 이벤트에서 공통으로 쓰는 데이터 경로
-            var definitions = Parse(ReadFile(directory, "news.json", warn), ReadFile(directory, "events.json", warn), warn); // 선행 이벤트와 가능한 결과의 정의 읽기
-            var chains = ParseChains(ReadFile(directory, "event_chains.json", warn), definitions, warn); // 선행과 후속 이벤트 간의 데이터 검증
-            return new MarketNewsTimeline(seed, definitions, chains); // 실제 시장에서 사용할 날짜별 이벤트 일정 생성
+            var source = new MarketReplayData(ReadFile(directory, "news.json", warn), ReadFile(directory, "events.json", warn), ReadFile(directory, "event_chains.json", warn)); // 처음 시작할 때 읽은 세 파일을 이후 저장과 같은 원본으로 사용
+            return (source, warn); // 일반 초기화에서 사용할 시장 데이터와 행 검사 로그 반환
         }
 
         internal static IReadOnlyDictionary<string, MarketEventChain> ParseChains(string json, IReadOnlyList<MarketNewsDefinition> definitions, Action<string> warn = null) // 변환기가 내보낸 연속 이벤트의 ID 참조와 시간을 검증

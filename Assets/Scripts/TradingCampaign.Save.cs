@@ -1,0 +1,116 @@
+using System; // 캠페인 구분자와 복원 범위 검증
+using System.IO; // 상태를 한 번에 저장하는 이진 스트림
+
+namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
+{
+    public sealed partial class TradingCampaign // 거래일과 모든 생활 진행의 저장·복원
+    {
+        public Guid SaveRunId { get; private set; } = Guid.NewGuid(); // 새 캠페인마다 분리한 월초 스냅샷 폴더 ID
+        public event Action MonthStarted; // 정규 시가와 예약 체결 이후의 월초 스냅샷 알림
+
+        public byte[] CaptureSave() // 자산과 시장 및 생활 상태를 같은 시점에서 기록
+        {
+            if (Engine.IsUpdating) // 가격 틱의 중간 상태가 들었는지 확인
+            {
+                throw new InvalidOperationException("시장 반영이 끝난 프레임에서 저장할 수 있습니다."); // 반영 중인 시세와 정산의 혼합 방지
+            }
+            using var output = new MemoryStream(); // 계산이 완료된 상태의 독립 사본
+            using var writer = new BinaryWriter(output); // 필드 순서와 숫자 형식의 고정 기록
+            writer.Write(SaveRunId.ToByteArray()); // 수동 저장을 불러와도 같은 월초 스냅샷 ID 사용
+            writer.Write(tradingDayLimit); // 캠페인에서 확정한 마지막 거래일
+            Engine.WriteMarketSave(writer); // 처음 시드와 현재까지의 시장 및 데이터 상태 기록
+            Account.WriteAccountSave(writer); // 체결 내역과 잔고 및 준비금·보유 수량 기록
+            writer.Write(livingMinute); // 장중이 아닌 경우의 행동 시각
+            writer.Write(previousClosingValue); // 다음 일일 정산의 평가액 기준
+            writer.Write(principalDuringTrading); // 장중에 먼저 납부한 원금
+            writer.Write(interestDuringTrading); // 장중에 납부한 현재 달의 이자
+            writer.Write(forcedSaleLossDuringTrading); // 장중 강제 매도의 손실 누적
+            writer.Write(lowNetAssetsStreak); // 파산 조건을 위해 집계한 연속 저자산 날짜 수
+            writer.Write(DebtBalance); // 현재 미상환 원금
+            writer.Write(ConsecutiveOverdue); // 연속 이자 미납 횟수
+            writer.Write(LivingCostMissedStreak); // 연속 생활비 미납 횟수
+            writer.Write(TotalInterestPaid); // 처음부터 납부한 누적 이자
+            writer.Write(InterestSurchargeCount); // 당월 납부 금액에 붙는 연체 가산 횟수
+            writer.Write(InterestPaid); // 현재 달의 고지서 처리 여부
+            writer.Write(interestMissed); // 현재 달의 연체를 한번 기록했는지 상태 보존
+            writer.Write(AutoTransferFailedThisMonth); // 앱을 다시 열어도 남는 자동이체 부족 기록
+            writer.Write(LateWake); // 강제 기상으로 지연한 시장 시각 안내
+            writer.Write((int)Result.Outcome); // 진행 또는 확정한 캠페인 결말
+            writer.Write((int)Result.Reason); // 해당 결말의 파산 원인
+            WriteSettlement(writer, LastSettlement); // 당일 금액 조정이 반영된 마지막 정산 저장
+            WriteRoomSave(writer); // 월초 우편·신문·식사와 현재 외출 기록
+            WriteItemsSave(writer); // 장비와 소모품의 재고 및 사용 상태 보존
+            writer.Flush(); // 디스크에 전달할 단일 상태 사본의 쓰기 완료
+            return output.ToArray(); // 라이브 객체와 분리한 현재 진행 상태 전달
+        }
+
+        public static TradingCampaign RestoreSave(byte[] payload) // 저장한 데이터를 새로운 캠페인 객체에 읽고 검증
+        {
+            using var input = new MemoryStream(payload, writable: false); // 기존 라이브 상태를 건드리지 않는 읽기 범위
+            using var reader = new BinaryReader(input); // 저장 당시 순서에 맞춘 필드 해석
+            var runId = new Guid(reader.ReadBytes(16)); // 이 저장 진행의 월별 스냅샷 구분자
+            var dayLimit = reader.ReadInt32(); // 처음 선택한 캠페인의 거래일 한도
+            var engine = MarketEngine.ReadMarketSave(reader); // 원래 시드와 데이터로 가격 및 뉴스 복구
+            if (dayLimit < engine.TradingDay || dayLimit > TradingDayLimit) // 복원 시점의 날짜가 설정된 한도 안에 있는지 확인
+            {
+                throw new InvalidDataException("저장된 캠페인 만기일이 맞지 않습니다."); // 게임이 지원하지 않는 기간을 가진 저장 파일 거절
+            }
+            var campaign = new TradingCampaign(engine, dayLimit); // 복구한 시장 이벤트에 새 계좌와 만기 연결
+            campaign.SaveRunId = runId; // 최초 게임과 같은 월초 스냅샷 열기
+            campaign.Account.ReadAccountSave(reader); // 시장 시각에 맞는 이전 거래 원장과 자산 복구
+            campaign.ReadCampaignSave(reader); // 경제·생활·종료 상태의 나머지 부분 복구
+            if (input.Position != input.Length) // 현재 구조에서 해석되지 않은 데이터의 존재 확인
+            {
+                throw new InvalidDataException("저장 파일 형식에 알 수 없는 진행 정보가 있습니다."); // 다른 버전의 데이터를 무시하고 불러오는 상황 방지
+            }
+            return campaign; // 모든 검증을 마친 뒤 UI에서 교체할 캠페인 전달
+        }
+
+        private void ReadCampaignSave(BinaryReader reader) // 남은 시간과 경제 및 결말 상태 복구
+        {
+            livingMinute = reader.ReadInt32(); // 방과 외출 중에 사용한 마지막 생활 시각 복구
+            if (livingMinute < MarketEngine.OpeningMinute || livingMinute >= MidnightMinute) // 표시한 생활 시각이 있는 날짜의 시간 범위 확인
+            {
+                throw new InvalidDataException("저장된 생활 시각이 맞지 않습니다."); // 잘못된 생활 진행 상태 거절
+            }
+            previousClosingValue = reader.ReadInt64(); // 다음 정산을 계산할 전일 자산 복구
+            principalDuringTrading = reader.ReadInt64(); // 이미 납부하여 당일에 포함할 원금 복구
+            interestDuringTrading = reader.ReadInt64(); // 이전에 당일 납부한 이자 복구
+            forcedSaleLossDuringTrading = reader.ReadInt64(); // 마감 전 강제 매도 손실 기록 복구
+            lowNetAssetsStreak = reader.ReadInt32(); // 연속 순자산 실패 조건의 진행도 복구
+            DebtBalance = reader.ReadInt64(); // 실제 남은 채무 원금 복구
+            ConsecutiveOverdue = reader.ReadInt32(); // 이미 연체한 월 수 복구
+            LivingCostMissedStreak = reader.ReadInt32(); // 생활비를 내지 못한 연속 날짜 복구
+            TotalInterestPaid = reader.ReadInt64(); // 게임 시작부터 실제로 납부한 이자 복구
+            InterestSurchargeCount = reader.ReadInt32(); // 이번 달에 적용한 연체 가산 횟수 복구
+            InterestPaid = reader.ReadBoolean(); // 같은 이자의 재지급을 막는 기존 완납 상태
+            interestMissed = reader.ReadBoolean(); // 같은 이자 연체 기록 중복 방지
+            AutoTransferFailedThisMonth = reader.ReadBoolean(); // 자동 납부 뒤 발행된 현금 부족 상태
+            LateWake = reader.ReadBoolean(); // 현재 거래일의 늦잠 여부 복구
+            var outcome = MarketAccount.ReadEnum<CampaignOutcome>(reader); // 진행 또는 이미 확정된 종료 값 조회
+            var reason = MarketAccount.ReadEnum<BankruptcyReason>(reader); // 파산 엔딩이 기록한 원인 복구
+            LastSettlement = ReadSettlement(reader); // 정산 이후와 도중에 발생한 입출금 값 복구
+            ReadRoomSave(reader); // 플레이어의 실제 위치와 열람·식사 상태 복구
+            ReadItemsSave(reader); // 보유 재고와 설치 일정 및 현재 효과 복구
+            if (outcome != CampaignOutcome.InProgress) // 저장 당시 게임이 이미 끝난 상태인지 확인
+            {
+                Engine.EndCampaign(); // 원래 차트와 거래 원장만 조회하도록 시장 종료
+                Result = new CampaignResult(outcome, reason, TradingDay, NetAssets, DebtBalance, Account.TradeHistory); // 저장 시점의 확정 기록 표시
+            }
+        }
+
+        private static void WriteSettlement(BinaryWriter writer, DailySettlement value) // 정산 UI에 표시할 금액을 같은 순서로 보존
+        {
+            writer.Write(value.Day); // 이전에 끝난 거래일 번호
+            writer.Write(value.MarketChange); // 별도 비용을 적용하기 전의 시장 손익
+            writer.Write(value.LivingCostPaid); // 식사 할인까지 반영한 실제 생활비
+            writer.Write(value.InterestPaid); // 이미 지급된 이자
+            writer.Write(value.ClosingValue); // 당일 마감과 생활 정산 뒤 평가액
+            writer.Write(value.ForcedSaleLoss); // 페널티와 수수료로 잃은 금액
+            writer.Write(value.PrincipalPaid); // 해당 거래일의 채무 원금 납부액
+            writer.Write(value.ItemPurchases); // 당일에 결제한 아이템 금액
+        }
+
+        private static DailySettlement ReadSettlement(BinaryReader reader) => new DailySettlement(reader.ReadInt32(), reader.ReadInt64(), reader.ReadInt64(), reader.ReadInt64(), reader.ReadInt64(), reader.ReadInt64(), reader.ReadInt64(), reader.ReadInt64()); // 기존 정산 금액과 날짜 재사용
+    }
+}

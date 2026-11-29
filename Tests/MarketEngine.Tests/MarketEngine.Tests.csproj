@@ -5,8 +5,10 @@
   </PropertyGroup> <!-- 검증 실행 설정 끝 -->
   <ItemGroup> <!-- Unity 소스 연결 -->
     <Compile Include="../../Assets/Scripts/MarketEngine.cs" /> <!-- 실제 가격 엔진 소스 -->
+    <Compile Include="../../Assets/Scripts/MarketEngine.Save.cs" /> <!-- 시장 시드와 데이터 재현 소스 -->
     <Compile Include="../../Assets/Scripts/StockCatalog.cs" /> <!-- 실제 여섯 종목과 해금 데이터 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.cs" /> <!-- 실제 거래 계좌 소스 -->
+    <Compile Include="../../Assets/Scripts/MarketAccount.Save.cs" /> <!-- 실제 보유량·원장·지정가 상태 복구 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.Liquidation.cs" /> <!-- 실제 이자 충당 강제 매도 소스 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.Portfolio.cs" /> <!-- 실제 포트폴리오·체결 원장 소스 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.Reservations.cs" /> <!-- 실제 예약 주문 계좌 소스 -->
@@ -18,6 +20,9 @@
     <Compile Include="../../Assets/Scripts/MarketNewsData.Chains.cs" /> <!-- 연속 이벤트의 CSV 변환 데이터 검증 -->
     <Compile Include="../../Assets/Scripts/MarketNewsTimeline.cs" /> <!-- 거래일별 뉴스 발생 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.Save.cs" /> <!-- 실제 시장과 채무 상태 복원 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.SaveRoom.cs" /> <!-- 실제 생활·외출·아이템 상태 복원 -->
+    <Compile Include="../../Assets/Scripts/GameSaveStore.cs" /> <!-- 실제 저장 슬롯과 백업 검증 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 실제 우편함·식사·생활 시간 소스 -->
     <Compile Include="../../Assets/Scripts/OutingCatalog.cs" /> <!-- 방문 장소와 영업시간 데이터 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Outings.cs" /> <!-- 시장 시계에 연결한 실제 외출 소스 -->

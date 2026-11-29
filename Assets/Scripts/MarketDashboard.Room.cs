@@ -75,7 +75,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomMarketState = Label(roomMarketChip.rectTransform, "Room market state", "", 0, 0, 133, 50, 25, RoomBar, TextAnchor.MiddleCenter, true); // 장 상태 연결 대상
             Block(roomContent, "Room header divider", 491, 17, 2, 44, Border); // 시장 시각과 재무 정보 구분선
             roomCash = RoomBalance("Room cash", "보유 현금", 512, 440, CandlestickGraphic.Rising); // 최신 보유 현금 표시
-            roomDebt = RoomBalance("Room debt", "채무 잔액", 968, 458, CandlestickGraphic.Falling); // 채무 잔액 표시
+            roomDebt = RoomBalance("Room debt", "채무 잔액", 968, 340, CandlestickGraphic.Falling); // 저장 버튼 왼쪽의 채무 잔액 표시
             Block(roomContent, "Room footer", 0, 752, 1440, 58, RoomBar); // 방의 하단 상태바
             Block(roomContent, "Room footer line", 0, 752, 1440, 2, Border); // 방과 상태바 사이 경계선
             roomInterest = Label(roomContent, "Room interest", "", 24, 758, 565, 42, 19, Foreground); // 실제 월 이자와 납부 상태 표시

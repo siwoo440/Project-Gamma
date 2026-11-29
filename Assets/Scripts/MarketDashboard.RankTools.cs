@@ -27,7 +27,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             diversifiedToggle = OrderButton(frame, "Open diversified purchase", "분산 매수", 474, 112, 110, 25, ActiveRow, () => OpenRankTools(analytics: false)); // C등급의 비중별 시장가 매수 열기
             correlationToggle = OrderButton(frame, "Open industry correlation", "산업 상관", 590, 112, 110, 25, ActiveRow, () => OpenRankTools(analytics: true)); // B등급의 산업별 수익률 비교 열기
-            extendedAverageLegend = Label(stockChartPanel, "Extended moving average", "20봉 이동평균", 495, 522, 207, 25, 15, new Color32(104, 168, 255, 255)); // 장비의 5봉 평균과 구별할 범례
+            extendedAverageLegend = Label(stockChartPanel, "Extended moving average", "20봉 이동평균", 177, 522, 145, 25, 15, new Color32(104, 168, 255, 255)); // 장비 차트와 리포트를 가리지 않는 범례
             var shield = Block(frame, "Rank tools shield", 0, 0, frame.sizeDelta.x, frame.sizeDelta.y, new Color32(4, 9, 17, 182)); // 등급 기능 뒤의 거래 패널 차단
             shield.raycastTarget = true; // 뒤의 종목과 주문 클릭을 막는 배경
             rankToolsPanel = shield.rectTransform; // 화면 전체에 겹치는 대화창 저장

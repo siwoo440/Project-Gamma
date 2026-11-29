@@ -36,7 +36,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         }
     }
 
-    public sealed class MarketEngine // 한 거래일의 가격과 틱 처리
+    public sealed partial class MarketEngine // 한 거래일의 가격과 틱 처리
     {
         public const int TicksPerSession = 39; // 한 거래일의 전체 틱 수
         internal const int MinutesPerTick = 10; // 한 틱의 게임 시간
@@ -73,7 +73,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
         internal int MaximumOpeningPrice(int stockIndex) => (int)Math.Min(int.MaxValue, Quotes[stockIndex].Price * 103L / 100L); // 현재 종가에서 가능한 다음 시가 상한
 
-        public MarketEngine(int seed) : this(new Random(seed), newsTimeline: MarketNewsData.LoadProductionTimeline(seed)) // 시장 시드와 뉴스·연속 이벤트 파일로 개장
+        public MarketEngine(int seed) : this(seed, MarketNewsData.LoadReplayBundle()) // 최초 시장 시드와 시작 당시의 실제 데이터로 개장
         {
         }
 

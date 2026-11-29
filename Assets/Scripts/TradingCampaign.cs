@@ -148,7 +148,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return false; // 기존 거래일 유지
             }
             ClearOuting(); // 새 거래일의 시작 위치를 방으로 초기화
-            LateWake = lateWake; // 당일 늦은 기상 안내 여부 기록
+            livingMinute = MarketEngine.ClosingMinute; // 자정 자동 취침 이후에 남은 이전 생활 시각 초기화
+            LateWake = false; // 월초 스냅샷의 정상 개장 시각 상태
             if (DayOfMonth == 1) // 새 달 첫 거래일 확인
             {
                 RollDeferredInterestForward(); // 월초 고지 전 이전 달 이월분 합산
@@ -167,6 +168,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 TryAutoTransferMonthlyInterest(); // 시장의 첫 틱과 예약 체결 전 자동 수납 시도
             }
             Account.FillOpeningReservations(); // 첫 틱이나 늦잠 시세보다 먼저 시가로 예약 체결
+            if (DayOfMonth == 1) // 정식 개장 상태가 준비된 새로운 달 확인
+            {
+                MonthStarted?.Invoke(); // 늦잠으로 틱이 흐르기 전에 시가와 월초 상태 기록
+            }
+            LateWake = lateWake; // 개장 스냅샷 이후 오늘의 실제 기상 상태 기록
             if (lateWake) // 자정 강제 취침 이후의 늦잠 확인
             {
                 Engine.AdvanceGameMinutes(LateWakeMinute - MarketEngine.OpeningMinute); // 기상 전 60분과 여섯 틱 처리

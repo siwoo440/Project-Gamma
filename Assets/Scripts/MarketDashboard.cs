@@ -98,6 +98,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildNewsDetails(frame); // 기사 목록과 선행·후속 본문 화면 생성
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
+            BuildSaveInterface(full); // 방과 투자 화면의 공통 저장 메뉴 구성
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -108,6 +109,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 BuildDashboard(); // 현재 시장 상태와 버튼 이벤트 연결
             }
             canvas.gameObject.SetActive(true); // 대시보드와 입력 활성화
+            marketSession.CampaignReplaced += OnCampaignReplaced; // 불러온 캠페인에 UI를 다시 연결
+            if (!ReferenceEquals(campaign, marketSession.Campaign)) // 화면을 끈 사이 저장을 불러온 경우 확인
+            {
+                OnCampaignReplaced(marketSession.Campaign); // 최신 타임라인의 엔진과 계좌에 구독 연결
+                return; // 교체 직후 갱신한 화면에 중복 구독 방지
+            }
             campaign.Changed += Refresh; // 가격 반영과 정산 이후 화면 갱신
             Refresh(); // 최신 스냅숏으로 즉시 표시
         }
@@ -115,6 +122,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void OnDisable() // 대시보드 정지와 이벤트 회수
         {
             campaign.Changed -= Refresh; // 비활성 화면의 캠페인 구독 해제
+            marketSession.CampaignReplaced -= OnCampaignReplaced; // 화면이 꺼진 동안 중복 상태 교체 요청 방지
+            HideSaveMenu(restoreFocus: false); // 화면을 끄면서 저장 메뉴의 시장 정지 해제
             if (canvas != null) // 씬 정리로 캔버스가 사라진 상태 확인
             {
                 canvas.gameObject.SetActive(false); // 화면과 클릭 대상 숨김
@@ -134,6 +143,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Update() // 방 이동과 종목의 키보드 조작
         {
+            if (HandleSaveInput()) // 전역 저장 단축키와 열린 저장 메뉴 입력 우선 처리
+            {
+                return; // 숨겨진 방과 투자 화면의 키 입력 중복 방지
+            }
             UpdateInvestmentTransition(); // 장중 시계와 독립적인 화면 전환 효과
             if (showingRoom) // 시작 화면과 방 복귀 상태 확인
             {
@@ -332,6 +345,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             RefreshDebtRepayment(); // 현재 상환 한도와 종료 상태 반영
             RefreshAccountViews(); // 열려 있는 자산 현황과 체결 내역 갱신
             RefreshRoomHud(); // 방에서 공유하는 거래일과 계좌 정보 갱신
+            RefreshSaveEntry(); // 현재 화면에서 조작할 저장 진입 버튼 갱신
         }
 
         private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기
