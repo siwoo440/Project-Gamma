@@ -28,6 +28,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildRoomObjects(RectTransform artwork) // 원본 스프라이트에 방 행동 연결
         {
+            BuildRoomCueLayer(); // 원본 소품 위의 안내와 조작 윤곽 준비
             roomMonitor = BindRoomObject(artwork, "Workstation/desk-monitor", () => "모니터 · 투자 화면 · 0분", source => ShowRoom(false, source)); // 모니터에서 투자 화면 진입
             BindRoomObject(artwork, "Bed/bed-bed-frame", () => "침대 · 취침 · 15:30 이후", OpenRoomBed); // 침대에서 취침 안내
             roomDoor = BindRoomObject(artwork, "Entry/entry-door", () => "방문 · 외출 · 왕복 60분 + 장소별 시간", OpenRoomDoor); // 현관에서 외출 정보 표시
@@ -40,7 +41,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BindRoomObject(artwork, "Wall/wall-calendar", () => "달력 · 일정 확인 · 0분", OpenRoomCalendar); // 달력에서 거래 일정 확인
             roomFocusOrder.Add(roomWait); // 키보드로 대기 버튼 이동
             roomFocusOrder.Add(roomRoutine); // 키보드로 저녁의 취침 버튼 이동
-            roomObjectHint = Label(roomContent, "Room object hint", "", 32, 695, 1376, 46, 20, RoomAmber, TextAnchor.MiddleCenter, true); // 방 소품의 현재 조작 안내
+            roomObjectHint = Label(roomContent, "Room object hint", "", 230, 695, 980, 46, 20, RoomAmber, TextAnchor.MiddleCenter, true); // 양쪽 화면 메뉴와 겹치지 않는 소품 안내
             roomObjectHint.gameObject.AddComponent<Outline>().effectColor = new Color32(30, 20, 15, 255); // 배경 위 글자의 대비 윤곽선
             BuildRoomPanel(); // 세부 행동의 공통 대화창 배치
         }
@@ -57,13 +58,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var button = image.gameObject.AddComponent<Button>(); // 원본 소품에 클릭 조작 추가
             button.targetGraphic = image; // 선택 효과를 원본 스프라이트에 적용
             var colors = button.colors; // 클릭과 키보드 이동의 기본 색상
-            colors.highlightedColor = new Color32(255, 236, 185, 255); // 포인터가 올려진 소품 강조
-            colors.selectedColor = colors.highlightedColor; // 키보드로 선택한 소품 강조
+            colors.highlightedColor = Color.white; // 마우스 윤곽 안에 원본 소품 색 유지
+            colors.selectedColor = Color.white; // 키보드 테두리 안에 원본 소품 색 유지
+            colors.pressedColor = new Color32(255, 236, 185, 255); // 누르는 순간의 원본 소품 강조
             colors.disabledColor = Color.white; // 잠긴 화면에서도 원본 색 유지
             button.colors = colors; // 소품 버튼의 상태별 색 설정
             button.onClick.AddListener(() => click(button)); // 해당 소품의 행동 열기
             roomFocusOrder.Add(button); // 탭 이동 순서에 소품 등록
             roomObjectHints.Add(button.gameObject, hint); // 현재 방 행동에 맞는 안내 등록
+            AddRoomInteractionCue(button); // 실제로 눌러 조작하는 소품의 표시 등록
             var events = image.gameObject.AddComponent<EventTrigger>(); // 소품의 포인터 안내 이벤트
             var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter }; // 포인터가 소품에 들어오는 사건
             enter.callback.AddListener(_ => roomHoveredObject = button.gameObject); // 포인터가 가리키는 소품 저장
@@ -194,8 +197,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void RefreshRoomObjectHint() // 포인터나 키보드의 방 행동 도움말
         {
-            var selected = roomHoveredObject != null ? roomHoveredObject : EventSystem.current?.currentSelectedGameObject; // 포인터를 우선하는 소품 선택
-            roomObjectHint.text = selected != null && roomObjectHints.TryGetValue(selected, out var hint) ? hint() : string.Empty; // 선택한 오브젝트의 이름과 소요 시간
+            var selected = RoomInteractionTarget(roomHoveredObject) ?? RoomInteractionTarget(EventSystem.current?.currentSelectedGameObject); // 마우스 안내 우선 및 사용 가능한 키보드 초점
+            roomObjectHint.text = selected != null ? roomObjectHints[selected.gameObject]() : "소품을 가리키거나 Tab으로 선택"; // 소품 이름과 소요 시간 또는 기본 조작 안내
         }
 
         private void OpenRoomDoor(Button source) => OpenOutingList(source); // 방의 문으로 방문할 장소 목록 열기
