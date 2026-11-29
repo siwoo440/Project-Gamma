@@ -56,8 +56,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly Random random; // 시장 세션의 시드 난수
         private readonly List<MarketCandle>[] candleHistory; // 종목별 거래일 캔들 이력
         private readonly IReadOnlyList<MarketCandle>[] candleViews; // 종목별 공개 읽기 전용 이력
-        private readonly MarketNews[] newsSchedule; // 시장 틱 단위의 뉴스 일정
+        private MarketNews[] newsSchedule; // 해당 거래일의 시장 틱 단위 뉴스 일정
         private readonly List<MarketNews> publishedNews = new List<MarketNews>(); // 실제 공개된 뉴스 이력
+        private readonly int[] openingPrices; // 당일 가격 제한의 기준 시가
         private double remainingSeconds; // 한 틱에 못 미친 누적 시간
         private bool advancing; // 틱 처리 중 재진입 감시
 
@@ -80,16 +81,46 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             newsSchedule = news?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 시간순 발행 일정 사본 보관
             PublishedNews = publishedNews.AsReadOnly(); // 발행한 뉴스만 읽기 전용으로 공개
             var opening = new StockQuote[InitialStocks.Length]; // 최초 시세 배열 할당
+            openingPrices = new int[opening.Length]; // 거래일의 기준가 배열 할당
             candleHistory = new List<MarketCandle>[opening.Length]; // 최초 종목 수만큼 이력 영역 할당
             candleViews = new IReadOnlyList<MarketCandle>[opening.Length]; // 종목별 조회 영역 할당
             for (var index = 0; index < opening.Length; index++) // 초기 종목 순회
             {
                 opening[index] = InitialStocks[index].Opening; // 기준가로 최초 시세 배치
+                openingPrices[index] = opening[index].Price; // 첫날 가격 제한의 시가 저장
                 candleHistory[index] = new List<MarketCandle>(TicksPerSession); // 최대 한 거래일분의 이력 생성
                 candleViews[index] = candleHistory[index].AsReadOnly(); // 갱신을 반영하는 읽기 전용 이력 공개
             }
             Quotes = Array.AsReadOnly(opening); // 읽기 전용 개장 시세 공개
             PublishNews(); // 개장 시점에 발행 예정인 뉴스 공개
+        }
+
+        internal bool TryOpenNextTradingDay() // 마감한 시세를 다음 개장으로 연결
+        {
+            if (IsOpen || advancing) // 장중 또는 마감 알림 처리 중의 개장 요청 차단
+            {
+                return false; // 현재 시장 상태 유지
+            }
+
+            var open = new StockQuote[Quotes.Count]; // 새 거래일의 개장 시세 배열
+            for (var index = 0; index < open.Length; index++) // 종목별 전일 종가에서 다음 시가 계산
+            {
+                var close = Quotes[index]; // 첫 거래일 또는 그 이후의 마감 시세
+                var gap = random.NextDouble() * 0.06d - 0.03d; // 전일 종가 기준 최대 3% 개장 갭
+                var price = Math.Round(close.Price * (1d + gap), MidpointRounding.AwayFromZero); // 원 단위 개장 가격
+                var lower = (close.Price * 97L + 99L) / 100L; // 3% 하한을 지키도록 올림한 가격
+                var upper = Math.Min(int.MaxValue, close.Price * 103L / 100L); // 3% 상한을 지키도록 내림한 가격
+                openingPrices[index] = (int)Math.Max(lower, Math.Min(upper, price)); // 갭 범위 안의 당일 기준가 설정
+                open[index] = new StockQuote(close.Ticker, close.Name, openingPrices[index]); // 종목을 유지한 새 시가 준비
+                candleHistory[index].Clear(); // 당일 10분봉의 표시 이력 초기화
+            }
+
+            Quotes = Array.AsReadOnly(open); // 새로 계산한 전체 시가 공개
+            TickCount = 0; // 거래 시각을 09시 개장으로 이동
+            remainingSeconds = 0d; // 이전 날의 미처리 프레임 시간 제거
+            newsSchedule = Array.Empty<MarketNews>(); // 첫날에 공개하는 뉴스 예시의 재발행 방지
+            publishedNews.Clear(); // 뉴스 바의 당일 기사 초기화
+            return true; // 새 거래일 개장 완료
         }
 
         public void Advance(double elapsedSeconds) // 경과 시간에 해당하는 고정 틱 진행
@@ -155,8 +186,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var previous = Quotes[index]; // 직전 틱의 시세
                 var definition = InitialStocks[index]; // 개장가와 변동성 기준
                 var baseReturn = NextNormal() * definition.DailyVolatility * VolatilityScale; // 제한가 여부와 무관한 종목별 기본 난수 배정
-                var lower = definition.Opening.Price * 7 / 10; // 일간 하락 제한가
-                var upper = definition.Opening.Price * 13 / 10; // 일간 상승 제한가
+                var lower = (openingPrices[index] * 7L + 9L) / 10L; // 당일 시가 기준 30% 하한을 지키도록 올림한 가격
+                var upper = Math.Min(int.MaxValue, openingPrices[index] * 13L / 10L); // 당일 시가 기준 상승 제한가
                 if (previous.Price == lower || previous.Price == upper) // 일간 제한가 도달 확인
                 {
                     nextQuotes[index] = previous; // 남은 거래일 동안 제한가 유지
@@ -164,8 +195,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 }
 
                 var eventReturn = GetNewsReturn(previous.Ticker, tick); // 해당 종목의 공개 뉴스 분할 충격
-                var rounded = (int)Math.Round(previous.Price * (1d + baseReturn + eventReturn), MidpointRounding.AwayFromZero); // 기본 변동과 뉴스 충격의 원 단위 반올림
-                var price = Math.Max(lower, Math.Min(upper, rounded)); // 일간 가격 범위 적용
+                var rounded = Math.Round(previous.Price * (1d + baseReturn + eventReturn), MidpointRounding.AwayFromZero); // 기본 변동과 뉴스 충격의 원 단위 반올림
+                var price = (int)Math.Max(lower, Math.Min(upper, rounded)); // 일간 가격 범위 안의 정수 시세
                 nextQuotes[index] = new StockQuote(previous.Ticker, previous.Name, price); // 새 종목 시세 준비
             }
             Quotes = Array.AsReadOnly(nextQuotes); // 모든 종목 시세를 한 번에 공개

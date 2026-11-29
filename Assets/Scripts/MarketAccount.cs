@@ -108,7 +108,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return order; // 실제 체결 가격과 잔고 반환
         }
 
-        private long GetAccountValue() // 주문 확인 기준인 총평가액 계산
+        internal bool TryDebit(long amount) // 보유 현금 범위의 고정비 지출
+        {
+            if (amount <= 0 || Cash < amount) // 유효한 금액과 현금 한도 확인
+            {
+                return false; // 계좌 변경 없이 차감 거절
+            }
+            Cash -= amount; // 생활비 또는 이자 차감
+            return true; // 현금 차감 성공
+        }
+
+        internal long GetAccountValue() // 주문과 정산에 사용하는 총평가액 계산
         {
             var value = Cash; // 현금 자산 반영
             for (var index = 0; index < holdings.Length; index++) // 보유 종목별 평가액 합산

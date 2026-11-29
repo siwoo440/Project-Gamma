@@ -27,6 +27,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private static readonly Key[] StockKeys = { Key.Digit1, Key.Digit2, Key.Digit3 }; // 초기 종목의 직접 선택 키
 
         private MarketSession marketSession; // 시장 엔진과 뉴스 표시 조건을 가진 씬 세션
+        private TradingCampaign campaign; // 거래일과 정산 정보를 가진 캠페인
         private MarketEngine engine; // 씬에서 실행되는 가격 엔진
         private Canvas canvas; // 대시보드의 화면 캔버스
         private Font font; // 한글과 숫자 공통 글꼴
@@ -46,6 +47,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void BuildDashboard() // 시장 연결과 화면 구성
         {
             marketSession = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
+            campaign = marketSession.Campaign; // 다음 거래일에도 유지되는 캠페인 상태
             engine = marketSession.Engine; // 현재 씬의 가격 엔진 사용
             account = marketSession.Account; // 현재 씬의 주문 계좌 사용
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20); // 운영체제 한글 글꼴과 대체 글꼴
@@ -78,12 +80,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
             Label(frame, "Project Gamma", "PROJECT GAMMA", 42, 33, 500, 48, 36, Foreground, bold: true); // 프로젝트 로고 텍스트
             Label(frame, "Market subtitle", "모의 주식 시장", 44, 84, 500, 33, 20, Muted); // 화면의 역할 표시
-            marketClock = Label(frame, "Market clock", "", 760, 47, 638, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
+            BuildCampaignHeader(frame); // 거래일·채무·순자산 상태 표시
+            marketClock = Label(frame, "Market clock", "", 1154, 47, 244, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
             Block(frame, "Header divider", 42, 139, 1356, 1, Border); // 헤더 구분선
             BuildStockList(frame); // 왼쪽 종목 목록 생성
             BuildStockChart(frame); // 선택 종목의 가운데 차트 생성
             BuildOrderPanel(frame); // 현재 종목의 오른쪽 주문 패널 생성
             BuildNewsBar(frame); // 거래 화면 아래의 장중 뉴스 바 생성
+            BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -94,13 +98,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 BuildDashboard(); // 현재 시장 상태와 버튼 이벤트 연결
             }
             canvas.gameObject.SetActive(true); // 대시보드와 입력 활성화
-            engine.Ticked += Refresh; // 시장 틱마다 화면 갱신
+            campaign.Changed += Refresh; // 가격 반영과 정산 이후 화면 갱신
             Refresh(); // 최신 스냅숏으로 즉시 표시
         }
 
         private void OnDisable() // 대시보드 정지와 이벤트 회수
         {
-            engine.Ticked -= Refresh; // 비활성 화면의 시세 구독 해제
+            campaign.Changed -= Refresh; // 비활성 화면의 캠페인 구독 해제
             if (canvas != null) // 씬 정리로 캔버스가 사라진 상태 확인
             {
                 canvas.gameObject.SetActive(false); // 화면과 클릭 대상 숨김
@@ -240,6 +244,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
             RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
+            RefreshSettlement(); // 새로운 거래일과 장 마감 후 정산 반영
         }
 
         private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기
