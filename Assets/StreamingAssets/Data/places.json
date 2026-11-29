@@ -1,0 +1,67 @@
+[
+  {
+    "id": "BANK",
+    "nameKey": "PLACE_BANK",
+    "name": "은행",
+    "openHour": 9,
+    "closeHour": 16,
+    "travelMinutes": 60,
+    "travelLegMinutes": 30,
+    "stayMinutes": 60,
+    "plannedMinutes": 120,
+    "openAllDay": false,
+    "functions": [
+      "PAY_INTEREST",
+      "REPAY_DEBT",
+      "BUY_DEFERRAL",
+      "USE_DEFERRAL"
+    ]
+  },
+  {
+    "id": "CONVENIENCE_STORE",
+    "nameKey": "PLACE_CONVENIENCE_STORE",
+    "name": "편의점",
+    "openHour": 0,
+    "closeHour": 24,
+    "travelMinutes": 60,
+    "travelLegMinutes": 30,
+    "stayMinutes": 0,
+    "plannedMinutes": 60,
+    "openAllDay": true,
+    "functions": [
+      "BUY_GROCERIES",
+      "BUY_ECONOMIC_PAPER"
+    ]
+  },
+  {
+    "id": "BOOKSTORE",
+    "nameKey": "PLACE_BOOKSTORE",
+    "name": "서점",
+    "openHour": 10,
+    "closeHour": 20,
+    "travelMinutes": 60,
+    "travelLegMinutes": 30,
+    "stayMinutes": 60,
+    "plannedMinutes": 120,
+    "openAllDay": false,
+    "functions": [
+      "BUY_ECONOMIC_PAPER",
+      "BUY_RESEARCH_REPORT"
+    ]
+  },
+  {
+    "id": "ELECTRONICS_STORE",
+    "nameKey": "PLACE_ELECTRONICS_STORE",
+    "name": "전자상가",
+    "openHour": 10,
+    "closeHour": 19,
+    "travelMinutes": 60,
+    "travelLegMinutes": 30,
+    "stayMinutes": 120,
+    "plannedMinutes": 180,
+    "openAllDay": false,
+    "functions": [
+      "BUY_EQUIPMENT"
+    ]
+  }
+]

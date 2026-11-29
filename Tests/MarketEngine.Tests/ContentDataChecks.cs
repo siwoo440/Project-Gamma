@@ -13,8 +13,10 @@ internal static partial class ContentDataChecks // 기획서의 콘텐츠 수와
         CheckStockAuthoringRows(); // 여섯 종목 원본과 실제 가격 및 해금 규칙 검사
         CheckNewsAuthoringRows(); // 전체 뉴스·루머 내용과 실제 정정 참조 검사
         CheckEventAuthoringRows(); // 시장·연속·생활·선택 이벤트의 ID와 기본 조건 검사
+        CheckShopAuthoringRows(); // 장소와 아이템 및 장비의 실제 구매 조건 검사
         Console.WriteLine("종목 6종·뉴스 258건·확인 원문 60건 검증 통과"); // 원문과 확인을 합친 318건의 확인 결과 표시
         Console.WriteLine("일반 이벤트 60건·연속 12종·생활 4종·선택 9건 검증 통과"); // 분류별 원본 행 수와 실행 가능 참조 확인
+        Console.WriteLine("외출 장소 4곳·소모품 5종·장비 6종 검증 통과"); // 시트와 게임에 쓰이는 영업시간 및 상품 조건 일치 표시
     }
 
     private static void CheckStockAuthoringRows() // 시트에서 내보낸 실제 수치와 카탈로그 비교

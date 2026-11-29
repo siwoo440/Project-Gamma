@@ -1,0 +1,5 @@
+﻿"id","nameKey","name","openHour","closeHour","travelMinutes","travelLegMinutes:integer","stayMinutes","plannedMinutes:integer","openAllDay:bool","functions"
+"BANK","PLACE_BANK","은행","9","16","60","30","60","120","false","PAY_INTEREST|REPAY_DEBT|BUY_DEFERRAL|USE_DEFERRAL"
+"CONVENIENCE_STORE","PLACE_CONVENIENCE_STORE","편의점","0","24","60","30","0","60","true","BUY_GROCERIES|BUY_ECONOMIC_PAPER"
+"BOOKSTORE","PLACE_BOOKSTORE","서점","10","20","60","30","60","120","false","BUY_ECONOMIC_PAPER|BUY_RESEARCH_REPORT"
+"ELECTRONICS_STORE","PLACE_ELECTRONICS_STORE","전자상가","10","19","60","30","120","180","false","BUY_EQUIPMENT"

@@ -1,0 +1,270 @@
+[
+  {
+    "id": "ECONOMIC_PAPER",
+    "nameKey": "ITEM_ECONOMIC_PAPER",
+    "name": "경제지",
+    "price": 150000,
+    "kind": "CONSUMABLE",
+    "effect": "다음 거래일 예정 기사 1건",
+    "shops": [
+      "CONVENIENCE_STORE",
+      "BOOKSTORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_USE",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 0,
+    "maxOwned": null,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "PREVIEW_NEXT_TRADING_DAY_NEWS"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "방에서 사용. 다음 거래일 예정 기사가 있을 때 한 건만 미리 읽으며, 같은 날에는 다시 소모하지 않음."
+  },
+  {
+    "id": "RESEARCH_REPORT",
+    "nameKey": "ITEM_RESEARCH_REPORT",
+    "name": "리서치 리포트",
+    "price": 300000,
+    "kind": "CONSUMABLE",
+    "effect": "종목의 향후 5거래일 추세 단서",
+    "shops": [
+      "BOOKSTORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_USE",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 0,
+    "maxOwned": null,
+    "durationTradingDays": 5,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "SHOW_FIVE_DAY_STOCK_OUTLOOK"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "방에서 해금된 선택 종목에 사용. 예정 뉴스에 따른 방향 단서로, 같은 종목의 유효 기간 중 중복 적용 불가."
+  },
+  {
+    "id": "FACT_CHECK",
+    "nameKey": "ITEM_FACT_CHECK",
+    "name": "정보 확인 서비스",
+    "price": 400000,
+    "kind": "CONSUMABLE",
+    "effect": "공개 기사 1건 진위 확인",
+    "shops": [
+      "PHONE"
+    ],
+    "unlockRank": "D",
+    "usage": "PER_USE",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 0,
+    "maxOwned": null,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "VERIFY_PUBLISHED_NEWS"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "휴대폰에서 구매. 실제 발행한 기사를 상세 화면에서 한 번만 확인하며, 같은 기사의 확인 결과는 보관."
+  },
+  {
+    "id": "GROCERIES",
+    "nameKey": "ITEM_GROCERIES",
+    "name": "식료품 세트",
+    "price": 100000,
+    "kind": "CONSUMABLE",
+    "effect": "식사 7회분 · 하루 생활비 ₩5,000 절감",
+    "shops": [
+      "CONVENIENCE_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_USE",
+    "unitsPerPurchase": 7,
+    "deliveryDelayTradingDays": 0,
+    "maxOwned": null,
+    "durationTradingDays": 0,
+    "actionMinutes": 20,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "ADD_GROCERIES",
+      "REDUCE_DAILY_LIVING_COST"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "냉장고에서 거래일마다 한 끼 사용. 기본 20분, 생활비 5,000원 절감. 마감 후에도 같은 거래일 정산에 반영하고 자정 전 완료."
+  },
+  {
+    "id": "INTEREST_DEFERRAL",
+    "nameKey": "ITEM_INTEREST_DEFERRAL",
+    "name": "상환 유예 신청서",
+    "price": 500000,
+    "kind": "CONSUMABLE",
+    "effect": "이번 이자 1회를 다음 달로 이월",
+    "shops": [
+      "BANK"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_USE",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 0,
+    "maxOwned": null,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "DEFER_INTEREST_TO_NEXT_MONTH"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "은행 영업 중 월 1~5거래일의 당월 이자에 한 장 사용. 다음 달 고지서에 합산하며, 이월분 재이월은 불가."
+  },
+  {
+    "id": "DUAL_MONITOR",
+    "nameKey": "ITEM_DUAL_MONITOR",
+    "name": "듀얼 모니터",
+    "price": 2000000,
+    "kind": "EQUIPMENT",
+    "effect": "두 번째 종목 차트",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "SHOW_TWO_STOCK_CHARTS"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "투자 창에서 듀얼 차트 선택. 기존 종목과 다른 해금 종목을 같은 시간에 표시."
+  },
+  {
+    "id": "HIGH_SPEC_PC",
+    "nameKey": "ITEM_HIGH_SPEC_PC",
+    "name": "고성능 PC",
+    "price": 5000000,
+    "kind": "EQUIPMENT",
+    "effect": "이동평균 보조지표 · 인터넷 장애 완화",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "SHOW_MOVING_AVERAGE",
+      "LIMIT_NETWORK_DELAY_TO_ONE_TICK"
+    ],
+    "effectStatus": "ACTIVE_AND_HOOK",
+    "condition": "차트에 5봉 이동평균 적용. 인터넷 장애가 호출하는 지연 계산은 최대 1틱으로 제한."
+  },
+  {
+    "id": "SMARTPHONE",
+    "nameKey": "ITEM_SMARTPHONE",
+    "name": "스마트폰 업그레이드",
+    "price": 1500000,
+    "kind": "EQUIPMENT",
+    "effect": "외출 중 시세 확인 및 매도",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "SHOW_QUOTES_WHILE_AWAY",
+      "ALLOW_MARKET_SELL_WHILE_AWAY"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "외출 위치에서 시세 확인. 장중에는 시장가 매도만 가능하고 일반 주문 확인과 보유 수량 제한 적용."
+  },
+  {
+    "id": "TELEVISION",
+    "nameKey": "ITEM_TELEVISION",
+    "name": "TV",
+    "price": 800000,
+    "kind": "EQUIPMENT",
+    "effect": "다음 거래일 시장 브리핑",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 30,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "SHOW_NEXT_TRADING_DAY_MARKET_BRIEF"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "방에서 09:00~09:09 또는 18:00 이후 하루 한 번 시청. 예정 기사 방향을 토대로 다음 거래일 단서 제공."
+  },
+  {
+    "id": "COFFEE_MACHINE",
+    "nameKey": "ITEM_COFFEE_MACHINE",
+    "name": "커피 머신",
+    "price": 600000,
+    "kind": "EQUIPMENT",
+    "effect": "하루 한 번 다음 생활 행동을 최대 30분 단축",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 30,
+    "effectCodes": [
+      "REDUCE_NEXT_ROOM_ACTION_TIME"
+    ],
+    "effectStatus": "ACTIVE",
+    "condition": "방에서 하루 한 번 준비. 우편·식사·신문·알림·브리핑 중 다음 유효 행동 한 건에 적용하고, 남은 할인 시간은 넘기지 않음."
+  },
+  {
+    "id": "BACKUP_POWER",
+    "nameKey": "ITEM_BACKUP_POWER",
+    "name": "무정전 전원장치",
+    "price": 3000000,
+    "kind": "EQUIPMENT",
+    "effect": "정전 대응",
+    "shops": [
+      "ELECTRONICS_STORE"
+    ],
+    "unlockRank": "E",
+    "usage": "PER_CAMPAIGN",
+    "unitsPerPurchase": 1,
+    "deliveryDelayTradingDays": 1,
+    "maxOwned": 1,
+    "durationTradingDays": 0,
+    "actionMinutes": 0,
+    "timeReductionMinutes": 0,
+    "effectCodes": [
+      "CANCEL_BLACKOUT"
+    ],
+    "effectStatus": "HOOK_ONLY",
+    "condition": "설치 후 정전 취소 조건을 제공. 정전 이벤트가 해당 조건을 조회할 때 적용."
+  }
+]

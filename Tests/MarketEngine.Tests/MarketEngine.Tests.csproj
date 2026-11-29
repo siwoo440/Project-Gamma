@@ -33,5 +33,6 @@
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json;../../Assets/StreamingAssets/Data/event_chains.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스와 연속 이벤트 데이터 복사 -->
     <None Include="../../Assets/StreamingAssets/Data/stocks.json" Link="Data/stocks.json" CopyToOutputDirectory="PreserveNewest" /> <!-- 원본 종목 시트와 게임의 규칙 대조 -->
     <None Include="../../Assets/StreamingAssets/Data/life_events.json;../../Assets/StreamingAssets/Data/choice_events.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 작성한 생활·선택형 이벤트 원본 검사 -->
+    <None Include="../../Assets/StreamingAssets/Data/places.json;../../Assets/StreamingAssets/Data/items.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 외출 영업시간과 아이템 가격의 시트 원본 대조 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->
 </Project> <!-- 콘솔 검증 프로젝트 끝 -->
