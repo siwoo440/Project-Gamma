@@ -26,6 +26,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private static readonly Color32 Muted = new Color32(158, 180, 205, 255); // 보조 글자색
         private static readonly Key[] StockKeys = { Key.Digit1, Key.Digit2, Key.Digit3 }; // 초기 종목의 직접 선택 키
 
+        private MarketSession marketSession; // 시장 엔진과 뉴스 표시 조건을 가진 씬 세션
         private MarketEngine engine; // 씬에서 실행되는 가격 엔진
         private Canvas canvas; // 대시보드의 화면 캔버스
         private Font font; // 한글과 숫자 공통 글꼴
@@ -44,9 +45,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildDashboard() // 시장 연결과 화면 구성
         {
-            var session = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
-            engine = session.Engine; // 현재 씬의 가격 엔진 사용
-            account = session.Account; // 현재 씬의 주문 계좌 사용
+            marketSession = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
+            engine = marketSession.Engine; // 현재 씬의 가격 엔진 사용
+            account = marketSession.Account; // 현재 씬의 주문 계좌 사용
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20); // 운영체제 한글 글꼴과 대체 글꼴
             var gameCanvas = new GameObject("Market Dashboard", typeof(RectTransform)); // 대시보드 화면 루트
             SceneManager.MoveGameObjectToScene(gameCanvas, gameObject.scene); // 오버레이를 시장 씬의 최상위에 배치
@@ -82,6 +83,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildStockList(frame); // 왼쪽 종목 목록 생성
             BuildStockChart(frame); // 선택 종목의 가운데 차트 생성
             BuildOrderPanel(frame); // 현재 종목의 오른쪽 주문 패널 생성
+            BuildNewsBar(frame); // 거래 화면 아래의 장중 뉴스 바 생성
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -237,6 +239,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             candleValues[2].text = hasCandle ? Won(latest.Low) : "—"; // 최근 봉 관측 최저가
             candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
+            RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
         }
 
         private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기

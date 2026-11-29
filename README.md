@@ -4,14 +4,14 @@
 
 프로젝트 감마는 가상의 주식 시장에서 뉴스와 시세를 읽고, 제한된 시간 안에 자금을 운용해 채무를 갚는 Windows용 싱글플레이 시뮬레이션 게임입니다.
 
-현재는 4일차 프로토타입입니다. 종목별 차트를 비교하고 초기 현금 500만 원으로 모의 시장에서 매수·매도할 수 있습니다.
+현재는 5일차 프로토타입입니다. 종목별 차트와 장중 뉴스를 보고 초기 현금 500만 원으로 모의 시장에서 매수·매도할 수 있습니다.
 
 ---
 ## 게임 화면
 
-![Project Gamma 프로토타입에서 동보에너지의 10분봉과 시장가 매도 체결 결과를 보여주는 화면](docs/screenshots/market-dashboard.png)
+![Project Gamma의 10분봉 차트와 시장가 주문 패널 아래에 장중 뉴스가 표시된 화면](docs/screenshots/market-dashboard.png)
 
-Unity 프로토타입에서 시장가 주문 체결 후 현금과 보유 수량이 반영된 투자 화면입니다.
+Unity 프로토타입에서 장중 뉴스의 출처와 대상 종목, 시장가 주문 체결 결과를 함께 보여주는 화면입니다.
 
 ---
 ## 현재 기능
@@ -23,6 +23,8 @@ Unity 프로토타입에서 시장가 주문 체결 후 현금과 보유 수량�
 | 종목 선택 | 왼쪽 목록에서 종목을 클릭하거나 키보드의 숫자 `1`–`3`을 눌러 차트를 전환합니다. 다른 종목을 보고 있는 동안에도 각 종목의 이력이 쌓입니다. |
 | 시장가 주문 | 오른쪽 주문 패널에서 매수·매도와 수량을 선택합니다. 현재 시세로 예상 체결액과 체결 후 현금을 표시하며, 주문이 전량 체결되면 현금과 선택 종목의 보유량이 즉시 바뀝니다. |
 | 주문 확인 | 최초 10건, 전액 매수, 총평가액의 30%를 초과하는 주문은 체결 전 확인을 거칩니다. 장 마감, 현금 부족, 보유 수량 부족은 주문 패널에 표시합니다. |
+| 장중 뉴스 | 하루 동안 준비된 뉴스 예시 다섯 건이 정해진 시각에 발행됩니다. 하단에는 최근 두 건의 시각, 출처, 대상 종목, 제목이 표시됩니다. 뉴스를 클릭하면 관련 종목의 차트와 주문 화면으로 전환됩니다. |
+| 뉴스의 시세 반영 | 공개 시점 다음 틱부터 대상 종목에 가격 충격이 반영됩니다. 공시·경제지 기사·속보·커뮤니티 루머·출처 불명의 신뢰도는 각각 100%·85%·65%·40%·25%이며, 가격 충격은 각각 1·2·4·6·8틱에 나뉘어 반영됩니다. |
 
 ---
 ## 실행 방법
@@ -33,9 +35,11 @@ Unity 프로토타입에서 시장가 주문 체결 후 현금과 보유 수량�
 
 Windows 실행 파일은 Unity의 `Project Gamma > Windows 개발 빌드` 메뉴로 생성합니다. 출력 위치는 `Builds/Windows/ProjectGamma.exe`입니다.
 
-시장·거래 로직은 .NET 10 SDK 환경에서 `dotnet run --project Tests/MarketEngine.Tests/MarketEngine.Tests.csproj --configuration Release`로 검증할 수 있습니다.
+기본 게임 화면은 출처 이름과 색상으로 신뢰도를 구분합니다. 실행 전 Unity Inspector의 `Market Session` 오브젝트에서 `Show News Reliability`를 켜면 신뢰도 수치 표시를 검증할 수 있습니다.
+
+시장·거래·뉴스 로직은 .NET 10 SDK 환경에서 `dotnet run --project Tests/MarketEngine.Tests/MarketEngine.Tests.csproj --configuration Release`로 검증할 수 있습니다.
 
 ---
 ## 개발 계획
 
-뉴스의 시세 반영, 채무 상환, 플레이어 방을 순차적으로 개발합니다. 주문 수수료·세금과 평균단가는 11일차에 반영합니다. [일차별 개발 계획](https://docs.google.com/document/d/1c9o4LCjgKsvbeKf-nKNLps1Z7zcsbfQoEf2LajsvrcY/edit?tab=t.tslgno9yv5mo)
+다음 단계에서는 거래일 반복과 일일 정산, 단순 채무를 연결한 뒤 플레이어 방을 구성합니다. 주문 수수료·세금과 평균단가는 11일차에 반영하고, 별도 뉴스 발생 규칙과 확인 뉴스는 후속 단계에서 구현합니다. [일차별 개발 계획](https://docs.google.com/document/d/1c9o4LCjgKsvbeKf-nKNLps1Z7zcsbfQoEf2LajsvrcY/edit?tab=t.tslgno9yv5mo)
