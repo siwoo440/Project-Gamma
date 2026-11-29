@@ -7,6 +7,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         private const float BrowserTitleHeight = 48f; // 투자 창 상단 탭 영역 높이
         private const float BrowserButtonWidth = 48f; // 제목 줄 조작 버튼의 공통 클릭 너비
+        private const float InvestmentFadeSeconds = 0.3f; // 방과 투자 화면의 전환 시간
         private const float BrowserIconSize = 20f; // 최대화·복원·닫기 이미지의 공통 표시 크기
         private static readonly Color32 BrowserBar = new Color32(32, 38, 49, 255); // 탭과 창 조작의 배경색
         private static readonly Color32 BrowserTab = new Color32(46, 57, 73, 255); // 현재 열린 투자 탭의 배경색
@@ -14,6 +15,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         [SerializeField] private Sprite restoreWindowSprite; // 최대화된 창의 원래 크기 이미지
         [SerializeField] private Sprite closeWindowSprite; // 투자 창 닫기 이미지
         private RectTransform investmentOverlay; // 배경 차단막과 투자 창 영역
+        private CanvasGroup investmentWindowInput; // 투자 창의 투명도와 입력 허용
         private RectTransform investmentWindow; // 창 테두리 및 투자 화면 배치 기준
         private RectTransform investmentContent; // 시세와 주문을 보여 주는 기존 대시보드
         private Image maximizeIcon; // 창 크기에 따라 바뀌는 버튼 이미지
@@ -26,6 +28,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var shade = Block(full, "Investment overlay", 0, 0, 0, 0, new Color32(9, 14, 22, 150)); // 방 배경을 어둡게 표시하는 차단막
             shade.raycastTarget = true; // 창 밖 클릭이 뒤의 모니터까지 전달되지 않도록 처리
             investmentOverlay = shade.rectTransform; // 전체 캔버스로 확장할 배경 영역
+            investmentWindowInput = shade.gameObject.AddComponent<CanvasGroup>(); // 화면 전환 중의 입력과 투명도 연결
+            investmentWindowInput.alpha = showingRoom ? 0f : 1f; // 시작 화면을 즉시 표시
             investmentOverlay.anchorMin = Vector2.zero; // 차단막의 왼쪽 아래 앵커
             investmentOverlay.anchorMax = Vector2.one; // 차단막의 오른쪽 위 앵커
             investmentOverlay.offsetMin = Vector2.zero; // 화면 왼쪽 아래 여백 제거
@@ -46,7 +50,28 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             investmentContent.SetParent(viewport, false); // 기존 화면 크기를 유지한 채 창 안으로 이동
             BuildInvestmentTitleBar(); // 상단 탭과 창 조작 배치
             LayoutInvestmentWindow(); // 최초 크기 계산
-            investmentOverlay.gameObject.SetActive(!showingRoom); // 방을 먼저 표시하는 시작 상태 반영
+            SetInvestmentWindowVisible(!showingRoom); // 방을 먼저 표시하는 시작 상태 반영
+        }
+
+        private void SetInvestmentWindowVisible(bool show) // 시각 효과와 독립적인 투자 창 입력 전환
+        {
+            investmentWindowInput.interactable = show; // 현재 화면만 키보드 조작 허용
+            investmentWindowInput.blocksRaycasts = show; // 창을 닫으면 방의 클릭을 바로 허용
+            investmentOverlay.gameObject.SetActive(show || investmentWindowInput.alpha > 0f); // 전환이 끝날 때까지 창 표시
+        }
+
+        private void UpdateInvestmentTransition() // 실시간 기준의 짧은 투자 창 페이드
+        {
+            if (!investmentOverlay.gameObject.activeSelf) // 이미 사라진 투자 창의 갱신 여부
+            {
+                return; // 숨겨진 투자 창은 추가 갱신 생략
+            }
+            var targetAlpha = showingRoom ? 0f : 1f; // 현재 화면에 맞는 최종 투명도
+            investmentWindowInput.alpha = Mathf.MoveTowards(investmentWindowInput.alpha, targetAlpha, Time.unscaledDeltaTime / InvestmentFadeSeconds); // 배속과 무관한 화면 전환
+            if (showingRoom && investmentWindowInput.alpha <= 0f) // 방으로 완전히 돌아온 상태 확인
+            {
+                investmentOverlay.gameObject.SetActive(false); // 전환이 끝난 투자 창 숨김
+            }
         }
 
         private void BuildInvestmentTitleBar() // 투자 탭과 오른쪽 창 조작 배치

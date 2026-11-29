@@ -133,9 +133,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Update() // 방 이동과 종목의 키보드 조작
         {
+            UpdateInvestmentTransition(); // 장중 시계와 독립적인 화면 전환 효과
             if (showingRoom) // 시작 화면과 방 복귀 상태 확인
             {
-                FocusRoomEntry(); // 키보드로 투자 화면을 열 수 있게 선택 위치 설정
+                HandleRoomInput(); // 방 소품 탐색과 모달 복귀 조작
                 return; // 방에서는 종목 단축키를 처리하지 않음
             }
             if (investmentOverlay.rect.size != lastInvestmentBounds) // 투자 창이 열린 동안 화면 크기 변경 확인
