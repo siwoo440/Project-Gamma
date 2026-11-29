@@ -5,7 +5,7 @@ using UnityEngine.UI; // 캔들 메시 렌더링
 namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
     [RequireComponent(typeof(CanvasRenderer))] // 에디터와 플레이어에서 차트 렌더러를 먼저 연결
-    public sealed class CandlestickGraphic : MaskableGraphic // 거래일의 캔들과 격자 표시
+    public sealed partial class CandlestickGraphic : MaskableGraphic // 거래일의 캔들과 격자 표시
     {
         public const int GridIntervals = 4; // 세로 가격 눈금 사이 간격 수
         internal static readonly int[] TimeGridTicks = { 0, 9, 18, 27, MarketEngine.TicksPerSession }; // 거래 시각 눈금의 틱 번호
@@ -19,8 +19,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private int axisStep; // 가격축의 한 간격 가격
         private int referencePrice; // 시세 이력이 비어 있을 때의 실제 기준가
 
-        public void Show(IReadOnlyList<MarketCandle> history, int currentPrice) // 캔들 이력과 가격축 갱신
+        public void Show(IReadOnlyList<MarketCandle> history, int currentPrice, int movingAveragePeriod = 0) // 캔들 이력과 가격축 갱신
         {
+            averagePeriod = movingAveragePeriod; // 현재 장비가 추가한 이동평균 주기 저장
             candles = history; // 선택한 종목의 이력 저장
             referencePrice = currentPrice; // 첫 봉 전 기준가 유지
             var low = currentPrice; // 고저가 조회의 초기 하한
@@ -82,6 +83,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 AddRectangle(mesh, x - 0.75f, lowY, 1.5f, highY - lowY, tone); // 고가와 저가를 잇는 꼬리
                 AddRectangle(mesh, x - bodyWidth / 2f, bottomY, bodyWidth, bodyHeight, tone); // 시가와 종가의 몸통
             }
+            DrawMovingAverage(mesh, plot, slotWidth); // 장비가 제공하는 이동평균선을 캔들 위에 표시
         }
 
         private float PriceY(int price, Rect plot) => Mathf.Lerp(plot.yMin, plot.yMax, (price - lowestPrice) / (float)(axisStep * GridIntervals)); // 원화 시세의 화면 높이 변환

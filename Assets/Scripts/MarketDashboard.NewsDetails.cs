@@ -54,6 +54,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             newsDetailForecast = Label(panel, "News detail follow-up forecast", "", 396, 414, 651, 79, 18, Muted, TextAnchor.UpperLeft); // 현재 기사로 공개된 발표 일정 표시
             relatedNewsButton = OrderButton(panel, "Related news detail", "", 396, 511, 251, 44, ActiveRow, () => DisplayNews(relatedNews)); // 선행 또는 후속 기사 상세로 이동
             newsChartButton = OrderButton(panel, "News detail chart", "종목 보기", 657, 511, 166, 44, Row, JumpToNewsChart); // 거래 가능한 대상의 차트 열기
+            BuildNewsItemEffects(panel); // 선택 기사에 사용하는 진위 확인권 조작
             newsDetailOverlay.gameObject.SetActive(false); // 기본 화면에서 상세 보기 숨김
         }
 
@@ -152,6 +153,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             relatedNewsButton.gameObject.SetActive(relatedNews.TradingDay > 0); // 연결된 뉴스가 발행된 경우에만 이동 허용
             relatedNewsButton.GetComponentInChildren<Text>().text = caption; // 선행·후속·정정 구분 버튼 문구 적용
             newsChartButton.gameObject.SetActive(valid && !string.IsNullOrEmpty(item.Ticker)); // 단일 종목 뉴스에서만 차트 이동 표시
+            RefreshNewsItemEffects(item); // 확인권 재고와 사용한 기사의 진위 결과 표시
             newsChartButton.interactable = FindUnlockedNewsStock(item.Ticker) >= 0; // 계좌에 아직 잠긴 종목은 차트 이동 제한
         }
 

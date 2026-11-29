@@ -94,6 +94,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelAction = OrderButton(card, "Confirm room action", "", 362, 337, 268, 45, ActiveRow, () => roomPanelConfirm?.Invoke()); // 소품에 연결한 행동 실행
             roomPanelActionLabel = roomPanelAction.GetComponentInChildren<Text>(); // 행동에 맞춰 바뀌는 확인 문구
             BuildRoomMailPaging(card); // 이전과 다음 문서 버튼 배치
+            BuildRoomItemPhoneEntry(card); // 휴대폰의 정보 확인권 구입 버튼
             BuildRoomPhoneBanking(card); // 휴대폰의 인터넷뱅킹 진입 버튼 배치
             roomPanel.gameObject.SetActive(false); // 오브젝트가 선택되기 전 대화창 숨김
         }
@@ -150,7 +151,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void HandleRoomInput() // 방 조작과 모달 닫기의 공통 키 입력
         {
-            if (TryHandleBankingInput() || TryHandleOutingInput()) // 금융 창과 외출 화면의 키 입력 우선 확인
+            if (TryHandleItemInput() || TryHandleBankingInput() || TryHandleOutingInput()) // 금융 창과 외출 화면의 키 입력 우선 확인
             {
                 return; // 외출 화면 뒤의 방 단축키 차단
             }

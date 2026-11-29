@@ -58,6 +58,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildRoomHud(); // 방 상태바의 실시간 정보 영역 구성
             BuildRoomObjects(artwork); // 모니터와 기존 방 소품의 클릭 연결
             BuildOutings(); // 방에 연결된 장소 목록과 방문 화면 구성
+            BuildItemScreens(); // 외출과 방에서 공유하는 물품 화면 배치
+            BuildRoomItemEntry(); // 방에서 보유품과 장비 확인
             BuildRoomBanking(); // 은행과 인터넷의 실제 금융 패널 구성
         }
 
@@ -166,7 +168,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 roomDoor.interactable = !campaign.IsComplete; // 캠페인 최종 결산 이후 출발 제한
             }
-            RefreshOutings(); // 실제 시각과 위치로 외출 안내 갱신
+            RefreshOutings(); // 실제 위치와 시간의 변경 반영
+            RefreshItemScreen(); // 실제 시각과 위치로 외출 안내 갱신
         }
     }
 }

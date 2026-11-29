@@ -61,6 +61,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             outingPlaceName = Label(panel, "Current outing place", "", 30, 22, 608, 61, 34, Foreground, bold: true); // 도착한 장소 이름
             outingPlaceStatus = Label(panel, "Current outing schedule", "", 30, 89, 608, 137, 22, Muted); // 체류와 귀가 시간 안내
             outingBanking = OrderButton(panel, "Bank counter", "금융 업무", 240, 240, 188, 48, Row, () => OpenBanking(BankingChannel.Bank, outingBanking)); // 영업 중 실제 은행 창구로 이동
+            BuildOutingShop(panel); // 장소별 상점과 설치형 스마트폰의 진입 조작
             outingReturn = OrderButton(panel, "Return to room", "귀가", 450, 240, 188, 48, ActiveRow, () => marketSession.RunRoomAction(campaign.TryReturnFromOuting)); // 남은 체류와 돌아가는 이동 진행
             return panel; // 방문 화면 참조
         }
@@ -192,7 +193,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var returnMinute = campaign.OutingReturnMinute.GetValueOrDefault(); // 현재 시각을 반영한 귀가 예정 시각
                 var remaining = returnMinute - currentMinute; // 남은 체류와 이동의 합계
                 var open = visit.Place.IsOpenAt(currentMinute) ? "영업 중" : "영업 종료"; // 실제 시각과 장소의 현재 영업 상태
-                var market = campaign.Phase == TradingPhase.Trading ? "\n외출 중에는 주문할 수 없습니다." : ""; // 장중 외출에 따르는 주문 제한 안내
+                RefreshOutingShop(); // 영업 중인 장소의 판매와 장비 표시
+                var market = campaign.Phase == TradingPhase.Trading && !campaign.CanUseMobileQuotes ? "\n외출 중에는 주문할 수 없습니다." : ""; // 스마트폰이 없을 때의 장중 주문 제한 안내
                 outingPlaceStatus.text = $"{open}\n{OutingReturnText(returnMinute)} · {remaining}분 소요{market}"; // 장소 상태와 남은 일정 및 주문 안내
                 return; // 방문 중에는 외출 목록 갱신 생략
             }

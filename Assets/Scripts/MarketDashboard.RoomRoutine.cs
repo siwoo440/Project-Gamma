@@ -153,9 +153,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var checkedAlerts = false; // 현재 휴대폰 진입에서 알림을 확인한 상태
             OpenRoomPanel(source, "휴대폰", () => checkedAlerts ? RoomInterestSummary() : RoomActionTiming(TradingCampaign.PhoneMinutes), "알림 확인 · 10분", () => // 알림을 확인하기 전 시간 안내와 버튼
             {
-                checkedAlerts = marketSession.RunRoomAction(() => campaign.AdvanceMinutes(TradingCampaign.PhoneMinutes)); // 알림 읽기의 시간과 시장 진행
+                checkedAlerts = marketSession.RunRoomAction(() => campaign.TryAdvanceRoomAction(TradingCampaign.PhoneMinutes)); // 알림 읽기의 시간과 시장 진행
                 RefreshRoomPanel(); // 확인 후 현재 날짜의 이자 납부 상태 표시
-            }, () => !checkedAlerts && !campaign.IsComplete && TradingCampaign.PhoneMinutes < campaign.MinutesUntilMidnight); // 한 화면에서 반복 실행과 자정 중복 제한
+            }, () => !checkedAlerts && !campaign.IsComplete && campaign.GetRoomActionDuration(TradingCampaign.PhoneMinutes) < campaign.MinutesUntilMidnight); // 한 화면에서 반복 실행과 자정 중복 제한
             phoneBankingSource = source; // 휴대폰 화면에서만 온라인 업무 진입 표시
             RefreshPhoneBanking(); // 현재 등급과 남은 시간에 맞춘 인터넷뱅킹 표시
         }
@@ -168,6 +168,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void RefreshPhoneBanking() // 인터넷뱅킹의 실제 해금과 이용 시간 표시
         {
+            itemPhoneEntry.gameObject.SetActive(phoneBankingSource != null); // 휴대폰에서만 정보 확인권 구매 조작
+            itemPhoneEntry.interactable = campaign.InternetBankingUnlocked && !campaign.IsComplete; // D등급과 캠페인 진행 상태 확인
+            itemPhoneEntry.GetComponentInChildren<Text>(true).text = campaign.InternetBankingUnlocked ? "정보 확인 서비스 구매" : "정보 확인 서비스 · D등급"; // 구입 경로와 해금 조건 표시
             roomInternetBanking.gameObject.SetActive(phoneBankingSource != null); // 휴대폰 패널에만 온라인 금융 버튼 표시
             roomInternetBanking.interactable = campaign.CanUseBanking(BankingChannel.Internet); // 방의 위치와 계좌 등급 확인
             roomInternetBanking.GetComponentInChildren<Text>(true).text = campaign.InternetBankingUnlocked ? "인터넷뱅킹 · 업무당 10분" : "인터넷뱅킹 · D등급 해금"; // 숨겨진 버튼에도 현재 등급의 이용 조건 표기
@@ -189,6 +192,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             schedule.AppendLine($"장 운영 09:00~15:30 · 생활비 정산 15:30"); // 시장과 자동 생활비 정산 시각
             schedule.AppendLine(RoomInterestSummary()); // 현재 월의 납부 금액과 기한
             schedule.Append($"캠페인 상환 기한 {campaign.LastTradingDay}거래일"); // 원금 상환의 최종 거래일 안내
+            if (campaign.TomorrowPaperHeadline is MarketNews item) // 구매한 경제지로 내일 기사를 확인한 상태
+            {
+                schedule.AppendLine().Append($"경제지 · {item.Headline}"); // 직접 구입하여 얻은 다음 거래일 예정 기사
+            }
             AppendKnownRoomEvents(schedule); // 발행된 기사에서 확인한 후속 일정 추가
             return schedule.ToString(); // 달력의 읽기 전용 내용 반환
         }
@@ -197,7 +204,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private string RoomInterestSummary() // HUD와 애플리케이션의 같은 납부 일자 안내
         {
-            if (campaign.InterestPaid || campaign.InterestOverdue) // 납부 또는 연체가 확정된 당월 상태 확인
+            if (campaign.InterestPaid || campaign.InterestOverdue || campaign.InterestDeferredThisMonth) // 납부 또는 연체가 확정된 당월 상태 확인
             {
                 return SettlementInterestText(); // 기존 정산과 동일한 납부·연체 안내 사용
             }
@@ -210,6 +217,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private string RoomActionTiming(int minutes) // 행동 종료 시각과 시장·이자 기한 충돌 계산
         {
+            minutes = campaign.GetRoomActionDuration(minutes); // 커피의 실제 장중 및 생활 시간 단축 적용
             var start = (int)campaign.TimeOfDay.TotalMinutes; // 현재 공유 캠페인 시각의 분
             var end = start + minutes; // 예정 행동을 마치는 당일 시각
             if (end >= 24 * 60) // 예정 종료가 자정에 닿는 경우 확인
@@ -218,7 +226,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             var overlapsClosing = start < MarketEngine.ClosingMinute && end >= MarketEngine.ClosingMinute; // 장중 출발과 폐장 경계 충돌 확인
             var closing = overlapsClosing ? " · 장 마감과 겹침" : string.Empty; // 행동 도중 주문 가능 시간 종료 표시
-            var due = overlapsClosing && !campaign.InterestPaid && !campaign.InterestOverdue && campaign.InterestDueTradingDay == campaign.TradingDay ? " · 오늘 이자 납부 기한" : string.Empty; // 이번 달 납부 마지막 날까지 겹치는지 표시
+            var due = overlapsClosing && !campaign.InterestPaid && !campaign.InterestOverdue && !campaign.InterestDeferredThisMonth && campaign.InterestDueTradingDay == campaign.TradingDay ? " · 오늘 이자 납부 기한" : string.Empty; // 이번 달 납부 마지막 날까지 겹치는지 표시
             return $"소요 {minutes}분 · {TimeText(TimeSpan.FromMinutes(end))} 종료{closing}{due}"; // 현재 시각으로 계산한 행동 예상 안내
         }
 

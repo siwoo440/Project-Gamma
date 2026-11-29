@@ -68,9 +68,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int TradingWeekday => (TradingDay - 1) % Weekdays; // 월요일을 0으로 하는 거래일 순번
         public int InterestDueTradingDay => TradingDay - DayOfMonth + InterestDueDay; // 캠페인 일차로 환산한 현재 월의 이자 기한
         public int MinutesUntilMidnight => MidnightMinute - CurrentMinute; // 다음 거래일까지 남은 생활 시각
-        public bool CanReadRoomMail => !IsComplete && !IsAwayFromRoom && UnreadMailCount > 0 && MailReadMinutes <= MinutesUntilMidnight; // 방에 있고 새 우편을 읽을 시간 확인
-        public bool CanEatMeal => !IsComplete && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && MealMinutes < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
-        public bool CanReadNewspaper => !IsComplete && !IsAwayFromRoom && !NewspaperRead && NewspaperMinutes < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 신문 열람
+        public bool CanReadRoomMail => !IsComplete && !IsAwayFromRoom && UnreadMailCount > 0 && GetRoomActionDuration(MailReadMinutes) <= MinutesUntilMidnight; // 할인된 시간과 새 우편 및 방 상태 확인
+        public bool CanEatMeal => !IsComplete && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && GetRoomActionDuration(MealMinutes) < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
+        public bool CanReadNewspaper => !IsComplete && !IsAwayFromRoom && !NewspaperRead && GetRoomActionDuration(NewspaperMinutes) < MinutesUntilMidnight; // 방에서 자정 전에 끝나는 신문 열람
         public long EffectiveLivingCost => MealEaten ? DailyLivingCost - MealSavings : DailyLivingCost; // 식사를 반영한 당일 생활비
 
         private void InitializeRoomMail() // 게임 시작 시 읽기 전용 우편함과 도입 서류 생성
@@ -99,7 +99,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (DayOfMonth == TradingDaysPerMonth - 1 && TradingDay + 2 <= LastTradingDay) // 다음 거래월 시작까지 이틀 남은 경우 확인
             {
                 var surcharge = 1m + ConsecutiveOverdue * 0.10m; // 현재까지 연체를 반영한 다음 달 예고 가산율
-                var estimate = (long)Math.Round(DebtBalance * 0.015m * surcharge, MidpointRounding.AwayFromZero); // 오늘 원금 기준의 다음 고지 예상액
+                var estimate = (long)Math.Round(DebtBalance * 0.015m * surcharge, MidpointRounding.AwayFromZero) + deferredInterestNextMonth; // 다음 달 원금 이자와 이월 대상 예상액
                 roomMail.Add(new RoomMail(RoomMailKind.InterestReminder, TradingDay, TradingDay + 1 + InterestDueDay, estimate)); // 다음 월의 시작 시점과 납부 마감 예고
             }
         }
@@ -111,7 +111,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return false; // 현재 시각과 우편함 유지
             }
             readMailCount = roomMail.Count; // 클릭 당시 도착한 문서까지만 확인 처리
-            return AdvanceMinutes(MailReadMinutes); // 새 우편 읽기의 생활 및 시장 시간 반영
+            return TryAdvanceRoomAction(MailReadMinutes); // 새 우편 읽기의 생활 및 시장 시간 반영
         }
 
         public bool AddGroceries(int days) // 구매하고 입고된 하루 단위의 식료품 저장
@@ -137,7 +137,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 ReconcileEveningMeal(); // 같은 날짜의 현금과 정산에 할인 소급 반영
             }
-            return AdvanceMinutes(MealMinutes); // 시장 틱과 저녁 시계를 같은 소요 시간으로 이동
+            return TryAdvanceRoomAction(MealMinutes); // 시장 틱과 저녁 시계를 같은 소요 시간으로 이동
         }
 
         private void ReconcileEveningMeal() // 폐장 이후 식사의 당일 정산 차액 반영
@@ -153,7 +153,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             LivingCostMissedStreak = 0; // 할인 금액으로 당일 생활비 납부 회복
             previousClosingValue = Account.TotalValue; // 할인 차액을 반영한 다음 거래일 시작 평가액
-            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, EffectiveLivingCost, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid); // 다른 당일 차감을 보존하면서 생활비 갱신
+            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, EffectiveLivingCost, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid, settled.ItemPurchases); // 다른 당일 차감을 보존하면서 생활비 갱신
         }
 
         public bool TryReadNewspaper() // 전 거래일 시장 요약과 아직 미공개인 당일 기사 읽기
@@ -164,7 +164,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             NewspaperRead = true; // 같은 날짜의 추가 열람에서 시간 중복 차감 방지
             NewspaperPreview = Engine.GetNextUnpublishedNews(); // 가격이나 시장 발행에는 영향을 주지 않는 기사 미리보기
-            return AdvanceMinutes(NewspaperMinutes); // 읽는 동안 장중 틱 또는 저녁 시간 반영
+            return TryAdvanceRoomAction(NewspaperMinutes); // 읽는 동안 장중 틱 또는 저녁 시간 반영
         }
 
         private void CaptureRoomMarketSummary() // 전 거래일 신문에 표시할 마감 통계 계산

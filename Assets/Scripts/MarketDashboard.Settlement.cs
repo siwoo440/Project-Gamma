@@ -20,6 +20,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text forcedSaleLoss; // 낮은 강제 체결가와 매도 비용에 따른 평가액 감소
         private Text principalPaid; // 시장 손익과 분리한 당일 원금 상환액
         private Text campaignResultText; // 최종 엔딩 원인과 투자 기록
+        private Text itemPurchasesPaid; // 당일 물품 결제 비용 표시
         private Text dailyChange; // 비용을 반영한 일일 손익
         private Text closingValue; // 정산 후 총평가액
         private Text interestStatus; // 납부 기간과 이자 상태 안내
@@ -55,11 +56,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             interestPaid = SettlementValue("Settlement interest cost", "이자 납부액", 191); // 이자 지출 내역
             forcedSaleLoss = SettlementValue("Settlement forced sale loss", "강제 매도 비용", 228); // 거래 페널티와 수수료 표시
             principalPaid = SettlementValue("Settlement principal paid", "원금 상환액", 265); // 원금을 줄인 출금 표시
-            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 302); // 실제 비용과 원금 상환 후 변화
-            Block(settlementPanel, "Settlement balance divider", 28, 344, 674, 1, Border); // 정산 최종 자산 구분선
-            closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 355); // 당일 정산 반영 후 자산
-            interestStatus = Label(settlementPanel, "Interest status", "", 28, 406, 674, 39, 16, Muted); // 지급 여부와 납부 기한 표시
-            campaignResultText = Label(settlementPanel, "Campaign result", "", 28, 403, 674, 120, 19, Foreground); // 종료 원인과 최종 투자 기록
+            itemPurchasesPaid = SettlementValue("Settlement item purchases", "아이템 구매", 298); // 시장 손익과 다른 생활 구매비
+            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 330); // 실제 비용과 원금 상환 후 변화
+            Block(settlementPanel, "Settlement balance divider", 28, 371, 674, 1, Border); // 정산 최종 자산 구분선
+            closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 374); // 당일 정산 반영 후 자산
+            interestStatus = Label(settlementPanel, "Interest status", "", 28, 425, 674, 39, 16, Muted); // 지급 여부와 납부 기한 표시
+            campaignResultText = Label(settlementPanel, "Campaign result", "", 28, 411, 674, 120, 19, Foreground); // 종료 원인과 최종 투자 기록
             payInterest = OrderButton(settlementPanel, "Pay interest", "납부 경로", 28, 474, 228, 52, Row, OpenBankingFromInvestment); // 투자 정산에서 실제 이자 수납 경로로 이동
             eveningAction = OrderButton(settlementPanel, "Evening routine", "저녁 생활", 448, 474, 254, 52, ActiveRow, ContinueToEvening); // 정산 확인 후 방 생활로 이동
         }
@@ -127,6 +129,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             forcedSaleLoss.text = SignedWon(-closing.ForcedSaleLoss); // 강제 매도의 실제 평가액 손실 표시
             forcedSaleLoss.color = closing.ForcedSaleLoss > 0 ? CandlestickGraphic.Falling : Foreground; // 강제 매도로 생긴 지출 강조
             principalPaid.text = SignedWon(-closing.PrincipalPaid); // 이자와 분리하여 차감한 원금 표시
+            itemPurchasesPaid.text = SignedWon(-closing.ItemPurchases); // 계좌에서 결제한 당일 아이템 구매비
             dailyChange.text = SignedWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
             dailyChange.color = closing.DailyChange < 0 ? CandlestickGraphic.Falling : Foreground; // 일일 자산 감소 강조
             closingValue.text = Won(closing.ClosingValue); // 비용 반영 후 확정 총평가액 표시
@@ -151,6 +154,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private string SettlementInterestText() // 이번 달 이자 고지서 상태 문구
         {
+            if (campaign.InterestDeferredThisMonth) // 은행에서 당월 이자를 정상 이월한 상태
+            {
+                return "이번 달 이자 · 다음 달로 이월"; // 현재 달의 재결제 또는 연체 대신 이월 안내
+            }
             if (campaign.InterestPaid) // 이번 달 고지서의 납부 여부 확인
             {
                 return $"{campaign.Month}개월차 이자 납부 완료"; // 월 이자 완납 상태

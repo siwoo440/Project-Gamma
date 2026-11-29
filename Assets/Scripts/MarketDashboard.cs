@@ -261,6 +261,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             Label(panel, "Rising legend", "■ 상승", 28, 522, 96, 25, 15, CandlestickGraphic.Rising); // 상승봉 범례
             Label(panel, "Falling legend", "■ 하락", 124, 522, 96, 25, 15, CandlestickGraphic.Falling); // 하락봉 범례
             Label(panel, "Flat legend", "■ 보합", 220, 522, 96, 25, 15, CandlestickGraphic.Flat); // 보합봉 범례
+            BuildChartItemEffects(panel); // 설치 장비의 차트와 리포트 영역 구성
         }
 
         private void SelectStock(int index) // 마우스와 키보드 공통 종목 전환
@@ -298,7 +299,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             selectedTicker.text = quote.Ticker; // 선택 티커 갱신
             selectedIndustry.text = StockCatalog.All[selectedIndex].Industry; // 선택 종목 산업군 표시
             selectedPrice.text = Won(quote.Price); // 선택 현재가 갱신
-            chart.Show(history, quote.Price); // 올바른 이력과 가격축 연결
+            chart.Show(history, quote.Price, campaign.HasEquipment(GameItem.HighSpecPc) ? 5 : 0); // 장비의 보조지표를 함께 전달
+            RefreshChartItemEffects(); // 현재 장비 상태와 유효한 종목 리포트 표시
             for (var index = 0; index < axisLabels.Length; index++) // 새 가격축의 모든 라벨 갱신
             {
                 axisLabels[index].text = Won(chart.GetGridPrice(index)); // 차트 눈금과 같은 가격 표시

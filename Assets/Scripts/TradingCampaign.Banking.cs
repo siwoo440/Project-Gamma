@@ -94,14 +94,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             var settlement = LastSettlement; // 오늘의 기존 시장 변동과 원금 상환 정보
             previousClosingValue = Account.TotalValue; // 지급 및 강제 체결 이후의 실제 자산
-            LastSettlement = new DailySettlement(TradingDay, settlement.MarketChange, settlement.LivingCostPaid, settlement.InterestPaid + interest, previousClosingValue, settlement.ForcedSaleLoss + forcedSaleLoss, settlement.PrincipalPaid); // 오늘의 이자와 강제 매도 비용을 이전 값에 추가
+            LastSettlement = new DailySettlement(TradingDay, settlement.MarketChange, settlement.LivingCostPaid, settlement.InterestPaid + interest, previousClosingValue, settlement.ForcedSaleLoss + forcedSaleLoss, settlement.PrincipalPaid, settlement.ItemPurchases); // 오늘의 이자와 강제 매도 비용을 이전 값에 추가
         }
 
         private void SettleCurrentTradingDay(long livingCost) // 장 마감 또는 장중 완납 시의 당일 정산 확정
         {
             var value = Account.TotalValue; // 시장과 모든 지출을 반영한 최종 자산
-            var marketChange = value - previousClosingValue + principalDuringTrading + interestDuringTrading + forcedSaleLossDuringTrading + livingCost; // 비시장 지출을 되돌려 계산한 순수 시장 손익
-            LastSettlement = new DailySettlement(TradingDay, marketChange, livingCost, interestDuringTrading, value, forcedSaleLossDuringTrading, principalDuringTrading); // 이자·생활비·원금을 분리한 현재 날짜 정산
+            var marketChange = value - previousClosingValue + principalDuringTrading + interestDuringTrading + forcedSaleLossDuringTrading + livingCost + itemPurchasesDuringTrading; // 비시장 지출을 되돌려 계산한 순수 시장 손익
+            LastSettlement = new DailySettlement(TradingDay, marketChange, livingCost, interestDuringTrading, value, forcedSaleLossDuringTrading, principalDuringTrading, itemPurchasesDuringTrading); // 이자·생활비·원금을 분리한 현재 날짜 정산
+            itemPurchasesDuringTrading = 0L; // 다음 거래일의 구매 지출 누계 시작
             previousClosingValue = value; // 다음 거래일의 비교 기준
             principalDuringTrading = 0L; // 다음 거래일의 장중 원금 기록 초기화
             interestDuringTrading = 0L; // 다음 거래일의 장중 이자 기록 초기화

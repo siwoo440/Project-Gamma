@@ -11,6 +11,8 @@
     <Compile Include="../../Assets/Scripts/MarketNews*.cs" /> <!-- 뉴스 규칙과 데이터 및 일정 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 거래일과 부채 정산 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Banking.cs" /> <!-- 금융 경로와 자동이체 -->
+    <Compile Include="../../Assets/Scripts/ItemCatalog.cs" /> <!-- 본 게임의 아이템 가격과 장소 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.Items.cs" /> <!-- 실제 캠페인의 장비와 소모품 정산 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 캠페인에 연결된 방과 생활비 기록 -->
     <Compile Include="../../Assets/Scripts/OutingCatalog.cs" /> <!-- 게임과 동일한 외출 장소와 영업시간 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Outings.cs" /> <!-- 시장과 연결된 외출 상태 -->

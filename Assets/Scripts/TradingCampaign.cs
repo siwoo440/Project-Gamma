@@ -10,10 +10,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long InterestPaid { get; } // 실제 지출한 당일 이자
         public long ForcedSaleLoss { get; } // 강제 매도가 낮은 단가와 비용으로 줄인 평가액
         public long PrincipalPaid { get; } // 해당 거래일에 상환한 채무 원금
-        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss - PrincipalPaid; // 비용과 원금 상환을 포함한 당일 평가액 변동
+        public long ItemPurchases { get; } // 현금으로 결제한 당일 아이템 구입비
+        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss - PrincipalPaid - ItemPurchases; // 비용과 원금 상환을 포함한 당일 평가액 변동
         public long ClosingValue { get; } // 실제 비용 차감 후 총평가액
 
-        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0, long principalPaid = 0) // 마감 정산과 원금 납부 기록 생성
+        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0, long principalPaid = 0, long itemPurchases = 0) // 마감 정산과 원금 납부 기록 생성
         {
             Day = day; // 해당 거래일 저장
             MarketChange = marketChange; // 비용 차감 전 자산 변화 저장
@@ -21,6 +22,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             InterestPaid = interestPaid; // 실제 이자 지출 저장
             ForcedSaleLoss = forcedSaleLoss; // 강제 매도 과정에서의 평가액 감소 기록
             PrincipalPaid = principalPaid; // 이자와 분리한 채무 원금 상환액 기록
+            ItemPurchases = itemPurchases; // 실제 아이템 구입액 분리
             ClosingValue = closingValue; // 정산 이후 최종 자산 저장
         }
     }
@@ -67,12 +69,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int ConsecutiveOverdue { get; private set; } // 미납한 연속 월수
         public int LivingCostMissedStreak { get; private set; } // 생활비를 차감하지 못한 연속 거래일 수
         public long TotalInterestPaid { get; private set; } // 시작부터 실제로 납부한 이자 합계
-        public long MonthlyInterest => (long)Math.Round(DebtBalance * 0.015m * (1m + InterestSurchargeCount * 0.10m), MidpointRounding.AwayFromZero); // 원금의 월 이자와 이전 연체 가산
+        public long MonthlyInterest => (long)Math.Round(DebtBalance * 0.015m * (1m + InterestSurchargeCount * 0.10m), MidpointRounding.AwayFromZero) + CarriedDeferredInterest; // 현재 원금 이자와 연체 및 지난달 이월분 합산
         public int InterestSurchargeCount { get; private set; } // 이번 달 이자에 적용하는 이전 연체 월수
         public long NetAssets => Account.GetAccountValue() - DebtBalance; // 현재 총평가액에서 채무 원금을 뺀 값
         public bool InterestPaid { get; private set; } // 이번 달 이자 고지서 완납 상태
         public bool InterestOverdue => interestMissed; // 이번 달 고지서의 연체 처리 여부
-        public bool InterestPaymentAvailable => !IsComplete && !InterestPaid && !InterestOverdue && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 납부 기간 안의 미납 고지서 확인
+        public bool InterestPaymentAvailable => !IsComplete && !InterestPaid && !InterestOverdue && !InterestDeferredThisMonth && DayOfMonth <= InterestDueDay && MonthlyInterest > 0; // 납부 기간 안의 미납 고지서 확인
         public bool IsComplete => Result.Outcome != CampaignOutcome.InProgress; // 상환·파산·만기 결산 완료
         public DailySettlement LastSettlement { get; private set; } // 가장 최근에 마감한 거래일 기록
         public event Action Changed; // 시장 상태와 정산 변경 후의 화면 알림
@@ -149,14 +151,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             LateWake = lateWake; // 당일 늦은 기상 안내 여부 기록
             if (DayOfMonth == 1) // 새 달 첫 거래일 확인
             {
+                RollDeferredInterestForward(); // 월초 고지 전 이전 달 이월분 합산
                 InterestSurchargeCount = ConsecutiveOverdue; // 이전 연체 횟수를 이 달 고지서에만 반영
                 InterestPaid = false; // 새 달의 별도 고지서 생성
                 interestMissed = false; // 새 납부 기간 시작
             }
-            else if (DayOfMonth == InterestDueDay + 1 && !InterestPaid) // 납부 기한이 끝난 미납 고지서 확인
+            else if (DayOfMonth == InterestDueDay + 1 && !InterestPaid && !InterestDeferredThisMonth) // 납부 기한이 끝난 미납 고지서 확인
             {
                 RegisterOverdueInterest(); // 같은 달 연체를 한 번 기록
             }
+            BeginItemDay(); // 장비 배송과 하루 사용 효과 초기화
             BeginRoomDay(); // 방 행동 초기화와 해당 날짜의 일정 우편 배달
             if (DayOfMonth == 1) // 새 이자 고지서가 생성된 첫 거래일 확인
             {
@@ -243,7 +247,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var closing = LastSettlement; // 당일에 이미 발생한 생활비와 이자 기록
                 previousClosingValue = Account.TotalValue; // 다음 날 계산의 기준 평가액 조정
-                LastSettlement = new DailySettlement(TradingDay, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid + amount); // 오늘 상환액과 정산 결과 업데이트
+                LastSettlement = new DailySettlement(TradingDay, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid + amount, closing.ItemPurchases); // 오늘 상환액과 정산 결과 업데이트
             }
             else // 장중에 원금이 줄어든 경우
             {
