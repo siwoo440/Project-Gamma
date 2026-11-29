@@ -130,6 +130,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void HideSaveMenu(bool restoreFocus) // 저장 메뉴를 닫고 프레임 시간 재개
         {
+            if (saveOverlay == null) // 창보다 캔버스가 먼저 정리되는 Unity 종료 순서 확인
+            {
+                marketSession.SetSaveMenuPaused(false); // 저장 창이 없어도 진행 중인 시장의 정지 해제
+                saveReturnFocus = null; // 삭제된 UI의 선택 참조 제거
+                return; // 삭제된 캔버스에 접근하지 않고 종료
+            }
             if (!saveOverlay.gameObject.activeSelf) // 빠른 조작에서 메뉴가 열려 있지 않은 경우 확인
             {
                 return; // 기존 조작 선택과 시장 시간 유지

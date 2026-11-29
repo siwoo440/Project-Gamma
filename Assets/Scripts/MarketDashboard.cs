@@ -121,9 +121,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void OnDisable() // 대시보드 정지와 이벤트 회수
         {
-            campaign.Changed -= Refresh; // 비활성 화면의 캠페인 구독 해제
-            marketSession.CampaignReplaced -= OnCampaignReplaced; // 화면이 꺼진 동안 중복 상태 교체 요청 방지
-            HideSaveMenu(restoreFocus: false); // 화면을 끄면서 저장 메뉴의 시장 정지 해제
+            if (campaign != null) // 아직 초기화되지 않았거나 종료된 캠페인의 참조 검사
+            {
+                campaign.Changed -= Refresh; // 비활성 화면의 캠페인 구독 해제
+            }
+            if (marketSession != null) // 씬 종료에서 시장 세션의 삭제 순서 확인
+            {
+                marketSession.CampaignReplaced -= OnCampaignReplaced; // 화면이 꺼진 동안 상태 교체 요청 해제
+                HideSaveMenu(restoreFocus: false); // 살아 있는 시장에서만 저장 메뉴의 정지 해제
+            }
             if (canvas != null) // 씬 정리로 캔버스가 사라진 상태 확인
             {
                 canvas.gameObject.SetActive(false); // 화면과 클릭 대상 숨김
