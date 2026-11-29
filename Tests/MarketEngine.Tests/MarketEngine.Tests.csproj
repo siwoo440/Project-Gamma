@@ -7,6 +7,7 @@
     <Compile Include="../../Assets/Scripts/MarketEngine.cs" /> <!-- 실제 가격 엔진 소스 -->
     <Compile Include="../../Assets/Scripts/StockCatalog.cs" /> <!-- 실제 여섯 종목과 해금 데이터 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.cs" /> <!-- 실제 거래 계좌 소스 -->
+    <Compile Include="../../Assets/Scripts/MarketAccount.Reservations.cs" /> <!-- 실제 예약 주문 계좌 소스 -->
     <Compile Include="../../Assets/Scripts/MarketNews.cs" /> <!-- 실제 뉴스 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->

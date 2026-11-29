@@ -144,6 +144,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return; // 마우스 기본 선택 유지
             }
+            if (showingReservationList) // 예약 내역이 열린 상태 확인
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) // 내역의 닫기 단축키
+                {
+                    CloseReservationList(); // 투자 창을 유지하고 내역만 닫기
+                }
+                return; // 목록 뒤의 종목 단축키 제한
+            }
             if (confirmingOrder) // 주문 확인창이 열린 상태 확인
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) // 확인창의 취소 단축키
@@ -237,7 +245,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void SelectStock(int index) // 마우스와 키보드 공통 종목 전환
         {
-            if (confirmingOrder || selectedIndex == index || !account.IsStockUnlocked(index)) // 중복 선택 또는 잠긴 종목 확인
+            if (confirmingOrder || showingReservationList || selectedIndex == index || !account.IsStockUnlocked(index)) // 대화창, 중복 선택 또는 잠긴 종목 확인
             {
                 return; // 같은 종목의 주문 입력 상태 보존
             }

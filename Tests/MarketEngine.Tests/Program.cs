@@ -20,6 +20,7 @@ internal static class Program // 검증 실행 진입점
         TradingCampaignChecks.Run(); // 거래일 반복과 일일 정산 검증
         CampaignClockChecks.Run(); // 생활 시각과 시장 틱 연결 검증
         StockCatalogChecks.Run(); // 여섯 종목의 해금과 가격 규칙 검증
+        ReservedOrderChecks.Run(); // 예약 주문의 자금·수량·개장 체결 검증
         Console.WriteLine("가격 엔진 검증 7개 통과"); // 검증 결과 표시
         Console.WriteLine("캔들 이력 검증 2개 통과"); // 캔들 검증 결과 표시
     }

@@ -13,13 +13,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private MarketAccount account; // 플레이어의 현금과 종목별 보유 주식
         private OrderSide orderSide; // 현재 매수·매도 구분
         private bool confirmingOrder; // 현재 주문의 확인 단계
+        private bool confirmingReservation; // 확인창을 열 때 확정한 주문 종류
         private int quantityEndFrame = -1; // 마지막 수량 입력 종료 프레임
         private string lastFill; // 마지막 체결 결과 문구
+        private Text orderHeading; // 장 운영에 따른 시장가·예약 제목
         private Text orderTicker; // 주문 대상 종목 코드
         private Text orderCash; // 현재 사용 가능한 현금
         private Text orderShares; // 현재 종목 보유량
         private Text orderAmount; // 예상 총 체결액
+        private Text orderAmountCaption; // 즉시 대금 또는 준비금 표시
         private Text orderCashAfter; // 주문 후 예상 현금
+        private Text orderCashAfterCaption; // 현금이 바뀌는 시점 표시
         private Text orderFeedback; // 현재 주문의 거절 또는 확인 안내
         private Text orderReceipt; // 직전에 체결된 주문 결과
         private Text submitCaption; // 매수·매도 버튼 문구
@@ -34,16 +38,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text confirmationStatus; // 확인창의 주문 상태
         private Button confirmationCancel; // 입력과 계좌를 유지하는 취소 버튼
         private Button confirmationSubmit; // 확인한 시장가 주문 체결
+        private bool IsReservationMode => !engine.IsOpen; // 마감 화면에서 사용하는 예약 주문 양식
 
         private bool IsEnteringOrderQuantity => orderQuantity.isFocused || EventSystem.current?.currentSelectedGameObject == orderQuantity.gameObject || quantityEndFrame == Time.frameCount; // 수량 입력과 종료 프레임의 종목 단축키 억제
 
         private void BuildOrderPanel(RectTransform frame) // 오른쪽 시장가 주문 화면 구성
         {
             var panel = Block(frame, "Market order panel", 1080, 170, 318, 568, Panel).rectTransform; // 시장가 주문 카드 영역
-            Label(panel, "Order heading", "시장가 주문", 22, 20, 183, 44, 23, Foreground, bold: true); // 주문 종류 제목
-            orderTicker = Label(panel, "Order ticker", "", 214, 20, 82, 44, 16, Accent, TextAnchor.MiddleRight, true); // 주문 대상 티커
-            orderCash = OrderValue(panel, "Order cash", "보유 현금", 78); // 현재 현금 행
-            orderShares = OrderValue(panel, "Order shares", "보유 수량", 114); // 현재 종목 보유량 행
+            orderHeading = Label(panel, "Order heading", "", 22, 20, 129, 44, 22, Foreground, bold: true); // 주문 종류 제목
+            orderTicker = Label(panel, "Order ticker", "", 150, 20, 51, 44, 15, Accent, TextAnchor.MiddleCenter, true); // 주문 대상 티커
+            reservationListButton = OrderButton(panel, "Reserved orders button", "예약 내역", 211, 26, 85, 32, Row, OpenReservationList); // 대기와 체결 주문을 표시
+            reservationListButton.GetComponentInChildren<Text>().fontSize = 14; // 오른쪽 주문 내역 제목 크기
+            orderCash = OrderValue(panel, "Order cash", "가용 현금", 78); // 예약 준비금을 제외한 현금
+            orderShares = OrderValue(panel, "Order shares", "매도 가능", 114); // 예약에 묶이지 않은 수량
             Block(panel, "Order balance divider", 22, 158, 274, 1, Border); // 잔고와 주문 구분선
 
             buyTab = OrderButton(panel, "Buy side", "매수", 22, 178, 132, 40, Row, () => SetOrderSide(OrderSide.Buy)); // 매수 탭 버튼
@@ -66,6 +73,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             OrderButton(panel, "Quantity +10", "+10", 233, 321, 63, 34, Row, () => AdjustOrderQuantity(10)); // 수량 열 주 증가
             orderAmount = OrderValue(panel, "Order amount", "예상 체결액", 371); // 현재 시세 기준의 체결 금액
             orderCashAfter = OrderValue(panel, "Order estimated cash", "체결 후 현금", 407); // 매매 후 예상 현금
+            orderAmountCaption = panel.Find("Order amount caption").GetComponent<Text>(); // 예약 시 의미가 달라지는 금액 라벨
+            orderCashAfterCaption = panel.Find("Order estimated cash caption").GetComponent<Text>(); // 현금 차감 시점 라벨
             orderFeedback = Label(panel, "Order feedback", "", 22, 444, 274, 27, 15, Muted); // 오류와 거래 상태 영역
             orderReceipt = Label(panel, "Order receipt", "", 22, 473, 274, 27, 14, CandlestickGraphic.Rising); // 체결 결과 영역
             orderSubmit = OrderButton(panel, "Submit order", "", 22, 509, 274, 42, BuyButton, OpenOrderConfirmation); // 매수 또는 매도 확인창 열기
@@ -73,6 +82,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderQuantity.onValueChanged.AddListener(OnOrderQuantityChanged); // 수량 수정 후 즉시 주문 미리보기 갱신
             orderQuantity.onEndEdit.AddListener(_ => quantityEndFrame = Time.frameCount); // 입력을 끝낸 프레임의 숫자 단축키 차단
             BuildOrderConfirmation(frame); // 실제 체결 전 별도 확인창 구성
+            BuildReservationList(frame); // 대기 예약과 개장 체결을 보여 주는 내역 창
         }
 
         private void BuildOrderConfirmation(RectTransform frame) // 클릭을 가로채는 주문 확인창 배치
@@ -150,13 +160,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void SetOrderConfirmationVisible(bool show) // 확인창과 배경 입력 제어
         {
             confirmingOrder = show; // 키보드와 종목 전환의 확인 상태
-            orderBackgroundInput.interactable = !show; // 배경에 있는 모든 주문과 종목 선택 차단
+            orderBackgroundInput.interactable = !show && !showingReservationList; // 확인창과 목록 뒤의 주문 선택 차단
             orderConfirmation.gameObject.SetActive(show); // 확인창 전체 표시 또는 숨김
         }
 
         private void ResetOrderIntent() // 제출하지 않은 주문 상태와 직전 안내 초기화
         {
             SetOrderConfirmationVisible(false); // 이전 조건으로 열린 확인창 닫기
+            SetReservationListVisible(false); // 화면을 이동할 때 예약 내역 닫기
             lastFill = null; // 이전 주문 결과 문구 제거
         }
 
@@ -167,7 +178,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void OpenOrderConfirmation() // 유효한 주문을 확인창에 표시
         {
-            var preview = account.PreviewMarketOrder(orderSide, selectedIndex, SelectedOrderQuantity()); // 클릭 당시의 최신 주문 조건
+            confirmingReservation = IsReservationMode; // 개장과 마감 사이에 주문 종류가 바뀌지 않도록 저장
+            var preview = PreviewOrderEntry(confirmingReservation, SelectedOrderQuantity()); // 클릭 당시의 최신 주문 조건
             if (preview.Error != MarketOrderError.None) // 즉시 진행 가능한 주문 확인
             {
                 RefreshOrderPanel(); // 화면에 현재 거절 사유 표시
@@ -179,54 +191,88 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             EventSystem.current?.SetSelectedGameObject(confirmationCancel.gameObject); // 키보드로 즉시 체결하지 않는 최초 선택
         }
 
-        private void ConfirmMarketOrder() // 현재 틱에서 확인한 주문 체결
+        private void ConfirmMarketOrder() // 확인한 즉시 주문 또는 예약 접수
         {
             if (!confirmingOrder) // 닫힌 확인창에서 재호출되는 상황 확인
             {
                 return; // 주문 중복 처리 방지
             }
             var quantity = SelectedOrderQuantity(); // 확인 시점의 수량
-            var result = account.ExecuteMarketOrder(orderSide, selectedIndex, quantity, confirmed: true); // 최신 조건을 다시 검사하고 전량 체결
-            SetOrderConfirmationVisible(false); // 체결하거나 거절한 주문의 확인창 종료
-            lastFill = result.Error == MarketOrderError.None ? $"{engine.Quotes[selectedIndex].Ticker} {quantity:N0}주 {OrderSideText()} 체결 · {Won(result.UnitPrice)}/주" : null; // 실제 체결 종목과 가격 표시
+            var preview = PreviewOrderEntry(confirmingReservation, quantity); // 개장 전후 경계까지 포함한 마지막 검사
+            if (preview.Error != MarketOrderError.None) // 현재 조건에서 접수할 수 없는 경우
+            {
+                RefreshOrderPanel(); // 체결 없이 확인창에 실제 제한 표시
+                return; // 확인창을 닫거나 다시 확인할 때까지 대기
+            }
+            SetOrderConfirmationVisible(false); // 자산이 바뀌기 전에 확인창 종료
+            if (confirmingReservation) // 접수한 주문 종류를 기준으로 처리
+            {
+                var reservation = campaign.PlaceReservedOrder(orderSide, selectedIndex, quantity, out var id); // 다음 개장 예약과 준비금 확보
+                lastFill = reservation.Error == MarketOrderError.None ? $"#{id} 예약 접수 · 다음 09:00" : OrderFeedbackText(reservation.Error); // 체결과 구분되는 예약 접수 결과
+            }
+            else // 시장가 주문
+            {
+                var result = account.ExecuteMarketOrder(orderSide, selectedIndex, quantity, confirmed: true); // 확인 후 현재 틱 가격으로 전량 체결
+                lastFill = result.Error == MarketOrderError.None ? $"{engine.Quotes[selectedIndex].Ticker} {quantity:N0}주 {OrderSideText()} 체결 · {Won(result.UnitPrice)}/주" : OrderFeedbackText(result.Error); // 체결 종목과 가격 표시
+            }
             Refresh(); // 체결 직후 잔고와 종목 해금을 같은 화면에 반영
             EventSystem.current?.SetSelectedGameObject(orderSubmit.gameObject); // 주문 버튼 포커스 복원
         }
 
+        private MarketOrderPreview PreviewOrderEntry(bool reserved, int quantity) => reserved ? campaign.PreviewReservedOrder(orderSide, selectedIndex, quantity) : account.PreviewMarketOrder(orderSide, selectedIndex, quantity); // 주문 종류에 따라 검증할 계좌 방식
+
         private void RefreshOrderPanel() // 현재 시세와 주문 가능 상태 갱신
         {
+            var reserved = IsReservationMode; // 현재 양식의 시장가 또는 예약 상태
+            var buying = orderSide == OrderSide.Buy; // 현재 주문 방향
+            orderHeading.text = reserved ? "예약 주문" : "시장가 주문"; // 접수할 주문 종류 표시
             orderTicker.text = engine.Quotes[selectedIndex].Ticker; // 주문이 적용될 종목 코드
-            orderCash.text = Won(account.Cash); // 체결 후 즉시 반영되는 현재 현금
-            orderShares.text = account.GetShares(selectedIndex).ToString("N0", CultureInfo.InvariantCulture) + "주"; // 선택한 종목의 보유 수량
+            orderCash.text = Won(account.Cash); // 준비금을 제외한 사용 가능 현금
+            var available = account.GetAvailableShares(selectedIndex); // 예약에 묶이지 않은 주식
+            var owned = account.GetShares(selectedIndex); // 예약 수량을 포함한 실제 보유 주식
+            orderShares.text = available == owned ? $"{owned:N0}주" : $"{available:N0} / {owned:N0}주"; // 매도 가능 수량과 전체 보유 수량
             var quantity = SelectedOrderQuantity(); // 미리보기용 현재 입력 수량
-            var preview = account.PreviewMarketOrder(orderSide, selectedIndex, quantity); // 장중 시세 기준 예상 거래 결과
+            var preview = PreviewOrderEntry(reserved, quantity); // 장 상태에 맞는 시장가 미리보기나 예약 준비금
             var valid = preview.Error == MarketOrderError.None; // 입력과 잔고 한도를 통과한 주문
+            orderAmountCaption.text = reserved ? (buying ? "확보할 현금" : "종가 기준 금액") : "예상 체결액"; // 시가 준비금과 체결 대금 구분
+            orderCashAfterCaption.text = reserved ? "접수 후 현금" : "체결 후 현금"; // 자산 반영 시점 표시
             orderAmount.text = preview.Amount > 0 ? Won(preview.Amount) : "—"; // 유효한 원화 금액의 미리보기
             orderCashAfter.text = valid ? Won(preview.CashAfter) : "—"; // 체결 가능한 주문의 예상 잔고
-            var buying = orderSide == OrderSide.Buy; // 활성 탭의 매매 구분
             buyTab.targetGraphic.color = buying ? BuyButton : Row; // 매수 탭 선택 강조
             sellTab.targetGraphic.color = buying ? Row : SellButton; // 매도 탭 선택 강조
             orderSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 주문 방향에 맞춘 실행 버튼색
             orderSubmit.interactable = valid; // 거래 가능한 주문만 실행 허용
-            submitCaption.text = OrderSideText(); // 매매 방향 그대로 표시
+            submitCaption.text = reserved ? $"예약 {OrderSideText()}" : OrderSideText(); // 즉시 체결과 예약 접수 구분
             orderReceipt.text = lastFill ?? ""; // 이전 체결과 현재 주문 상태 동시 표시
             orderFeedback.color = valid ? Muted : CandlestickGraphic.Falling; // 유효한 안내와 거절 상태 구분
-            orderFeedback.text = OrderFeedbackText(preview.Error); // 현재 시장가 주문 조건
+            orderFeedback.text = valid && reserved ? "다음 거래일 09:00 시가에 체결됩니다." : OrderFeedbackText(preview.Error); // 주문 가능 여부와 시가 안내
             if (confirmingOrder) // 이미 열린 확인창만 갱신
             {
-                confirmationTitle.text = $"{OrderSideText()}하시겠습니까?"; // 현재 방향의 질문
+                var confirmation = confirmingReservation == reserved ? preview : PreviewOrderEntry(confirmingReservation, quantity); // 마감이나 개장 이후에도 원래 주문 종류 검사
+                var canConfirm = confirmation.Error == MarketOrderError.None; // 주문 종류가 유효한 조건인지 확인
+                var verb = confirmingReservation ? $"예약 {OrderSideText()}" : OrderSideText(); // 확인창을 열 때 선택한 종류와 방향
+                confirmationTitle.text = $"{verb}하시겠습니까?"; // 현재 주문에 대한 질문
                 var quote = engine.Quotes[selectedIndex]; // 확인창과 차트가 공유하는 최신 시세
-                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{Won(quote.Price)}/주   예상 체결액 {orderAmount.text}"; // 확인할 종목, 수량과 금액
-                confirmationStatus.text = valid ? "확인 시 현재 틱의 시세로 체결합니다." : orderFeedback.text; // 주문 가능 여부의 최신 표시
-                confirmationStatus.color = orderFeedback.color; // 배경과 동일한 거절 표시
+                var amount = confirmation.Amount > 0 ? Won(confirmation.Amount) : "—"; // 유효한 준비금 또는 미리보기 금액
+                var detail = confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 예약과 즉시 주문의 금액 차이
+                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}"; // 확인할 종목, 수량과 금액
+                confirmationStatus.text = canConfirm ? (confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
+                confirmationStatus.color = canConfirm ? Muted : CandlestickGraphic.Falling; // 확인창의 현재 오류 표시
                 confirmationSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 확인 방향의 색상
-                confirmationSubmit.interactable = valid; // 마감이나 현재가의 금액 부족 시 확인 차단
+                confirmationSubmit.interactable = canConfirm; // 조건을 벗어난 주문 확인 차단
+            }
+            if (showingReservationList) // 예약 내역 표시 여부
+            {
+                RefreshReservationList(); // 접수, 취소와 다음 개장의 변경 반영
             }
         }
 
         private static string OrderFeedbackText(MarketOrderError error) => error switch // 시장가 주문 안내와 거절 사유
         {
             MarketOrderError.MarketClosed => "장 마감으로 주문할 수 없습니다.", // 장 마감 안내
+            MarketOrderError.ReservationLocked => "장 마감 · 예약은 C등급부터 가능합니다.", // 기본 시장의 해금 조건 안내
+            MarketOrderError.ReservationMarketOpen => "예약은 장 마감 후에 접수합니다.", // 개장 이후 예약 접수 제한
+            MarketOrderError.ReservationFinalDay => "다음 거래일이 없어 예약할 수 없습니다.", // 최종 정산 상태 안내
             MarketOrderError.StockLocked => "아직 거래가 열리지 않은 종목입니다.", // 해금이 필요한 종목 안내
             MarketOrderError.InsufficientCash => "매수 가능한 현금이 부족합니다.", // 매수금 부족 안내
             MarketOrderError.InsufficientShares => "매도 가능한 보유 수량이 부족합니다.", // 보유량 부족 안내

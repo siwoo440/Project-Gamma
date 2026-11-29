@@ -66,6 +66,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal bool IsUpdating => advancing; // 시세 알림 중 날짜와 시계 변경 차단
         public event Action Ticked; // 전체 시세 갱신 완료 알림
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
+        internal int MaximumOpeningPrice(int stockIndex) => (int)Math.Min(int.MaxValue, Quotes[stockIndex].Price * 103L / 100L); // 현재 종가에서 가능한 다음 시가 상한
 
         public MarketEngine(int seed) : this(new Random(seed), MarketNews.PrototypeSchedule) // 09시 기준가와 뉴스 일정으로 시장 개장
         {
@@ -105,7 +106,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var gap = random.NextDouble() * 0.06d - 0.03d; // 전일 종가 기준 최대 3% 개장 갭
                 var price = Math.Round(close.Price * (1d + gap), MidpointRounding.AwayFromZero); // 원 단위 개장 가격
                 var lower = Math.Max(StockCatalog.All[index].PriceFloor, (close.Price * 97L + 99L) / 100L); // 종목 하한과 갭 하한 적용
-                var upper = Math.Min(int.MaxValue, close.Price * 103L / 100L); // 3% 상한을 지키도록 내림한 가격
+                var upper = MaximumOpeningPrice(index); // 예약 준비금 계산과 같은 시가 상한
                 openingPrices[index] = (int)Math.Max(lower, Math.Min(upper, price)); // 갭 범위 안의 당일 기준가 설정
                 open[index] = new StockQuote(close.Ticker, close.Name, openingPrices[index]); // 종목을 유지한 새 시가 준비
                 candleHistory[index].Clear(); // 당일 10분봉의 표시 이력 초기화

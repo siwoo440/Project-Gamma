@@ -18,7 +18,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         MarketClosed, // 장 마감 상태
         InsufficientCash, // 매수 현금 부족
         InsufficientShares, // 매도 보유량 부족
-        ConfirmationRequired // 주문 확정 필요
+        ConfirmationRequired, // 주문 확정 필요
+        ReservationLocked, // C등급 이전의 예약 제한
+        ReservationMarketOpen, // 장중에는 예약 접수 불가
+        ReservationFinalDay // 다음 거래일이 없는 최종 정산
     }
 
     public readonly struct MarketOrderPreview // 현재 틱의 주문 요약과 처리 상태
@@ -39,7 +42,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         }
     }
 
-    public sealed class MarketAccount // 모의 주문과 계좌 잔고
+    public sealed partial class MarketAccount // 모의 주문과 계좌 잔고
     {
         private readonly MarketEngine engine; // 현재 종목 시세와 장 상태
         private readonly long[] holdings; // 종목별 보유 주식 수
@@ -55,6 +58,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             this.engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 저장
             holdings = new long[engine.Quotes.Count]; // 잠긴 종목을 포함한 초기 보유량
             positionCost = new long[holdings.Length]; // 종목별 원가 계산 영역
+            reservedShares = new long[holdings.Length]; // 예약 매도로 묶일 수량의 영역
+            ReservedOrders = pendingReservations.AsReadOnly(); // 읽기 전용 대기 주문 목록
+            OpeningFills = openingFills.AsReadOnly(); // 읽기 전용 최근 개장 결과
         }
 
         public long GetShares(int stockIndex) => holdings[stockIndex]; // 시세 목록 순서에 따른 보유 주식 수 조회
@@ -67,6 +73,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return new MarketOrderPreview(MarketOrderError.MarketClosed); // 마감 상태 주문 거절
             }
+            return PreviewOrder(side, stockIndex, quantity, reserving: false); // 현재 틱 시세 기준 주문 검사
+        }
+
+        private MarketOrderPreview PreviewOrder(OrderSide side, int stockIndex, int quantity, bool reserving) // 시장가와 예약 주문의 공통 검사
+        {
             if (stockIndex < 0 || stockIndex >= holdings.Length) // 시세 목록에 종목이 있는지 확인
             {
                 return new MarketOrderPreview(MarketOrderError.UnknownStock); // 잘못된 종목 거절
@@ -85,19 +96,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
 
             var buying = side == OrderSide.Buy; // 매수 여부에 따른 잔고 방향
-            var price = engine.Quotes[stockIndex].Price; // 현재 틱의 주문 종목 가격
+            var price = reserving && buying ? engine.MaximumOpeningPrice(stockIndex) : engine.Quotes[stockIndex].Price; // 예약 매수는 시가 상한, 나머지는 현재 시세
             var amount = (long)price * quantity; // 원 단위 주문 금액
             if (buying && amount > Cash) // 매수에 사용할 수 있는 현금 확인
             {
                 return new MarketOrderPreview(MarketOrderError.InsufficientCash, price, amount); // 현금 한도 초과 거절
             }
-            if (!buying && quantity > holdings[stockIndex]) // 매도에 사용할 수 있는 보유 주식 확인
+            if (!buying && quantity > GetAvailableShares(stockIndex)) // 예약에 묶이지 않은 매도 가능 주식 확인
             {
                 return new MarketOrderPreview(MarketOrderError.InsufficientShares, price, amount); // 보유 수량 초과 거절
             }
 
-            var cashAfter = buying ? Cash - amount : Cash + amount; // 매수 차감 또는 매도 대금 반영
-            var needsConfirmation = filledOrderCount < 10 || (buying && cashAfter < price) || amount > GetAccountValue() * 0.30m; // 초반·전액·큰 주문의 확인 조건
+            var cashAfter = buying ? Cash - amount : reserving ? Cash : Cash + amount; // 예약 매도의 대금은 개장 체결 이후에 반영
+            var needsConfirmation = reserving || filledOrderCount < 10 || (buying && cashAfter < price) || amount > GetAccountValue() * 0.30m; // 예약·초반·전액·큰 주문의 확인 조건
             return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, needsConfirmation); // 계좌 변경 없는 주문 요약
         }
 
@@ -144,7 +155,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         internal long GetAccountValue() // 주문과 정산에 사용하는 총평가액 계산
         {
-            var value = Cash; // 현금 자산 반영
+            var value = Cash + ReservedCash; // 가용 현금과 예약 준비금의 합계
             for (var index = 0; index < holdings.Length; index++) // 보유 종목별 평가액 합산
             {
                 value += holdings[index] * engine.Quotes[index].Price; // 보유 주식의 현재 가치 반영

@@ -120,12 +120,40 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             TradingDay++; // 다음 거래일 번호 적용
             LateWake = lateWake; // 당일 늦은 기상 안내 여부 기록
+            Account.FillOpeningReservations(); // 첫 틱이나 늦잠 시세보다 먼저 시가로 예약 체결
             if (lateWake) // 자정 강제 취침 이후의 늦잠 확인
             {
                 Engine.AdvanceGameMinutes(LateWakeMinute - MarketEngine.OpeningMinute); // 기상 전 60분과 여섯 틱 처리
             }
             Changed?.Invoke(); // 다음 날 개장 또는 늦잠 이후 장중 시각 공개
             return true; // 날짜와 시장 전환 완료
+        }
+
+        public MarketOrderPreview PreviewReservedOrder(OrderSide side, int stockIndex, int quantity) => IsComplete ? new MarketOrderPreview(MarketOrderError.ReservationFinalDay) : Account.PreviewReservedOrder(side, stockIndex, quantity); // 다음 거래일과 계좌 접수 조건 확인
+
+        public MarketOrderPreview PlaceReservedOrder(OrderSide side, int stockIndex, int quantity, out long id) // 다음 거래일 예약 접수와 화면 갱신
+        {
+            id = 0; // 접수하지 않은 주문의 기본값
+            if (IsComplete) // 마지막 거래일 이후 접수 차단
+            {
+                return new MarketOrderPreview(MarketOrderError.ReservationFinalDay); // 준비금을 묶지 않고 거절
+            }
+            var result = Account.PlaceReservedOrder(side, stockIndex, quantity, out id); // 준비금과 다음 개장 주문 기록
+            if (result.Error == MarketOrderError.None) // 실제 예약된 주문만 알림
+            {
+                Changed?.Invoke(); // 가용 자산과 대기 목록 갱신
+            }
+            return result; // 접수 결과와 번호 전달
+        }
+
+        public bool CancelReservedOrder(long id) // 개별 예약 취소와 화면 갱신
+        {
+            if (!Account.CancelReservedOrder(id)) // 남아 있는 대기 주문인지 확인
+            {
+                return false; // 자산을 변경하지 않은 취소 실패
+            }
+            Changed?.Invoke(); // 반환된 준비금과 수량 표시
+            return true; // 선택한 예약 한 건만 취소
         }
 
         public bool TryPayInterest() // 정산 화면에서 첫 달 이자 납부
