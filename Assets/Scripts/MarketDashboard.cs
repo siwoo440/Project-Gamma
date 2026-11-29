@@ -88,6 +88,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildOrderPanel(frame); // 현재 종목의 오른쪽 주문 패널 생성
             BuildNewsBar(frame); // 거래 화면 아래의 장중 뉴스 바 생성
             BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
+            BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -122,12 +123,26 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             Destroy(font); // 동적으로 생성한 글꼴 해제
         }
 
-        private void Update() // 숫자 키로 종목 직접 전환
+        private void Update() // 방 이동과 종목의 키보드 조작
         {
+            if (showingRoom) // 시작 화면과 방 복귀 상태 확인
+            {
+                FocusRoomEntry(); // 키보드로 투자 화면을 열 수 있게 선택 위치 설정
+                return; // 방에서는 종목 단축키를 처리하지 않음
+            }
             var keyboard = Keyboard.current; // 현재 입력 키보드
-            if (keyboard == null || IsEnteringOrderQuantity) // 키보드 장치와 주문 수량 입력 상태 확인
+            if (keyboard == null) // 입력 키보드 장치 확인
             {
                 return; // 마우스 기본 선택 유지
+            }
+            if (keyboard.escapeKey.wasPressedThisFrame && roomFrame != null && !orderQuantity.isFocused && quantityEndFrame != Time.frameCount) // 주문 편집 종료 프레임을 제외한 뒤로 이동 확인
+            {
+                ShowRoom(true); // 현재 시장을 유지하며 방으로 돌아가기
+                return; // 같은 프레임의 종목 전환 입력 건너뛰기
+            }
+            if (IsEnteringOrderQuantity) // 수량 입력 선택 상태 확인
+            {
+                return; // 주문 수량을 종목 단축키로 처리하지 않음
             }
             for (var index = 0; index < Mathf.Min(StockKeys.Length, stockRows.Length); index++) // 현재 종목에 지정된 키 순회
             {
@@ -245,6 +260,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
             RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
             RefreshSettlement(); // 새로운 거래일과 장 마감 후 정산 반영
+            RefreshRoomHud(); // 방에서 공유하는 거래일과 계좌 정보 갱신
         }
 
         private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기

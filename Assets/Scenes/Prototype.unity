@@ -408,3 +408,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a639e09744cb427699d55e654261ee86, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  roomArtwork: {fileID: 467001, guid: 85c6a57461b1490cb4529f6c68e9da73, type: 3}
