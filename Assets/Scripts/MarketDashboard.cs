@@ -1,0 +1,270 @@
+using System; // 거래 시각 단위
+using System.Globalization; // 원화 표기의 숫자 형식
+using UnityEngine; // 씬 컴포넌트와 UI 좌표
+using UnityEngine.EventSystems; // 종목 버튼 입력 처리
+using UnityEngine.InputSystem; // 종목 전환 키 입력
+using UnityEngine.InputSystem.UI; // Unity UI의 입력 장치 연결
+using UnityEngine.SceneManagement; // 화면 캔버스의 씬 소속 지정
+using UnityEngine.UI; // 캔버스와 메뉴 위젯
+
+namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
+{
+    [RequireComponent(typeof(MarketSession))] // 같은 오브젝트의 시장 세션 연결
+    public sealed class MarketDashboard : MonoBehaviour // 시세와 종목 선택 화면
+    {
+        private const float PlotLeft = 28f; // 차트 왼쪽 여백
+        private const float PlotTop = 212f; // 차트 위쪽 여백
+        private const float PlotWidth = 866f; // 캔들 표시 너비
+        private const float PlotHeight = 266f; // 캔들 표시 높이
+        private static readonly Color32 Background = new Color32(12, 20, 31, 255); // 화면 배경색
+        private static readonly Color32 Panel = new Color32(17, 29, 44, 255); // 카드 배경색
+        private static readonly Color32 Row = new Color32(22, 37, 54, 255); // 일반 종목 버튼색
+        private static readonly Color32 ActiveRow = new Color32(29, 54, 74, 255); // 선택 종목 버튼색
+        private static readonly Color32 Border = new Color32(42, 61, 83, 255); // 구분선 색상
+        private static readonly Color32 Accent = new Color32(99, 203, 242, 255); // 선택 항목 강조색
+        private static readonly Color32 Foreground = new Color32(239, 246, 255, 255); // 기본 글자색
+        private static readonly Color32 Muted = new Color32(158, 180, 205, 255); // 보조 글자색
+        private static readonly Key[] StockKeys = { Key.Digit1, Key.Digit2, Key.Digit3 }; // 초기 종목의 직접 선택 키
+
+        private MarketEngine engine; // 씬에서 실행되는 가격 엔진
+        private Canvas canvas; // 대시보드의 화면 캔버스
+        private Font font; // 한글과 숫자 공통 글꼴
+        private Image[] stockRows; // 종목 버튼의 배경
+        private Image[] stockMarkers; // 선택 종목의 색상 막대
+        private Text[] stockPrices; // 목록의 종목별 현재가
+        private readonly Text[] axisLabels = new Text[CandlestickGraphic.GridIntervals + 1]; // 캔들 가격축 표시
+        private readonly Text[] candleValues = new Text[4]; // 시가·고가·저가·종가 표시
+        private Text marketClock; // 게임 내 현재 시각과 개장 상태
+        private Text selectedName; // 선택 종목명
+        private Text selectedTicker; // 선택 종목 코드
+        private Text selectedPrice; // 선택 종목의 현재가
+        private Text emptyChart; // 첫 봉을 기다리는 안내
+        private CandlestickGraphic chart; // 선택 종목의 차트
+        private int selectedIndex; // 현재 선택한 목록 번호
+
+        private void BuildDashboard() // 시장 연결과 화면 구성
+        {
+            engine = GetComponent<MarketSession>().Engine; // 현재 씬의 가격 엔진 사용
+            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20); // 운영체제 한글 글꼴과 대체 글꼴
+            var gameCanvas = new GameObject("Market Dashboard", typeof(RectTransform)); // 대시보드 화면 루트
+            SceneManager.MoveGameObjectToScene(gameCanvas, gameObject.scene); // 오버레이를 시장 씬의 최상위에 배치
+            gameCanvas.SetActive(false); // 화면 완성 후 활성화
+            canvas = gameCanvas.AddComponent<Canvas>(); // 화면용 캔버스 추가
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay; // 시장 장면 위에 UI 표시
+            var scaler = gameCanvas.AddComponent<CanvasScaler>(); // 화면 크기에 맞춘 배율 처리
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; // 해상도에 따른 일관된 배율
+            scaler.referenceResolution = new Vector2(1440f, 810f); // 대시보드의 기준 해상도
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // 다른 화면 비율에서도 화면 전체 유지
+            gameCanvas.AddComponent<GraphicRaycaster>(); // 화면 클릭을 종목 버튼에 전달
+
+            var full = (RectTransform)canvas.transform; // 화면 전체 좌표 영역
+            var backdrop = full.gameObject.AddComponent<Image>(); // 여백을 포함한 화면 배경
+            backdrop.color = Background; // 딥 네이비 배경 적용
+            backdrop.raycastTarget = false; // 배경 클릭 검사 제외
+            var frame = new GameObject("Dashboard Layout", typeof(RectTransform)).GetComponent<RectTransform>(); // 고정 비율의 내용 영역
+            frame.SetParent(full, false); // 화면 캔버스 아래 배치
+            frame.sizeDelta = scaler.referenceResolution; // 기준 해상도 크기 유지
+
+            if (EventSystem.current == null) // 씬의 입력 관리자 존재 확인
+            {
+                var input = new GameObject("Market Input"); // 화면 입력 관리자 오브젝트
+                input.transform.SetParent(full, false); // 대시보드와 같은 활성 범위에 배치
+                input.AddComponent<EventSystem>(); // 종목 버튼의 이벤트 처리
+                input.AddComponent<InputSystemUIInputModule>(); // 마우스와 키보드 입력 연결
+            }
+
+            Label(frame, "Project Gamma", "PROJECT GAMMA", 42, 33, 500, 48, 36, Foreground, bold: true); // 프로젝트 로고 텍스트
+            Label(frame, "Market subtitle", "모의 주식 시장", 44, 84, 500, 33, 20, Muted); // 화면의 역할 표시
+            marketClock = Label(frame, "Market clock", "", 760, 47, 638, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
+            Block(frame, "Header divider", 42, 139, 1356, 1, Border); // 헤더 구분선
+            BuildStockList(frame); // 왼쪽 종목 목록 생성
+            BuildStockChart(frame); // 선택 종목의 오른쪽 차트 생성
+        }
+
+        private void OnEnable() // 대시보드 표시와 실시간 시세 연결
+        {
+            if (engine == null) // 첫 활성화 또는 스크립트 재컴파일 확인
+            {
+                ReleaseDashboard(); // 이전 컴파일에서 남은 화면 정리
+                BuildDashboard(); // 현재 시장 상태와 버튼 이벤트 연결
+            }
+            canvas.gameObject.SetActive(true); // 대시보드와 입력 활성화
+            engine.Ticked += Refresh; // 시장 틱마다 화면 갱신
+            Refresh(); // 최신 스냅숏으로 즉시 표시
+        }
+
+        private void OnDisable() // 대시보드 정지와 이벤트 회수
+        {
+            engine.Ticked -= Refresh; // 비활성 화면의 시세 구독 해제
+            if (canvas != null) // 씬 정리로 캔버스가 사라진 상태 확인
+            {
+                canvas.gameObject.SetActive(false); // 화면과 클릭 대상 숨김
+            }
+        }
+
+        private void OnDestroy() => ReleaseDashboard(); // 화면 컴포넌트 제거 시 소유 객체 정리
+
+        private void ReleaseDashboard() // 대시보드가 만든 객체 정리
+        {
+            if (canvas != null) // 먼저 해제된 자식 캔버스 확인
+            {
+                Destroy(canvas.gameObject); // 동적으로 생성한 캔버스 해제
+            }
+            Destroy(font); // 동적으로 생성한 글꼴 해제
+        }
+
+        private void Update() // 숫자 키로 종목 직접 전환
+        {
+            var keyboard = Keyboard.current; // 현재 입력 키보드
+            if (keyboard == null) // 키보드 장치가 없는 경우 확인
+            {
+                return; // 마우스 기본 선택 유지
+            }
+            for (var index = 0; index < Mathf.Min(StockKeys.Length, stockRows.Length); index++) // 현재 종목에 지정된 키 순회
+            {
+                if (keyboard[StockKeys[index]].wasPressedThisFrame) // 해당 종목의 눌린 키 확인
+                {
+                    SelectStock(index); // 마우스와 같은 경로로 종목 선택
+                }
+            }
+        }
+
+        private void BuildStockList(RectTransform frame) // 종목 목록과 선택 버튼 구성
+        {
+            var list = Block(frame, "Stock list", 42, 170, 320, 568, Panel).rectTransform; // 왼쪽 종목 패널
+            Label(list, "List heading", "종목 목록", 20, 22, 280, 40, 23, Foreground, bold: true); // 종목 목록 제목
+            stockRows = new Image[engine.Quotes.Count]; // 종목 수만큼 버튼 보관
+            stockMarkers = new Image[engine.Quotes.Count]; // 종목 수만큼 선택 표시 보관
+            stockPrices = new Text[engine.Quotes.Count]; // 종목 수만큼 가격 표시 보관
+            for (var index = 0; index < engine.Quotes.Count; index++) // 등록된 시장 종목 순회
+            {
+                var quote = engine.Quotes[index]; // 첫 화면의 이름과 티커
+                var stockIndex = index; // 콜백용 종목 번호 보관
+                var row = Block(list, $"Select {quote.Ticker}", 16, 80 + index * 105, 288, 91, Row); // 클릭 가능한 종목 상자
+                stockRows[index] = row; // 선택 상태 변경용 배경 보관
+                row.raycastTarget = true; // 종목 상자의 입력 허용
+                var button = row.gameObject.AddComponent<Button>(); // 기본 버튼 조작 연결
+                button.targetGraphic = row; // 포커스와 클릭 효과 연결
+                button.onClick.AddListener(() => SelectStock(stockIndex)); // 차트로 종목 선택 전달
+                stockMarkers[index] = Block(row.rectTransform, "Selection marker", 0, 0, 3, 91, Accent); // 선택 종목의 왼쪽 강조선
+                Label(row.rectTransform, "Ticker", $"{index + 1:D2}   {quote.Ticker}", 14, 10, 250, 26, 15, Muted, bold: true); // 목록 번호와 티커
+                Label(row.rectTransform, "Company", quote.Name, 14, 42, 158, 35, 19, Foreground, bold: true); // 종목명
+                stockPrices[index] = Label(row.rectTransform, "Quote", "", 167, 43, 107, 33, 19, Foreground, TextAnchor.MiddleRight, true); // 목록 현재가
+            }
+            Block(list, "Input divider", 20, 500, 280, 1, Border); // 조작 도움말 위 구분선
+            Label(list, "Stock controls", "종목 전환   클릭 또는 숫자 키 1–3", 20, 511, 280, 36, 15, Muted); // 종목 전환 조작법
+        }
+
+        private void BuildStockChart(RectTransform frame) // 현재가와 OHLC 및 캔들 영역 구성
+        {
+            var panel = Block(frame, "Stock chart panel", 382, 170, 1016, 568, Panel).rectTransform; // 오른쪽 가격 차트 패널
+            selectedName = Label(panel, "Selected company", "", 28, 20, 540, 48, 31, Foreground, bold: true); // 선택 종목명 표시
+            selectedTicker = Label(panel, "Selected ticker", "", 28, 70, 400, 30, 18, Muted, bold: true); // 선택 종목 코드 표시
+            selectedPrice = Label(panel, "Selected quote", "", 630, 20, 358, 48, 32, Foreground, TextAnchor.MiddleRight, true); // 선택 종목 현재가 표시
+            Label(panel, "Quote caption", "현재가", 630, 70, 358, 30, 17, Muted, TextAnchor.MiddleRight); // 표시 가격의 의미
+            Block(panel, "Quote divider", 28, 115, 960, 1, Border); // 시세와 OHLC 구분선
+
+            var captions = new[] { "시가", "고가", "저가", "종가" }; // 네 개의 봉 가격 이름
+            for (var index = 0; index < captions.Length; index++) // 각 가격 항목 배치
+            {
+                var left = 28 + 149 * index; // 항목별 일정한 가로 위치
+                Label(panel, $"{captions[index]} caption", captions[index], left, 130, 120, 25, 15, Muted); // 가격의 역할 표시
+                candleValues[index] = Label(panel, captions[index], "", left, 154, 125, 36, 21, Foreground, bold: true); // 가장 최근 봉의 가격 값
+            }
+            Block(panel, "Interval badge", 896, 145, 92, 36, ActiveRow); // 봉 단위 표시 영역
+            Label(panel, "Interval", "10분봉", 896, 145, 92, 36, 16, Accent, TextAnchor.MiddleCenter, true); // 현재 사용 중인 봉 단위
+
+            chart = Place<CandlestickGraphic>(panel, "Candles", PlotLeft, PlotTop, PlotWidth, PlotHeight); // 종목별 캔들 그래픽 영역
+            chart.raycastTarget = false; // 그래프의 클릭 가로채기 방지
+            for (var index = 0; index < axisLabels.Length; index++) // 가격축 눈금 표시 준비
+            {
+                var top = PlotTop + PlotHeight * (1f - index / (float)CandlestickGraphic.GridIntervals) - 13f; // 격자선과 맞춘 가격 라벨 위치
+                axisLabels[index] = Label(panel, $"Price axis {index}", "", 900, top, 88, 26, 15, Muted, TextAnchor.MiddleRight); // 오른쪽 가격 눈금
+            }
+            foreach (var tick in CandlestickGraphic.TimeGridTicks) // 시간축의 선택된 경계 배치
+            {
+                var x = PlotLeft + PlotWidth * tick / MarketEngine.TicksPerSession; // 표기에 대응하는 가격 차트 위치
+                var time = MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(tick * MarketEngine.MinutesPerTick)); // 눈금의 게임 안 시각
+                Label(panel, $"Time axis {tick}", TimeText(time), x - 27f, 486, 54, 26, 15, Muted, TextAnchor.MiddleCenter); // 시각 눈금 표시
+            }
+            emptyChart = Label(panel, "Empty chart", "첫 10분봉 대기 중", PlotLeft, PlotTop, PlotWidth, PlotHeight, 22, Muted, TextAnchor.MiddleCenter); // 첫 틱 전 차트 안내
+            Label(panel, "Rising legend", "■ 상승", 28, 522, 96, 25, 15, CandlestickGraphic.Rising); // 상승봉 범례
+            Label(panel, "Falling legend", "■ 하락", 124, 522, 96, 25, 15, CandlestickGraphic.Falling); // 하락봉 범례
+            Label(panel, "Flat legend", "■ 보합", 220, 522, 96, 25, 15, CandlestickGraphic.Flat); // 보합봉 범례
+        }
+
+        private void SelectStock(int index) // 마우스와 키보드 공통 종목 전환
+        {
+            selectedIndex = index; // 활성 종목 번호 변경
+            Refresh(); // 저장된 해당 종목 캔들과 현재가 즉시 표시
+        }
+
+        private void Refresh() // 현재 시장 상태와 선택 종목 화면 갱신
+        {
+            marketClock.text = $"{TimeText(engine.MarketTime)}    {(engine.IsOpen ? "장중" : "장 마감")}"; // 현재 시각과 개장 상태
+            for (var index = 0; index < stockRows.Length; index++) // 목록의 모든 종목 갱신
+            {
+                var selected = index == selectedIndex; // 선택 종목 확인
+                stockRows[index].color = selected ? ActiveRow : Row; // 선택된 종목 배경 강조
+                stockMarkers[index].enabled = selected; // 선택된 종목의 강조선만 표시
+                stockPrices[index].text = Won(engine.Quotes[index].Price); // 현재가 갱신
+            }
+
+            var quote = engine.Quotes[selectedIndex]; // 선택한 종목의 현재 시세
+            var history = engine.GetCandles(selectedIndex); // 다른 종목과 구별되는 10분봉 이력
+            selectedName.text = quote.Name; // 선택 종목명 갱신
+            selectedTicker.text = quote.Ticker; // 선택 티커 갱신
+            selectedPrice.text = Won(quote.Price); // 선택 현재가 갱신
+            chart.Show(history, quote.Price); // 올바른 이력과 가격축 연결
+            for (var index = 0; index < axisLabels.Length; index++) // 새 가격축의 모든 라벨 갱신
+            {
+                axisLabels[index].text = Won(chart.GetGridPrice(index)); // 차트 눈금과 같은 가격 표시
+            }
+
+            var hasCandle = history.Count > 0; // 완성된 봉 존재 여부
+            var latest = hasCandle ? history[history.Count - 1] : default; // 선택 종목의 최근 봉
+            emptyChart.enabled = !hasCandle; // 첫 봉 이전에만 기다림 안내 표시
+            candleValues[0].text = hasCandle ? Won(latest.Open) : "—"; // 최근 봉 시작 가격
+            candleValues[1].text = hasCandle ? Won(latest.High) : "—"; // 최근 봉 관측 최고가
+            candleValues[2].text = hasCandle ? Won(latest.Low) : "—"; // 최근 봉 관측 최저가
+            candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
+        }
+
+        private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기
+
+        private static string Won(int price) => "₩" + price.ToString("N0", CultureInfo.InvariantCulture); // 세 자릿수 천 단위 구분 원화
+
+        private Image Block(RectTransform parent, string name, float x, float y, float width, float height, Color tint) // 단색 배경 또는 구분선 생성
+        {
+            var image = Place<Image>(parent, name, x, y, width, height); // 배경 사각형 좌표
+            image.color = tint; // 단색 배경 적용
+            image.raycastTarget = false; // 일반 배경의 클릭 검사 제외
+            return image; // 자식 배치 또는 효과 변경용 배경 전달
+        }
+
+        private Text Label(RectTransform parent, string name, string value, float x, float y, float width, float height, int size, Color tint, TextAnchor alignment = TextAnchor.MiddleLeft, bool bold = false) // 동일한 글꼴의 화면 텍스트 생성
+        {
+            var label = Place<Text>(parent, name, x, y, width, height); // 텍스트 박스 배치
+            label.font = font; // 공통 화면 글꼴 적용
+            label.fontSize = size; // 정보 위계에 맞춘 크기 설정
+            label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal; // 주요 정보의 굵기 강조
+            label.text = value; // 표시할 문자열 지정
+            label.color = tint; // 화면 텍스트 색상 지정
+            label.alignment = alignment; // 지정한 방향으로 정렬
+            label.raycastTarget = false; // 버튼 위 텍스트의 클릭 가로채기 방지
+            return label; // 이후 값을 갱신할 텍스트 전달
+        }
+
+        private static T Place<T>(RectTransform parent, string name, float x, float y, float width, float height) where T : Graphic // 왼쪽 위 기준 사각형 그래픽 배치
+        {
+            var item = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>(); // UI 좌표를 갖춘 오브젝트
+            item.SetParent(parent, false); // 지정한 UI 패널 아래 배치
+            item.anchorMin = new Vector2(0f, 1f); // 부모 왼쪽 위 최소 앵커
+            item.anchorMax = item.anchorMin; // 부모 왼쪽 위 최대 앵커
+            item.pivot = item.anchorMin; // 왼쪽 위 중심점으로 위치 고정
+            item.anchoredPosition = new Vector2(x, -y); // 아래로 증가하는 화면 좌표 적용
+            item.sizeDelta = new Vector2(width, height); // 고정 기준 크기 지정
+            return item.gameObject.AddComponent<T>(); // 지정한 그래픽 부착과 반환
+        }
+    }
+}
