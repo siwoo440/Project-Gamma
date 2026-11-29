@@ -15,6 +15,7 @@ internal static class Program // 검증 실행 진입점
         CheckCallbackReentry(); // 가격 알림 중 재진입 확인
         CheckCandlesFollowEveryStock(); // 종목별 10분봉의 가격과 시각 확인
         CheckCandlesAcrossCatchUpAndClose(); // 지연 프레임과 장 마감의 이력 확인
+        MarketAccountChecks.Run(); // 시장가 주문과 잔고 검증
         Console.WriteLine("가격 엔진 검증 7개 통과"); // 검증 결과 표시
         Console.WriteLine("캔들 이력 검증 2개 통과"); // 캔들 검증 결과 표시
     }

@@ -10,11 +10,11 @@ using UnityEngine.UI; // 캔버스와 메뉴 위젯
 namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
     [RequireComponent(typeof(MarketSession))] // 같은 오브젝트의 시장 세션 연결
-    public sealed class MarketDashboard : MonoBehaviour // 시세와 종목 선택 화면
+    public sealed partial class MarketDashboard : MonoBehaviour // 시세와 종목 선택 화면
     {
         private const float PlotLeft = 28f; // 차트 왼쪽 여백
         private const float PlotTop = 212f; // 차트 위쪽 여백
-        private const float PlotWidth = 866f; // 캔들 표시 너비
+        private const float PlotWidth = 572f; // 주문 패널을 제외한 캔들 너비
         private const float PlotHeight = 266f; // 캔들 표시 높이
         private static readonly Color32 Background = new Color32(12, 20, 31, 255); // 화면 배경색
         private static readonly Color32 Panel = new Color32(17, 29, 44, 255); // 카드 배경색
@@ -44,7 +44,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildDashboard() // 시장 연결과 화면 구성
         {
-            engine = GetComponent<MarketSession>().Engine; // 현재 씬의 가격 엔진 사용
+            var session = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
+            engine = session.Engine; // 현재 씬의 가격 엔진 사용
+            account = session.Account; // 현재 씬의 주문 계좌 사용
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 20); // 운영체제 한글 글꼴과 대체 글꼴
             var gameCanvas = new GameObject("Market Dashboard", typeof(RectTransform)); // 대시보드 화면 루트
             SceneManager.MoveGameObjectToScene(gameCanvas, gameObject.scene); // 오버레이를 시장 씬의 최상위에 배치
@@ -78,7 +80,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             marketClock = Label(frame, "Market clock", "", 760, 47, 638, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
             Block(frame, "Header divider", 42, 139, 1356, 1, Border); // 헤더 구분선
             BuildStockList(frame); // 왼쪽 종목 목록 생성
-            BuildStockChart(frame); // 선택 종목의 오른쪽 차트 생성
+            BuildStockChart(frame); // 선택 종목의 가운데 차트 생성
+            BuildOrderPanel(frame); // 현재 종목의 오른쪽 주문 패널 생성
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -116,7 +119,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void Update() // 숫자 키로 종목 직접 전환
         {
             var keyboard = Keyboard.current; // 현재 입력 키보드
-            if (keyboard == null) // 키보드 장치가 없는 경우 확인
+            if (keyboard == null || IsEnteringOrderQuantity) // 키보드 장치와 주문 수량 입력 상태 확인
             {
                 return; // 마우스 기본 선택 유지
             }
@@ -131,8 +134,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildStockList(RectTransform frame) // 종목 목록과 선택 버튼 구성
         {
-            var list = Block(frame, "Stock list", 42, 170, 320, 568, Panel).rectTransform; // 왼쪽 종목 패널
-            Label(list, "List heading", "종목 목록", 20, 22, 280, 40, 23, Foreground, bold: true); // 종목 목록 제목
+            var list = Block(frame, "Stock list", 42, 170, 268, 568, Panel).rectTransform; // 왼쪽 종목 패널
+            Label(list, "List heading", "종목 목록", 20, 22, 228, 40, 23, Foreground, bold: true); // 종목 목록 제목
             stockRows = new Image[engine.Quotes.Count]; // 종목 수만큼 버튼 보관
             stockMarkers = new Image[engine.Quotes.Count]; // 종목 수만큼 선택 표시 보관
             stockPrices = new Text[engine.Quotes.Count]; // 종목 수만큼 가격 표시 보관
@@ -140,46 +143,46 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var quote = engine.Quotes[index]; // 첫 화면의 이름과 티커
                 var stockIndex = index; // 콜백용 종목 번호 보관
-                var row = Block(list, $"Select {quote.Ticker}", 16, 80 + index * 105, 288, 91, Row); // 클릭 가능한 종목 상자
+                var row = Block(list, $"Select {quote.Ticker}", 16, 80 + index * 105, 236, 91, Row); // 클릭 가능한 종목 상자
                 stockRows[index] = row; // 선택 상태 변경용 배경 보관
                 row.raycastTarget = true; // 종목 상자의 입력 허용
                 var button = row.gameObject.AddComponent<Button>(); // 기본 버튼 조작 연결
                 button.targetGraphic = row; // 포커스와 클릭 효과 연결
                 button.onClick.AddListener(() => SelectStock(stockIndex)); // 차트로 종목 선택 전달
                 stockMarkers[index] = Block(row.rectTransform, "Selection marker", 0, 0, 3, 91, Accent); // 선택 종목의 왼쪽 강조선
-                Label(row.rectTransform, "Ticker", $"{index + 1:D2}   {quote.Ticker}", 14, 10, 250, 26, 15, Muted, bold: true); // 목록 번호와 티커
-                Label(row.rectTransform, "Company", quote.Name, 14, 42, 158, 35, 19, Foreground, bold: true); // 종목명
-                stockPrices[index] = Label(row.rectTransform, "Quote", "", 167, 43, 107, 33, 19, Foreground, TextAnchor.MiddleRight, true); // 목록 현재가
+                Label(row.rectTransform, "Ticker", $"{index + 1:D2}   {quote.Ticker}", 14, 10, 208, 26, 15, Muted, bold: true); // 목록 번호와 티커
+                Label(row.rectTransform, "Company", quote.Name, 14, 42, 120, 35, 18, Foreground, bold: true); // 종목명
+                stockPrices[index] = Label(row.rectTransform, "Quote", "", 134, 43, 88, 33, 18, Foreground, TextAnchor.MiddleRight, true); // 목록 현재가
             }
-            Block(list, "Input divider", 20, 500, 280, 1, Border); // 조작 도움말 위 구분선
-            Label(list, "Stock controls", "종목 전환   클릭 또는 숫자 키 1–3", 20, 511, 280, 36, 15, Muted); // 종목 전환 조작법
+            Block(list, "Input divider", 20, 500, 228, 1, Border); // 조작 도움말 위 구분선
+            Label(list, "Stock controls", "클릭 또는 숫자 키 1–3", 20, 511, 228, 36, 15, Muted); // 종목 전환 조작법
         }
 
         private void BuildStockChart(RectTransform frame) // 현재가와 OHLC 및 캔들 영역 구성
         {
-            var panel = Block(frame, "Stock chart panel", 382, 170, 1016, 568, Panel).rectTransform; // 오른쪽 가격 차트 패널
-            selectedName = Label(panel, "Selected company", "", 28, 20, 540, 48, 31, Foreground, bold: true); // 선택 종목명 표시
-            selectedTicker = Label(panel, "Selected ticker", "", 28, 70, 400, 30, 18, Muted, bold: true); // 선택 종목 코드 표시
-            selectedPrice = Label(panel, "Selected quote", "", 630, 20, 358, 48, 32, Foreground, TextAnchor.MiddleRight, true); // 선택 종목 현재가 표시
-            Label(panel, "Quote caption", "현재가", 630, 70, 358, 30, 17, Muted, TextAnchor.MiddleRight); // 표시 가격의 의미
-            Block(panel, "Quote divider", 28, 115, 960, 1, Border); // 시세와 OHLC 구분선
+            var panel = Block(frame, "Stock chart panel", 330, 170, 730, 568, Panel).rectTransform; // 가운데 가격 차트 패널
+            selectedName = Label(panel, "Selected company", "", 28, 20, 420, 48, 31, Foreground, bold: true); // 선택 종목명 표시
+            selectedTicker = Label(panel, "Selected ticker", "", 28, 70, 320, 30, 18, Muted, bold: true); // 선택 종목 코드 표시
+            selectedPrice = Label(panel, "Selected quote", "", 462, 20, 240, 48, 32, Foreground, TextAnchor.MiddleRight, true); // 선택 종목 현재가 표시
+            Label(panel, "Quote caption", "현재가", 462, 70, 240, 30, 17, Muted, TextAnchor.MiddleRight); // 표시 가격의 의미
+            Block(panel, "Quote divider", 28, 115, 674, 1, Border); // 시세와 OHLC 구분선
 
             var captions = new[] { "시가", "고가", "저가", "종가" }; // 네 개의 봉 가격 이름
             for (var index = 0; index < captions.Length; index++) // 각 가격 항목 배치
             {
-                var left = 28 + 149 * index; // 항목별 일정한 가로 위치
-                Label(panel, $"{captions[index]} caption", captions[index], left, 130, 120, 25, 15, Muted); // 가격의 역할 표시
-                candleValues[index] = Label(panel, captions[index], "", left, 154, 125, 36, 21, Foreground, bold: true); // 가장 최근 봉의 가격 값
+                var left = 28 + 132 * index; // 항목별 일정한 가로 위치
+                Label(panel, $"{captions[index]} caption", captions[index], left, 130, 110, 25, 15, Muted); // 가격의 역할 표시
+                candleValues[index] = Label(panel, captions[index], "", left, 154, 112, 36, 21, Foreground, bold: true); // 가장 최근 봉의 가격 값
             }
-            Block(panel, "Interval badge", 896, 145, 92, 36, ActiveRow); // 봉 단위 표시 영역
-            Label(panel, "Interval", "10분봉", 896, 145, 92, 36, 16, Accent, TextAnchor.MiddleCenter, true); // 현재 사용 중인 봉 단위
+            Block(panel, "Interval badge", 610, 145, 92, 36, ActiveRow); // 봉 단위 표시 영역
+            Label(panel, "Interval", "10분봉", 610, 145, 92, 36, 16, Accent, TextAnchor.MiddleCenter, true); // 현재 사용 중인 봉 단위
 
             chart = Place<CandlestickGraphic>(panel, "Candles", PlotLeft, PlotTop, PlotWidth, PlotHeight); // 종목별 캔들 그래픽 영역
             chart.raycastTarget = false; // 그래프의 클릭 가로채기 방지
             for (var index = 0; index < axisLabels.Length; index++) // 가격축 눈금 표시 준비
             {
                 var top = PlotTop + PlotHeight * (1f - index / (float)CandlestickGraphic.GridIntervals) - 13f; // 격자선과 맞춘 가격 라벨 위치
-                axisLabels[index] = Label(panel, $"Price axis {index}", "", 900, top, 88, 26, 15, Muted, TextAnchor.MiddleRight); // 오른쪽 가격 눈금
+                axisLabels[index] = Label(panel, $"Price axis {index}", "", 614, top, 88, 26, 15, Muted, TextAnchor.MiddleRight); // 오른쪽 가격 눈금
             }
             foreach (var tick in CandlestickGraphic.TimeGridTicks) // 시간축의 선택된 경계 배치
             {
@@ -195,7 +198,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void SelectStock(int index) // 마우스와 키보드 공통 종목 전환
         {
+            if (selectedIndex == index) // 현재 종목을 다시 선택한 경우 확인
+            {
+                return; // 같은 종목의 주문 입력 상태 보존
+            }
             selectedIndex = index; // 활성 종목 번호 변경
+            ResetOrderIntent(); // 새 종목 선택 전 기존 확정 상태 해제
             Refresh(); // 저장된 해당 종목 캔들과 현재가 즉시 표시
         }
 
@@ -228,11 +236,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             candleValues[1].text = hasCandle ? Won(latest.High) : "—"; // 최근 봉 관측 최고가
             candleValues[2].text = hasCandle ? Won(latest.Low) : "—"; // 최근 봉 관측 최저가
             candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
+            RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
         }
 
         private static string TimeText(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture); // 24시간 시각 표기
 
-        private static string Won(int price) => "₩" + price.ToString("N0", CultureInfo.InvariantCulture); // 세 자릿수 천 단위 구분 원화
+        private static string Won(long price) => "₩" + price.ToString("N0", CultureInfo.InvariantCulture); // 세 자릿수 천 단위 구분 원화
 
         private Image Block(RectTransform parent, string name, float x, float y, float width, float height, Color tint) // 단색 배경 또는 구분선 생성
         {
