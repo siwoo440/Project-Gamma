@@ -314,7 +314,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var side = trade.Side == OrderSide.Buy ? "매수" : "매도"; // 체결 방향 표시
                 row[0].text = TradeDateText(trade.Timestamp); // 거래일과 시각 표시
                 row[1].text = engine.Quotes[trade.StockIndex].Ticker; // 선택한 체결 종목
-                row[2].text = trade.Kind == MarketTradeKind.OpeningReservation ? "시가 " + side : side; // 예약과 일반 체결 구분
+                row[2].text = trade.Kind switch // 실제 체결 경로와 매매 방향 표시
+                {
+                    MarketTradeKind.OpeningReservation => "시가 " + side, // 다음 날 시가에 체결한 예약
+                    MarketTradeKind.ForcedSale => "강제 매도", // 이자 부족 시 강제로 체결한 매도
+                    _ => side // 일반 시장가 주문 방향
+                };
                 row[3].text = $"{trade.Quantity:N0}주"; // 체결 주식 수
                 row[4].text = Won(trade.UnitPrice); // 실제 거래 단가
                 row[5].text = Won(trade.Fee); // 실제 수수료

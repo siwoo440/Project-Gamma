@@ -120,12 +120,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return new MarketOrderPreview(MarketOrderError.InsufficientShares, price, amount, fee: fee); // 보유 수량 초과 거절
             }
 
-            var cost = buying ? amount + fee : RoundWon((decimal)positionCost[stockIndex] * quantity / holdings[stockIndex]); // 매수 원가 또는 매도 수량의 평균 원가
-            var gain = buying ? 0L : amount - cost; // 매도 수수료 차감 전 이익
-            var tax = RoundWon(Math.Max(0L, gain) * 0.22m); // 양수인 매도 이익에만 22% 과세
-            var cashAfter = buying ? Cash - cost : reserving ? Cash : Cash + amount - fee - tax; // 수수료와 세금을 포함한 현금 변동
-            var needsConfirmation = reserving || filledOrderCount < 10 || (buying && cashAfter < price + RoundWon(price * FeeRate)) || amount > GetAccountValue() * 0.30m; // 한 주 추가 매수와 주문 규모를 포함한 확인 조건
-            return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, needsConfirmation, fee, tax, buying ? 0L : gain - fee - tax, cost); // 수수료와 세금 및 원가를 포함한 미리보기
+            var needsConfirmation = reserving || filledOrderCount < 10 || (buying && Cash - amount - fee < price + RoundWon(price * FeeRate)) || amount > GetAccountValue() * 0.30m; // 한 주 추가 매수와 주문 규모를 포함한 확인 조건
+            return buying ? new MarketOrderPreview(MarketOrderError.None, price, amount, Cash - amount - fee, needsConfirmation, fee, costBasis: amount + fee) : CalculateSale(stockIndex, quantity, price, needsConfirmation, reserving); // 매수 또는 매도에 해당하는 체결 비용 계산
+        }
+
+        private MarketOrderPreview CalculateSale(int stockIndex, int quantity, int price, bool confirmation = false, bool reserving = false) // 일반 주문과 강제 매도의 공통 매도 계산
+        {
+            var amount = (long)price * quantity; // 매도 주식과 체결가의 총 대금
+            var cost = RoundWon((decimal)positionCost[stockIndex] * quantity / holdings[stockIndex]); // 매도한 수량에 해당하는 보유 원가
+            var gain = amount - cost; // 수수료를 제외할 때의 매도 이익
+            var fee = RoundWon(amount * FeeRate); // 체결가를 기준으로 매도 수수료 계산
+            var tax = RoundWon(Math.Max(0L, gain) * 0.22m); // 이익에만 적용하는 양도소득세
+            var cashAfter = reserving ? Cash : Cash + amount - fee - tax; // 실제 체결의 수령액을 더한 잔고
+            return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, confirmation, fee, tax, gain - fee - tax, cost); // 최종 잔고와 실현 손익 전달
         }
 
         public MarketOrderPreview ExecuteMarketOrder(OrderSide side, int stockIndex, int quantity, bool confirmed = false) => ExecuteOrder(side, stockIndex, quantity, confirmed, MarketTradeKind.Market); // 현재가로 장중 시장가 체결
@@ -146,9 +153,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return order; // 실제 체결 가격과 잔고 반환
         }
 
-        private void ApplyExecution(OrderSide side, int stockIndex, int quantity, MarketOrderPreview order, MarketTradeKind kind) // 체결 후 보유량과 잔고 및 원장 반영
+        private void ApplyExecution(OrderSide side, int stockIndex, int quantity, MarketOrderPreview order, MarketTradeKind kind, TradeTimestamp? executedAt = null) // 체결 후 보유량과 잔고 및 원장 반영
         {
-            var timestamp = new TradeTimestamp(engine.TradingDay, engine.TradingMinute); // 체결 시점의 분과 거래일
+            var timestamp = executedAt ?? new TradeTimestamp(engine.TradingDay, engine.TradingMinute); // 장중 또는 생활 중의 실제 체결 시점
             var holdingMinutes = 0; // 매수 기록에는 보유 기간 미적용
             if (side == OrderSide.Buy) // 매입 원가와 수량 추가
             {

@@ -9,7 +9,9 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
         CheckHoldingsPricesAndDailyRange(); // 보유량과 다음 거래일 시가 기준 검증
         CheckInterestPayment(); // 첫 달 이자 납부와 중복 차감 방지 검증
         CheckInsufficientCashAndOverdue(); // 현금 부족과 미납 기한 검증
-        Console.WriteLine("거래일·정산 검증 4개 통과"); // 거래일 검증 결과 출력
+        CheckLiquidationAndSettlement(); // 강제 매도의 가격과 자산 정산 검증
+        CheckInterestAcrossMonths(); // 다음 달 이자 가산과 연체 초기화 검증
+        Console.WriteLine("거래일·정산 검증 6개 통과"); // 거래일 검증 결과 출력
     }
 
     private static void CheckTwentyDays() // 완전한 20거래일과 종료 경계 확인
@@ -98,10 +100,53 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
         {
             Close(campaign); // 생활비와 이자 납부 가능 상태 확인
             Require(campaign.LastSettlement.LivingCostPaid == 0 && campaign.Account.Cash == 20025 && campaign.Account.GetShares(1) == 199, "생활비 부족이 잔고나 보유 주식을 변경"); // 현금이 부족할 때 잔고와 수량 보존 확인
-            Require(!campaign.TryPayInterest() && !campaign.InterestOverdue, "납부 가능 기간의 부족 처리 또는 연체 표시 오류"); // 이자 차감 실패와 납부 기간 유지 확인
+            Require(campaign.InterestPaymentAvailable && !campaign.InterestOverdue && campaign.LivingCostMissedStreak == day, "납부 기간 또는 생활비 연속 미납 표시 오류"); // 납부를 시도하기 전의 경고와 날짜 확인
             campaign.TrySleep(); // 다음 날짜까지 진행
         }
-        Require(campaign.TradingDay == 6 && campaign.InterestOverdue && !campaign.TryPayInterest(), "5거래일 이후 미납 판정 실패"); // 미납 기한 경계 확인
+        Require(campaign.TradingDay == 6 && campaign.InterestOverdue && campaign.ConsecutiveOverdue == 1 && !campaign.TryPayInterest(), "5거래일 이후 미납 판정 실패"); // 미납 기한 경계 확인
+    }
+
+    private static void CheckLiquidationAndSettlement() // 납부 부족분만 정확히 매도하고 정산하는지 확인
+    {
+        var campaign = new TradingCampaign(new MarketEngine(new FlatRandom(), Array.Empty<MarketNews>())); // 가격 변동을 제거한 강제 청산 검증
+        var account = campaign.Account; // 캠페인이 실제 사용한 계좌 참조
+        account.ExecuteMarketOrder(OrderSide.Buy, 0, 20, confirmed: true); // 평가액이 작은 주식 매수
+        account.ExecuteMarketOrder(OrderSide.Buy, 1, 40, confirmed: true); // 평가액이 큰 GAON 주식 매수
+        Require(account.TryDebit(account.Cash - TradingCampaign.DailyLivingCost), "이자 부족 시험 계좌 준비 실패"); // 생활비에 해당하는 가용 현금만 남김
+        Close(campaign); // 생활비를 차감해 가용 현금이 0원인 저녁으로 진행
+        var before = account.TotalValue; // 이자와 강제 매도 직전의 평가액
+        Require(campaign.TryPayInterest(), "주식 강제 매도 이후 이자 납부 실패"); // 보유 주식의 평가액을 활용한 납부 성공 확인
+        var fill = account.TradeHistory[2]; // 자동으로 발생한 실제 강제 매도 한 건
+        Require(fill.Kind == MarketTradeKind.ForcedSale && fill.StockIndex == 1 && fill.UnitPrice == 24250 && fill.Quantity == 31 && fill.Timestamp.Minute == 930, "강제 매도의 종목·단가·수량·시각 불일치"); // 큰 종목부터 3% 불리한 가격에서 최소 수량 체결 확인
+        Require(account.Cash == 998 && account.GetShares(0) == 20 && account.GetShares(1) == 9, "강제 매도 뒤 현금·수량 불일치"); // 정확한 수수료 및 이자 차감과 남은 주식 확인
+        var closing = campaign.LastSettlement; // 강제 매도와 이자를 포함한 마지막 정산
+        Require(closing.ForcedSaleLoss == 24002 && closing.InterestPaid == 750000 && closing.ClosingValue == before - closing.ForcedSaleLoss - closing.InterestPaid && closing.ClosingValue == account.TotalValue, "강제 매도 정산 전후 총평가액 불일치"); // 평가액 손실을 별도 비용으로 기록한 정산 확인
+
+        var insufficient = new TradingCampaign(new MarketEngine(new FlatRandom(), Array.Empty<MarketNews>())); // 주식을 전부 팔아도 부족한 계좌
+        insufficient.Account.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true); // 3만 원대 가치의 주식 한 주만 보유
+        Require(insufficient.Account.TryDebit(insufficient.Account.Cash), "강제 매도 미달 시험 준비 실패"); // 가용 자산을 주식에만 둔 사례 생성
+        Close(insufficient); // 첫 납부 기간의 마감 정산
+        Require(!insufficient.TryPayInterest() && insufficient.InterestOverdue && insufficient.ConsecutiveOverdue == 1 && insufficient.Account.GetShares(0) == 0 && insufficient.Account.Cash == 33916, "강제 매도 후 이자 부족과 연체 처리 불일치"); // 부분 이자 차감 없이 실수령액과 연체 유지
+        Require(!insufficient.TryPayInterest() && insufficient.ConsecutiveOverdue == 1 && insufficient.Account.TradeHistory.Count == 2, "한 달의 연체 또는 강제 매도를 중복 처리"); // 같은 고지서 반복 처리 방지
+    }
+
+    private static void CheckInterestAcrossMonths() // 연체가 다음 달에만 가산되고 납부 후 초기화되는지 확인
+    {
+        var campaign = new TradingCampaign(new MarketEngine(42), dayLimit: 50); // 두 번의 월초를 확인할 수 있는 장기 시험
+        for (var day = 1; day <= 21; day++) // 첫 달의 기한까지 의도적으로 미납
+        {
+            Close(campaign); // 첫 달의 생활비 정산
+            campaign.TrySleep(); // 두 번째 달의 첫날까지 진행
+        }
+        Require(campaign.Month == 2 && campaign.DayOfMonth == 1 && campaign.ConsecutiveOverdue == 1 && !campaign.InterestOverdue && campaign.MonthlyInterest == 825000, "월초 고지서 갱신 또는 10% 연체 가산 실패"); // 새 달의 기본 이자와 이전 연체 가산 확인
+        Close(campaign); // 둘째 달 첫 거래일 정산
+        Require(campaign.TryPayInterest() && campaign.TotalInterestPaid == 825000 && campaign.ConsecutiveOverdue == 0, "가산 이자 납부·연체 초기화 실패"); // 실제 지출 및 연속 연체 초기화 확인
+        for (var day = 22; day <= 42; day++) // 둘째 달의 남은 날짜까지 진행
+        {
+            Close(campaign); // 이미 마감한 첫날은 추가 정산 없음
+            campaign.TrySleep(); // 세 번째 달 첫날 개장
+        }
+        Require(campaign.Month == 3 && !campaign.InterestPaid && campaign.MonthlyInterest == 750000 && campaign.InterestSurchargeCount == 0, "납부를 재개한 이후에도 연체 이자 가산"); // 정상 납부 다음 달에 기본 이자로 복귀
     }
 
     private static void Close(TradingCampaign campaign) // 틱 제한을 지키며 하루 마감
@@ -130,5 +175,10 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
             useRadius = !useRadius; // 반지름과 각도 계산 차례 교대
             return Falling && !useRadius ? 0.5d : 0.999999d; // 큰 반지름과 선택한 방향의 각도
         }
+    }
+
+    private sealed class FlatRandom : Random // 가격 변화를 제거해 체결 수량 비교
+    {
+        public override double NextDouble() => 0d; // 정규 난수의 반지름을 0으로 고정
     }
 }

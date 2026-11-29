@@ -106,6 +106,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             pendingReservations.Clear(); // 다음 틱과 거래일의 중복 처리 방지
         }
 
+        internal void ReleaseAllReservations() // 강제 정산으로 부족한 준비금을 가용 자산으로 반환
+        {
+            foreach (var order in pendingReservations) // 남은 모든 예약 주문 순회
+            {
+                ReleaseReservation(order); // 각 예약의 현금 또는 주식 가용 한도 반환
+            }
+            pendingReservations.Clear(); // 강제 정산으로 취소한 주문 체결 방지
+        }
+
         private void ReleaseReservation(ReservedOrder order) // 취소와 시가 체결 전 공통 준비금 해제
         {
             if (order.Side == OrderSide.Buy) // 주문의 현금 준비금 확인

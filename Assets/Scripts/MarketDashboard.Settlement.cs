@@ -17,6 +17,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text marketChange; // 비용 차감 전 당일 평가액 변동
         private Text livingCostPaid; // 당일 생활비 지출 또는 부족 상태
         private Text interestPaid; // 당일 이자 납부 금액
+        private Text forcedSaleLoss; // 낮은 강제 체결가와 매도 비용에 따른 평가액 감소
         private Text dailyChange; // 비용을 반영한 일일 손익
         private Text closingValue; // 정산 후 총평가액
         private Text interestStatus; // 납부 기간과 이자 상태 안내
@@ -46,11 +47,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             settlementTitle = Label(settlementPanel, "Settlement title", "일일 정산", 28, 20, 665, 49, 31, Foreground, bold: true); // 마감 후 정산 제목
             settlementDate = Label(settlementPanel, "Settlement date", "", 28, 70, 674, 30, 17, Muted); // 정산 대상 거래일
             Block(settlementPanel, "Settlement header divider", 28, 115, 674, 1, Border); // 정산 제목과 계정 행 구분선
-            marketChange = SettlementValue("Settlement market change", "시장 손익", 132); // 비용 차감 전 자산 변화
-            livingCostPaid = SettlementValue("Settlement living cost", "생활비", 178); // 생활비 지출 내역
-            interestPaid = SettlementValue("Settlement interest cost", "이자 납부액", 224); // 이자 지출 내역
-            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 270); // 실제 비용 지출 후 변화
-            Block(settlementPanel, "Settlement balance divider", 28, 321, 674, 1, Border); // 정산 최종 자산 구분선
+            marketChange = SettlementValue("Settlement market change", "시장 손익", 124); // 비용 차감 전 자산 변화
+            livingCostPaid = SettlementValue("Settlement living cost", "생활비", 163); // 생활비 지출 내역
+            interestPaid = SettlementValue("Settlement interest cost", "이자 납부액", 202); // 이자 지출 내역
+            forcedSaleLoss = SettlementValue("Settlement forced sale loss", "강제 매도 비용", 241); // 거래 페널티와 수수료 표시
+            dailyChange = SettlementValue("Settlement daily change", "일일 순변동", 280); // 실제 비용 지출 후 변화
+            Block(settlementPanel, "Settlement balance divider", 28, 322, 674, 1, Border); // 정산 최종 자산 구분선
             closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 333); // 당일 정산 반영 후 자산
             interestStatus = Label(settlementPanel, "Interest status", "", 28, 397, 674, 38, 16, Muted); // 지급 여부와 납부 기한 표시
             payInterest = OrderButton(settlementPanel, "Pay interest", "이자 납부", 28, 474, 228, 52, Row, () => campaign.TryPayInterest()); // 은행 연결 전의 임시 이자 납부
@@ -111,6 +113,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             livingCostPaid.text = hasLivingCost ? SignedWon(-closing.LivingCostPaid) : "미납 · 현금 부족"; // 생활비 차감 또는 실패 상태 표시
             livingCostPaid.color = hasLivingCost ? Foreground : CandlestickGraphic.Falling; // 차감하지 못한 생활비 강조
             interestPaid.text = SignedWon(-closing.InterestPaid); // 당일 이자 지출 표시
+            forcedSaleLoss.text = SignedWon(-closing.ForcedSaleLoss); // 강제 매도의 실제 평가액 손실 표시
+            forcedSaleLoss.color = closing.ForcedSaleLoss > 0 ? CandlestickGraphic.Falling : Foreground; // 강제 매도로 생긴 지출 강조
             dailyChange.text = SignedWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
             dailyChange.color = closing.DailyChange < 0 ? CandlestickGraphic.Falling : Foreground; // 일일 자산 감소 강조
             closingValue.text = Won(closing.ClosingValue); // 비용 반영 후 확정 총평가액 표시
@@ -121,24 +125,25 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 input.SetSelectedGameObject(next.gameObject); // 납부 후에도 유효한 버튼에 키보드 선택 유지
             }
             payInterest.gameObject.SetActive(campaign.InterestPaymentAvailable); // 납부 가능한 날짜의 이자 버튼 표시
-            payInterest.interactable = account.Cash >= campaign.MonthlyInterest; // 현금으로 낼 수 있는 이자만 허용
+            payInterest.interactable = campaign.InterestPaymentAvailable; // 현금이 부족할 때도 강제 매도 납부 허용
+            payInterest.GetComponentInChildren<Text>().text = account.Cash < campaign.MonthlyInterest ? "강제 매도로 납부" : "이자 납부"; // 적용될 납부 방식 표시
             eveningAction.gameObject.SetActive(!campaign.IsComplete); // 마지막 거래일에 종료 상태 유지
             eveningAction.GetComponentInChildren<Text>().text = roomMonitor == null ? "다음 거래일" : "저녁 생활"; // 방 연결에 맞는 저녁 조작 안내
         }
 
-        private string SettlementInterestText() // 첫 달 이자의 현재 상태 문구
+        private string SettlementInterestText() // 이번 달 이자 고지서 상태 문구
         {
             if (campaign.InterestPaid) // 이번 달 고지서의 납부 여부 확인
             {
-                return "첫 달 이자 납부 완료"; // 월 이자 완납 상태
+                return $"{campaign.Month}개월차 이자 납부 완료"; // 월 이자 완납 상태
             }
             if (campaign.InterestOverdue) // 첫 달 납부 기간 종료 여부 확인
             {
-                return $"첫 달 이자 {Won(campaign.MonthlyInterest)} 미납 · 납부 기간 종료"; // 납부하지 않고 기간이 지난 상태
+                return $"{campaign.Month}개월차 이자 연체 {campaign.ConsecutiveOverdue}회 · 미납 {Won(campaign.MonthlyInterest)}"; // 미납 고지서와 연속 연체 횟수 표시
             }
             if (account.Cash < campaign.MonthlyInterest) // 이자 납부에 필요한 현금 확인
             {
-                return $"월 이자 {Won(campaign.MonthlyInterest)} · 현금 부족 · {TradingCampaign.InterestDueDay}거래일 정산까지 납부"; // 현금 부족과 납부 기한 안내
+                return $"월 이자 {Won(campaign.MonthlyInterest)} · 현금 부족 시 주식을 시세보다 3% 낮게 매도"; // 강제 매도의 페널티와 납부액 안내
             }
 
             return $"월 이자 {Won(campaign.MonthlyInterest)} · {TradingCampaign.InterestDueDay}거래일 정산까지 납부"; // 지출할 이자와 납부할 수 있는 마지막 날 안내
