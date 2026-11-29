@@ -60,7 +60,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             closingValue = SettlementValue("Settlement closing value", "정산 후 총평가액", 355); // 당일 정산 반영 후 자산
             interestStatus = Label(settlementPanel, "Interest status", "", 28, 406, 674, 39, 16, Muted); // 지급 여부와 납부 기한 표시
             campaignResultText = Label(settlementPanel, "Campaign result", "", 28, 403, 674, 120, 19, Foreground); // 종료 원인과 최종 투자 기록
-            payInterest = OrderButton(settlementPanel, "Pay interest", "이자 납부", 28, 474, 228, 52, Row, () => campaign.TryPayInterest()); // 은행 연결 전의 임시 이자 납부
+            payInterest = OrderButton(settlementPanel, "Pay interest", "납부 경로", 28, 474, 228, 52, Row, OpenBankingFromInvestment); // 투자 정산에서 실제 이자 수납 경로로 이동
             eveningAction = OrderButton(settlementPanel, "Evening routine", "저녁 생활", 448, 474, 254, 52, ActiveRow, ContinueToEvening); // 정산 확인 후 방 생활로 이동
         }
 
@@ -143,11 +143,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var next = campaign.IsComplete ? marketPhaseAction : eveningAction; // 종료 시 차트 전환, 일반 정산에서는 저녁 행동 선택
                 input.SetSelectedGameObject(next.gameObject); // 납부 후에도 유효한 버튼에 키보드 선택 유지
             }
-            payInterest.gameObject.SetActive(campaign.InterestPaymentAvailable); // 납부 가능한 날짜의 이자 버튼 표시
-            payInterest.interactable = campaign.InterestPaymentAvailable; // 현금이 부족할 때도 강제 매도 납부 허용
-            payInterest.GetComponentInChildren<Text>().text = account.Cash < campaign.MonthlyInterest ? "강제 매도로 납부" : "이자 납부"; // 적용될 납부 방식 표시
+            payInterest.gameObject.SetActive(campaign.InterestPaymentAvailable && roomFrame != null); // 아직 미납이고 금융 경로가 있는 경우에 표시
+            payInterest.GetComponentInChildren<Text>(true).text = campaign.InternetBankingUnlocked ? "인터넷뱅킹" : "은행 방문"; // 숨겨진 버튼에도 현재 등급의 이자 납부 경로 표기
             eveningAction.gameObject.SetActive(!campaign.IsComplete); // 마지막 거래일에 종료 상태 유지
-            eveningAction.GetComponentInChildren<Text>().text = roomMonitor == null ? "다음 거래일" : "저녁 생활"; // 방 연결에 맞는 저녁 조작 안내
+            eveningAction.GetComponentInChildren<Text>(true).text = roomMonitor == null ? "다음 거래일" : "저녁 생활"; // 완료 후 숨겨진 버튼에도 방 복귀 문구 표기
         }
 
         private string SettlementInterestText() // 이번 달 이자 고지서 상태 문구
@@ -159,6 +158,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (campaign.InterestOverdue) // 첫 달 납부 기간 종료 여부 확인
             {
                 return $"{campaign.Month}개월차 이자 연체 {campaign.ConsecutiveOverdue}회 · 미납 {Won(campaign.MonthlyInterest)}"; // 미납 고지서와 연속 연체 횟수 표시
+            }
+            if (campaign.AutoTransferFailedThisMonth) // 현금 부족으로 자동이체가 건너뛴 고지서 확인
+            {
+                return $"자동이체 실패 · 현금 부족 · {campaign.InterestDueTradingDay}거래일까지 직접 납부"; // 자동 임의 매도 없이 기한 내 수동 납부 안내
             }
             if (account.Cash < campaign.MonthlyInterest) // 이자 납부에 필요한 현금 확인
             {

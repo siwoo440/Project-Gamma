@@ -12,6 +12,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private GameObject outingVisit; // 장소에 도착한 뒤의 화면
         private Button outingClose; // 시간 소모 없이 목록을 닫는 버튼
         private Button outingReturn; // 체류를 마치고 귀가하는 버튼
+        private Button outingBanking; // 은행에 도착한 방문자의 금융 업무 진입 버튼
+        private CanvasGroup outingControlsInput; // 금융 업무가 열리는 동안 차단할 외출 조작
         private Button outingSource; // 목록 진입 전에 선택한 방 오브젝트
         private Button[] outingButtons; // 네 장소의 출발 버튼
         private Text[] outingPreviews; // 장소마다 달라지는 예상 귀가와 장중 영향
@@ -23,6 +25,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var blocker = Block(roomFrame, "Outings overlay", 0, 78, 1440, 674, new Color32(6, 11, 19, 220)); // 상하단 상태바를 살린 방 입력 차단막
             blocker.raycastTarget = true; // 뒤쪽 방 오브젝트 클릭 차단
             outingsOverlay = blocker.rectTransform; // 외출 목록과 방문 화면의 공통 영역
+            outingControlsInput = blocker.gameObject.AddComponent<CanvasGroup>(); // 외출 화면 키보드와 포인터 범위
             outingList = BuildOutingList().gameObject; // 방문 전 목록 구성
             outingVisit = BuildOutingVisit().gameObject; // 도착 후 귀가 화면 구성
             outingVisit.SetActive(false); // 최초에는 도착 후 화면 숨김
@@ -57,6 +60,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var panel = Block(outingsOverlay, "Outing visit", 386, 178, 668, 318, Panel).rectTransform; // 외출 중 화면의 중앙 영역
             outingPlaceName = Label(panel, "Current outing place", "", 30, 22, 608, 61, 34, Foreground, bold: true); // 도착한 장소 이름
             outingPlaceStatus = Label(panel, "Current outing schedule", "", 30, 89, 608, 137, 22, Muted); // 체류와 귀가 시간 안내
+            outingBanking = OrderButton(panel, "Bank counter", "금융 업무", 240, 240, 188, 48, Row, () => OpenBanking(BankingChannel.Bank, outingBanking)); // 영업 중 실제 은행 창구로 이동
             outingReturn = OrderButton(panel, "Return to room", "귀가", 450, 240, 188, 48, ActiveRow, () => marketSession.RunRoomAction(campaign.TryReturnFromOuting)); // 남은 체류와 돌아가는 이동 진행
             return panel; // 방문 화면 참조
         }
@@ -84,7 +88,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void SetOutingsVisible(bool visible) // 목록 및 방문 화면과 방 조작 전환
         {
             outingsOverlay.gameObject.SetActive(visible); // 외출 화면의 표시 상태 반영
-            var roomAvailable = showingRoom && !visible && !roomPanel.gameObject.activeSelf; // 다른 화면이 방을 가리는지 확인
+            var roomAvailable = showingRoom && !visible && !roomPanel.gameObject.activeSelf && !showingDebtRepayment; // 다른 화면이 방을 가리는지 확인
             roomControlsInput.interactable = roomAvailable; // 방 오브젝트의 키보드 입력 전환
             roomControlsInput.blocksRaycasts = roomAvailable; // 뒤쪽 방 버튼의 포인터 입력 전환
             EventSystem.current?.SetSelectedGameObject(visible ? null : (outingSource ?? roomDoor)?.gameObject); // 외출 포커스 초기화와 방 버튼 복원
@@ -182,6 +186,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 outingList.SetActive(false); // 목적지 목록의 출발 조작 숨김
                 outingVisit.SetActive(true); // 현재 방문 장소와 귀가 조작 표시
                 outingPlaceName.text = visit.Place.Name; // 도착한 장소의 이름 표시
+                outingBanking.gameObject.SetActive(visit.Place.Id == OutingPlace.Bank); // 은행의 방문 화면에만 창구 조작 표시
+                outingBanking.interactable = campaign.CanUseBanking(BankingChannel.Bank); // 실제 은행의 영업 종료 시 업무 제한
                 var currentMinute = (int)campaign.TimeOfDay.TotalMinutes; // 정규화한 현재 게임 시각
                 var returnMinute = campaign.OutingReturnMinute.GetValueOrDefault(); // 현재 시각을 반영한 귀가 예정 시각
                 var remaining = returnMinute - currentMinute; // 남은 체류와 이동의 합계

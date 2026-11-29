@@ -66,10 +66,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
         }
 
-        internal MarketAccount(MarketEngine engine, long startingCash) // 캠페인의 초기 현금이 지정된 계좌 생성
+        internal MarketAccount(MarketEngine engine, long startingCash, StockUnlockRank startingRank = StockUnlockRank.E) // 캠페인의 초기 현금과 등급으로 계좌 생성
         {
             this.engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 저장
             Cash = startingCash >= 0L ? startingCash : throw new ArgumentOutOfRangeException(nameof(startingCash)); // 캠페인 조건의 가용 현금
+            Rank = Enum.IsDefined(typeof(StockUnlockRank), startingRank) ? startingRank : throw new ArgumentOutOfRangeException(nameof(startingRank)); // 게임에서 지원하는 시작 등급 검증
             holdings = new long[engine.Quotes.Count]; // 잠긴 종목을 포함한 초기 보유량
             positionCost = new long[holdings.Length]; // 종목별 원가 계산 영역
             firstPurchases = new TradeTimestamp[holdings.Length]; // 종목별 최초 매수 시각 저장 영역

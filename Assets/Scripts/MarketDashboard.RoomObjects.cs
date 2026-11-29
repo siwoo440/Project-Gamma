@@ -94,6 +94,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelAction = OrderButton(card, "Confirm room action", "", 362, 337, 268, 45, ActiveRow, () => roomPanelConfirm?.Invoke()); // 소품에 연결한 행동 실행
             roomPanelActionLabel = roomPanelAction.GetComponentInChildren<Text>(); // 행동에 맞춰 바뀌는 확인 문구
             BuildRoomMailPaging(card); // 이전과 다음 문서 버튼 배치
+            BuildRoomPhoneBanking(card); // 휴대폰의 인터넷뱅킹 진입 버튼 배치
             roomPanel.gameObject.SetActive(false); // 오브젝트가 선택되기 전 대화창 숨김
         }
 
@@ -104,6 +105,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelConfirm = action; // 확인 버튼의 현재 행동 연결
             roomPanelCanConfirm = canConfirm; // 게임 진행과 함께 갱신할 실행 조건
             roomMailPanelOpen = false; // 새 패널은 우편 탐색 조작 초기화
+            phoneBankingSource = null; // 새 패널의 휴대폰 전용 조작 초기화
             roomPanelTitle.text = title; // 선택한 방 행동 제목 적용
             roomPanelActionLabel.text = actionLabel ?? string.Empty; // 행동 버튼의 표시 문구 적용
             roomPanelAction.gameObject.SetActive(action != null); // 정보만 제공하는 패널의 확인 버튼 숨김
@@ -126,6 +128,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelConfirm = null; // 숨겨진 패널의 행동 연결 정리
             roomPanelCanConfirm = null; // 종료된 방 행동의 검증 조건 제거
             roomMailPanelOpen = false; // 우편 이전과 다음 버튼의 표시 상태 해제
+            phoneBankingSource = null; // 닫은 패널의 휴대폰 전용 조작 해제
         }
 
         private void RefreshRoomPanel() // 화면의 행동 안내와 현재 조건 갱신
@@ -142,11 +145,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 input.SetSelectedGameObject(roomPanelClose.gameObject); // 다시 조작할 수 있는 닫기 버튼 선택
             }
             RefreshRoomMailPaging(); // 현재 열린 화면에 맞는 우편 탐색 조작 갱신
+            RefreshPhoneBanking(); // 휴대폰의 인터넷뱅킹 해금 여부 갱신
         }
 
         private void HandleRoomInput() // 방 조작과 모달 닫기의 공통 키 입력
         {
-            if (TryHandleOutingInput()) // 외출 목록이나 방문 화면의 키 입력 우선 확인
+            if (TryHandleBankingInput() || TryHandleOutingInput()) // 금융 창과 외출 화면의 키 입력 우선 확인
             {
                 return; // 외출 화면 뒤의 방 단축키 차단
             }

@@ -13,6 +13,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Button roomMailOlder; // 이전 우편 보기
         private Button roomMailNewer; // 다음 우편 보기
         private Text roomSummary; // 남은 생활 시간과 방의 미확인 우편 수
+        private Button roomInternetBanking; // 휴대폰에서 인터넷뱅킹을 여는 조작
+        private Button phoneBankingSource; // 현재 휴대폰 화면의 원래 방 조작
 
         private int ReadRoomMailCount => campaign.RoomMail.Count - campaign.UnreadMailCount; // 다시 볼 수 있는 문서 수
 
@@ -76,6 +78,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 RoomMailKind.DebtDemand => $"강민호 명의 상환 독촉장\n채무 원금 {Won(mail.Amount)}\n상환 기한 {mail.DueDay}거래일", // 채권자의 도입부 독촉장
                 RoomMailKind.InterestNotice => $"이자 고지서\n납부액 {Won(mail.Amount)} · {mail.DueDay}거래일까지", // 해당 거래월의 공식 이자 금액과 기한
                 RoomMailKind.InterestReminder => $"납부 기간 시작 이틀 전 안내\n예상 이자 {Won(mail.Amount)} · {mail.DueDay}거래일까지", // 다음 거래월의 예상 금액과 기한
+                RoomMailKind.AutoTransferFailed => $"자동이체 실패 · 현금 부족\n이자 {Won(mail.Amount)} · {mail.DueDay}거래일까지 직접 납부", // 현금을 확보한 뒤 직접 납부할 기한 안내
                 _ => $"이자 연체 독촉장\n미납액 {Won(mail.Amount)} · 납부 기한 {mail.DueDay}거래일" // 연체 발생 시점의 독촉 안내
             };
             return $"{details}\n{mail.ArrivalDay}거래일 수신 · {roomMailIndex + 1}/{ReadRoomMailCount}\n\n{status}"; // 문서 본문과 현재 우편함 상태 연결
@@ -153,6 +156,28 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 checkedAlerts = marketSession.RunRoomAction(() => campaign.AdvanceMinutes(TradingCampaign.PhoneMinutes)); // 알림 읽기의 시간과 시장 진행
                 RefreshRoomPanel(); // 확인 후 현재 날짜의 이자 납부 상태 표시
             }, () => !checkedAlerts && !campaign.IsComplete && TradingCampaign.PhoneMinutes < campaign.MinutesUntilMidnight); // 한 화면에서 반복 실행과 자정 중복 제한
+            phoneBankingSource = source; // 휴대폰 화면에서만 온라인 업무 진입 표시
+            RefreshPhoneBanking(); // 현재 등급과 남은 시간에 맞춘 인터넷뱅킹 표시
+        }
+
+        private void BuildRoomPhoneBanking(RectTransform card) // 휴대폰의 알림 읽기와 별도로 금융 입구 구성
+        {
+            roomInternetBanking = OrderButton(card, "Open internet banking", "인터넷뱅킹", 345, 280, 285, 42, ActiveRow, OpenPhoneBanking); // 등급이 열어 주는 온라인 금융 조작
+            roomInternetBanking.gameObject.SetActive(false); // 휴대폰을 열기 전 은행 버튼 숨김
+        }
+
+        private void RefreshPhoneBanking() // 인터넷뱅킹의 실제 해금과 이용 시간 표시
+        {
+            roomInternetBanking.gameObject.SetActive(phoneBankingSource != null); // 휴대폰 패널에만 온라인 금융 버튼 표시
+            roomInternetBanking.interactable = campaign.CanUseBanking(BankingChannel.Internet); // 방의 위치와 계좌 등급 확인
+            roomInternetBanking.GetComponentInChildren<Text>(true).text = campaign.InternetBankingUnlocked ? "인터넷뱅킹 · 업무당 10분" : "인터넷뱅킹 · D등급 해금"; // 숨겨진 버튼에도 현재 등급의 이용 조건 표기
+        }
+
+        private void OpenPhoneBanking() // 휴대폰에서 인터넷뱅킹의 실제 업무 화면으로 이동
+        {
+            var source = phoneBankingSource; // 휴대폰 패널을 닫기 전 원래 방 버튼 저장
+            CloseRoomPanel(); // 알림 확인 대화창 닫기
+            OpenBanking(BankingChannel.Internet, source); // 방 안의 승인된 온라인 금융 화면 표시
         }
 
         private void OpenRoomCalendar(Button source) => OpenRoomPanel(source, "달력", RoomCalendarText); // 고정비와 이자 일정을 0분으로 확인
@@ -172,9 +197,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private string RoomInterestSummary() // HUD와 애플리케이션의 같은 납부 일자 안내
         {
-            if (campaign.InterestPaid || campaign.InterestOverdue) // 이미 처리된 당월 이자 상태 확인
+            if (campaign.InterestPaid || campaign.InterestOverdue) // 납부 또는 연체가 확정된 당월 상태 확인
             {
                 return SettlementInterestText(); // 기존 정산과 동일한 납부·연체 안내 사용
+            }
+            if (campaign.AutoTransferFailedThisMonth) // 수동으로 납부할 수 있는 자동 출금 실패 확인
+            {
+                return $"자동이체 실패 · {campaign.InterestDueTradingDay}거래일까지 납부"; // 방 상태바에 표시할 짧은 금융 경고
             }
             return $"이자 {Won(campaign.MonthlyInterest)} · {campaign.InterestDueTradingDay}거래일까지"; // 전체 캠페인 달력 기준의 납부 날짜
         }

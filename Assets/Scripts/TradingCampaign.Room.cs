@@ -9,7 +9,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         DebtDemand, // 채권자의 첫 상환 독촉장
         InterestNotice, // 매월 첫 거래일의 이자 고지서
         InterestReminder, // 다음 달 납부 기간 이틀 전의 예고
-        OverdueNotice // 연체를 기록한 날짜의 독촉장
+        OverdueNotice, // 연체를 기록한 날짜의 독촉장
+        AutoTransferFailed // 자동이체에 필요한 현금이 부족한 월초 안내
     }
 
     public readonly struct RoomMail // 수신 시점의 금액과 기한을 보존한 우편 문서

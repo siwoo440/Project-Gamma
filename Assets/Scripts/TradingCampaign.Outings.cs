@@ -15,7 +15,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool TryStartOuting(OutingPlace place) // 지금 시각에 가능한 장소로 출발
         {
             var outing = PreviewOuting(place); // 입력 시점의 일정 재검사
-            if (!outing.CanStart || IsComplete || IsAwayFromRoom || Engine.IsUpdating) // 영업시간과 이동 가능 상태 확인
+            if (!outing.CanStart || IsComplete || IsAwayFromRoom || Engine.IsUpdating || processingBanking) // 영업시간과 이동 가능 상태 확인
             {
                 return false; // 시장과 플레이어 위치 유지
             }

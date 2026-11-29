@@ -164,14 +164,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 }
                 return; // 조회 화면 뒤로 종목 키 입력 전달 차단
             }
-            if (showingDebtRepayment) // 채무 원금 상환을 편집하는 상태 확인
-            {
-                if (keyboard.escapeKey.wasPressedThisFrame) // 원금 상환 대화창 닫기
-                {
-                    CloseDebtRepayment(); // 투자 창을 유지한 채 상환 입력 취소
-                }
-                return; // 금액 입력 키를 종목 단축키에서 제외
-            }
             if (showingNewsDetail) // 뉴스 상세 또는 이전 기사 목록이 열린 상태 확인
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) // 상세 화면을 닫는 키 입력 확인
