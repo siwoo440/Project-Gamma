@@ -24,21 +24,24 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private static readonly Color32 Accent = new Color32(99, 203, 242, 255); // 선택 항목 강조색
         private static readonly Color32 Foreground = new Color32(239, 246, 255, 255); // 기본 글자색
         private static readonly Color32 Muted = new Color32(158, 180, 205, 255); // 보조 글자색
-        private static readonly Key[] StockKeys = { Key.Digit1, Key.Digit2, Key.Digit3 }; // 초기 종목의 직접 선택 키
+        private static readonly Key[] StockKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 }; // 여섯 종목의 직접 선택 키
 
         private MarketSession marketSession; // 시장 엔진과 뉴스 표시 조건을 가진 씬 세션
         private TradingCampaign campaign; // 거래일과 정산 정보를 가진 캠페인
         private MarketEngine engine; // 씬에서 실행되는 가격 엔진
         private Canvas canvas; // 대시보드의 화면 캔버스
         private Font font; // 한글과 숫자 공통 글꼴
-        private Image[] stockRows; // 종목 버튼의 배경
+        private Button[] stockRows; // 등급에 따라 입력이 열리는 종목 버튼
         private Image[] stockMarkers; // 선택 종목의 색상 막대
         private Text[] stockPrices; // 목록의 종목별 현재가
+        private Text stockRank; // 현재 해금 등급과 종목 수
+        private Text realizedProfit; // 종목 해금의 기준이 되는 실현 손익
         private readonly Text[] axisLabels = new Text[CandlestickGraphic.GridIntervals + 1]; // 캔들 가격축 표시
         private readonly Text[] candleValues = new Text[4]; // 시가·고가·저가·종가 표시
         private Text marketClock; // 게임 내 현재 시각과 개장 상태
         private Text selectedName; // 선택 종목명
         private Text selectedTicker; // 선택 종목 코드
+        private Text selectedIndustry; // 선택 종목의 산업군
         private Text selectedPrice; // 선택 종목의 현재가
         private RectTransform stockChartPanel; // 정산 화면과 전환할 차트 영역
         private Text emptyChart; // 첫 봉을 기다리는 안내
@@ -141,6 +144,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return; // 마우스 기본 선택 유지
             }
+            if (confirmingOrder) // 주문 확인창이 열린 상태 확인
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) // 확인창의 취소 단축키
+                {
+                    CancelOrderConfirmation(); // 확인창만 닫기
+                }
+                return; // 확인 중 배경의 종목 단축키 제한
+            }
             if (keyboard.escapeKey.wasPressedThisFrame && roomFrame != null && !orderQuantity.isFocused && quantityEndFrame != Time.frameCount) // 주문 편집 종료 프레임을 제외한 뒤로 이동 확인
             {
                 ShowRoom(true); // 현재 시장을 유지하며 방으로 돌아가기
@@ -162,27 +173,26 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void BuildStockList(RectTransform frame) // 종목 목록과 선택 버튼 구성
         {
             var list = Block(frame, "Stock list", 42, 170, 268, 568, Panel).rectTransform; // 왼쪽 종목 패널
-            Label(list, "List heading", "종목 목록", 20, 22, 228, 40, 23, Foreground, bold: true); // 종목 목록 제목
-            stockRows = new Image[engine.Quotes.Count]; // 종목 수만큼 버튼 보관
+            Label(list, "List heading", "종목 목록", 20, 18, 144, 40, 23, Foreground, bold: true); // 종목 목록 제목
+            stockRank = Label(list, "Stock unlock rank", "", 150, 19, 98, 40, 17, Accent, TextAnchor.MiddleRight, true); // 현재 종목 해금 등급
+            stockRows = new Button[engine.Quotes.Count]; // 종목 수만큼 버튼 보관
             stockMarkers = new Image[engine.Quotes.Count]; // 종목 수만큼 선택 표시 보관
             stockPrices = new Text[engine.Quotes.Count]; // 종목 수만큼 가격 표시 보관
             for (var index = 0; index < engine.Quotes.Count; index++) // 등록된 시장 종목 순회
             {
                 var quote = engine.Quotes[index]; // 첫 화면의 이름과 티커
                 var stockIndex = index; // 콜백용 종목 번호 보관
-                var row = Block(list, $"Select {quote.Ticker}", 16, 80 + index * 105, 236, 91, Row); // 클릭 가능한 종목 상자
-                stockRows[index] = row; // 선택 상태 변경용 배경 보관
-                row.raycastTarget = true; // 종목 상자의 입력 허용
-                var button = row.gameObject.AddComponent<Button>(); // 기본 버튼 조작 연결
-                button.targetGraphic = row; // 포커스와 클릭 효과 연결
-                button.onClick.AddListener(() => SelectStock(stockIndex)); // 차트로 종목 선택 전달
-                stockMarkers[index] = Block(row.rectTransform, "Selection marker", 0, 0, 3, 91, Accent); // 선택 종목의 왼쪽 강조선
-                Label(row.rectTransform, "Ticker", $"{index + 1:D2}   {quote.Ticker}", 14, 10, 208, 26, 15, Muted, bold: true); // 목록 번호와 티커
-                Label(row.rectTransform, "Company", quote.Name, 14, 42, 120, 35, 18, Foreground, bold: true); // 종목명
-                stockPrices[index] = Label(row.rectTransform, "Quote", "", 134, 43, 88, 33, 18, Foreground, TextAnchor.MiddleRight, true); // 목록 현재가
+                var button = ActionButton(list, $"Select {quote.Ticker}", 16, 68 + index * 70, 236, 62, Row, () => SelectStock(stockIndex)); // 여섯 종목의 일정한 버튼 크기
+                stockRows[index] = button; // 목록의 클릭 가능 상태
+                var row = (RectTransform)button.transform; // 종목 정보 배치 기준
+                stockMarkers[index] = Block(row, "Selection marker", 0, 0, 3, 62, Accent); // 선택 종목의 왼쪽 강조선
+                Label(row, "Ticker", $"{index + 1:D2}   {quote.Ticker}", 14, 5, 208, 22, 13, Muted, bold: true); // 목록 번호와 티커
+                Label(row, "Company", quote.Name, 14, 26, 119, 29, 16, Foreground, bold: true); // 종목명
+                stockPrices[index] = Label(row, "Quote", "", 132, 26, 90, 29, 16, Foreground, TextAnchor.MiddleRight, true); // 현재가 또는 필요 등급
             }
-            Block(list, "Input divider", 20, 500, 228, 1, Border); // 조작 도움말 위 구분선
-            Label(list, "Stock controls", "클릭 또는 숫자 키 1–3", 20, 511, 228, 36, 15, Muted); // 종목 전환 조작법
+            Block(list, "Input divider", 20, 494, 228, 1, Border); // 조작 도움말 위 구분선
+            realizedProfit = Label(list, "Realized profit", "", 20, 501, 228, 24, 14, Foreground); // 종목 해금 실현 손익
+            Label(list, "Stock controls", "클릭 또는 숫자 키 1–6", 20, 531, 228, 22, 14, Muted); // 종목 전환 조작법
         }
 
         private void BuildStockChart(RectTransform frame) // 현재가와 OHLC 및 캔들 영역 구성
@@ -190,7 +200,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             stockChartPanel = Block(frame, "Stock chart panel", 330, 170, 730, 568, Panel).rectTransform; // 가운데 가격 차트 패널
             var panel = stockChartPanel; // 캔들과 가격 표를 배치할 기준
             selectedName = Label(panel, "Selected company", "", 28, 20, 420, 48, 31, Foreground, bold: true); // 선택 종목명 표시
-            selectedTicker = Label(panel, "Selected ticker", "", 28, 70, 320, 30, 18, Muted, bold: true); // 선택 종목 코드 표시
+            selectedTicker = Label(panel, "Selected ticker", "", 28, 70, 80, 30, 18, Muted, bold: true); // 선택 종목 코드 표시
+            selectedIndustry = Label(panel, "Selected industry", "", 116, 70, 250, 30, 16, Muted); // 선택 종목의 산업군
             selectedPrice = Label(panel, "Selected quote", "", 462, 20, 240, 48, 32, Foreground, TextAnchor.MiddleRight, true); // 선택 종목 현재가 표시
             Label(panel, "Quote caption", "현재가", 462, 70, 240, 30, 17, Muted, TextAnchor.MiddleRight); // 표시 가격의 의미
             Block(panel, "Quote divider", 28, 115, 674, 1, Border); // 시세와 OHLC 구분선
@@ -226,7 +237,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void SelectStock(int index) // 마우스와 키보드 공통 종목 전환
         {
-            if (selectedIndex == index) // 현재 종목을 다시 선택한 경우 확인
+            if (confirmingOrder || selectedIndex == index || !account.IsStockUnlocked(index)) // 중복 선택 또는 잠긴 종목 확인
             {
                 return; // 같은 종목의 주문 입력 상태 보존
             }
@@ -238,18 +249,26 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void Refresh() // 현재 시장 상태와 선택 종목 화면 갱신
         {
             marketClock.text = $"{TimeText(campaign.TimeOfDay)}    {PhaseText(campaign.Phase)}"; // 방과 같은 시각과 현재 단계
+            var unlockedCount = 0; // 실제로 거래할 수 있는 종목 수
             for (var index = 0; index < stockRows.Length; index++) // 목록의 모든 종목 갱신
             {
+                var unlocked = account.IsStockUnlocked(index); // 현재 등급으로 열리는 종목 확인
+                unlockedCount += unlocked ? 1 : 0; // 접근 가능한 종목 수 합계
                 var selected = index == selectedIndex; // 선택 종목 확인
-                stockRows[index].color = selected ? ActiveRow : Row; // 선택된 종목 배경 강조
+                stockRows[index].interactable = unlocked; // 잠긴 종목의 마우스와 키보드 입력 차단
+                stockRows[index].image.color = selected ? ActiveRow : Row; // 선택된 종목 배경 강조
                 stockMarkers[index].enabled = selected; // 선택된 종목의 강조선만 표시
-                stockPrices[index].text = Won(engine.Quotes[index].Price); // 현재가 갱신
+                stockPrices[index].text = unlocked ? Won(engine.Quotes[index].Price) : $"{StockCatalog.All[index].UnlockRank} 해금"; // 현재가 또는 필요 등급
+                stockPrices[index].color = unlocked ? Foreground : Muted; // 잠긴 종목의 안내 색상
             }
+            stockRank.text = $"{account.Rank} · {unlockedCount}/{stockRows.Length}"; // 해금 진행 표시
+            realizedProfit.text = $"실현 손익 {SignedWon(account.RealizedProfit)}"; // 평가액과 구분한 거래 성과
 
             var quote = engine.Quotes[selectedIndex]; // 선택한 종목의 현재 시세
             var history = engine.GetCandles(selectedIndex); // 다른 종목과 구별되는 10분봉 이력
             selectedName.text = quote.Name; // 선택 종목명 갱신
             selectedTicker.text = quote.Ticker; // 선택 티커 갱신
+            selectedIndustry.text = StockCatalog.All[selectedIndex].Industry; // 선택 종목 산업군 표시
             selectedPrice.text = Won(quote.Price); // 선택 현재가 갱신
             chart.Show(history, quote.Price); // 올바른 이력과 가격축 연결
             for (var index = 0; index < axisLabels.Length; index++) // 새 가격축의 모든 라벨 갱신

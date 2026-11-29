@@ -12,6 +12,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         None, // 거절 사유 없음
         UnknownStock, // 목록에 없는 종목
+        StockLocked, // 아직 거래가 열리지 않은 종목
         InvalidSide, // 잘못된 매매 구분
         InvalidQuantity, // 잘못된 주문 수량
         MarketClosed, // 장 마감 상태
@@ -42,17 +43,23 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         private readonly MarketEngine engine; // 현재 종목 시세와 장 상태
         private readonly long[] holdings; // 종목별 보유 주식 수
+        private readonly long[] positionCost; // 종목별 남은 매입 원가
         private long filledOrderCount; // 이미 체결된 거래 수
 
         public long Cash { get; private set; } = 5000000; // 보통 난이도 시작 현금
+        public long RealizedProfit { get; private set; } // 확정 매도로 누적된 실현 손익
+        public StockUnlockRank Rank { get; private set; } // 캠페인에서 달성한 최고 종목 해금 등급
 
         public MarketAccount(MarketEngine engine) // 시장에 연결된 계좌 생성
         {
             this.engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 저장
-            holdings = new long[engine.Quotes.Count]; // 해금된 종목의 초기 보유량 생성
+            holdings = new long[engine.Quotes.Count]; // 잠긴 종목을 포함한 초기 보유량
+            positionCost = new long[holdings.Length]; // 종목별 원가 계산 영역
         }
 
         public long GetShares(int stockIndex) => holdings[stockIndex]; // 시세 목록 순서에 따른 보유 주식 수 조회
+
+        public bool IsStockUnlocked(int stockIndex) => stockIndex >= 0 && stockIndex < holdings.Length && StockCatalog.All[stockIndex].UnlockRank <= Rank; // 종목별 해금 등급 판정
 
         public MarketOrderPreview PreviewMarketOrder(OrderSide side, int stockIndex, int quantity) // 주문의 유효성 및 예상 체결 조회
         {
@@ -63,6 +70,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (stockIndex < 0 || stockIndex >= holdings.Length) // 시세 목록에 종목이 있는지 확인
             {
                 return new MarketOrderPreview(MarketOrderError.UnknownStock); // 잘못된 종목 거절
+            }
+            if (!IsStockUnlocked(stockIndex)) // 종목의 거래 해금 조건 확인
+            {
+                return new MarketOrderPreview(MarketOrderError.StockLocked); // 가격 노출과 체결 없이 주문 거절
             }
             if (side != OrderSide.Buy && side != OrderSide.Sell) // 정의된 매매 구분 확인
             {
@@ -102,7 +113,20 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return new MarketOrderPreview(MarketOrderError.ConfirmationRequired, order.UnitPrice, order.Amount, order.CashAfter, true); // 계좌 변경 없이 확인 요청
             }
 
-            holdings[stockIndex] += side == OrderSide.Buy ? quantity : -quantity; // 체결 종목의 보유 수량 반영
+            if (side == OrderSide.Buy) // 매입 원가와 수량 추가
+            {
+                positionCost[stockIndex] += order.Amount; // 새 매입 대금의 원가 누적
+                holdings[stockIndex] += quantity; // 체결한 주식의 수량 추가
+            }
+            else // 매도 원가와 실현 손익 확정
+            {
+                var cost = (long)Math.Round((decimal)positionCost[stockIndex] * quantity / holdings[stockIndex], MidpointRounding.AwayFromZero); // 매도 수량의 가중평균 원가
+                positionCost[stockIndex] -= cost; // 매도한 주식의 원가 제거
+                holdings[stockIndex] -= quantity; // 매도 수량만큼 보유량 감소
+                RealizedProfit += order.Amount - cost; // 매도 수익과 손실의 누적
+                var earned = StockCatalog.EarnedRank(RealizedProfit); // 실현 손익으로 달성한 해금 등급
+                Rank = earned > Rank ? earned : Rank; // 해금된 종목을 캠페인 동안 유지
+            }
             Cash = order.CashAfter; // 매수 또는 매도 후 현금 저장
             filledOrderCount++; // 체결 수 누적
             return order; // 실제 체결 가격과 잔고 반환

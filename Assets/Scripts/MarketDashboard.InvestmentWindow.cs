@@ -19,6 +19,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Image maximizeIcon; // 창 크기에 따라 바뀌는 버튼 이미지
         private bool investmentMaximized; // 투자 창의 최대화 여부
         private Vector2 lastInvestmentBounds; // 직전 창 배치의 게임 화면 크기
+        private Vector2 restoredPosition; // 최대화 전 일반 창의 위치
 
         private void BuildInvestmentWindow(RectTransform full, RectTransform dashboard) // 기존 대시보드를 브라우저형 창에 연결
         {
@@ -53,6 +54,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var bar = Block(investmentWindow, "Investment browser title bar", 1, 1, 0, BrowserTitleHeight - 1f, BrowserBar).rectTransform; // 브라우저형 상단 배경
             bar.anchorMax = Vector2.one; // 창 너비에 맞게 오른쪽으로 확장
             bar.offsetMax = new Vector2(-1f, -1f); // 오른쪽과 위쪽 테두리 노출
+            bar.GetComponent<Image>().raycastTarget = true; // 제목 줄에서 마우스 끌기 허용
+            bar.gameObject.AddComponent<InvestmentWindowDrag>().Bind(investmentOverlay, investmentWindow, MoveInvestmentWindow); // 투자 창의 이동 입력 연결
             var tab = Block(bar, "Investment browser tab", 12, 8, 200, 38, BrowserTab).rectTransform; // 열린 투자 탭 표시
             Block(tab, "Investment tab indicator", 13, 11, 3, 16, Accent); // 활성 탭을 구분하는 강조선
             Label(tab, "Investment tab title", "투자 화면", 26, 0, 167, 38, 17, Foreground, bold: true); // 현재 열린 화면 이름
@@ -109,6 +112,25 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var viewportSize = investmentWindow.sizeDelta - frameInsets; // 탭 아래의 실제 대시보드 영역
             var contentScale = Mathf.Min(viewportSize.x / contentSize.x, viewportSize.y / contentSize.y); // 본문이 잘리지 않는 균일 배율
             investmentContent.localScale = new Vector3(contentScale, contentScale, 1f); // 차트와 버튼에 같은 비율 적용
+            if (investmentMaximized) // 게임 화면 전체로 확장되는 상태 확인
+            {
+                investmentWindow.anchoredPosition = Vector2.zero; // 최대화된 창을 화면 가운데 정렬
+            }
+            else // 일반 창의 위치 또는 복원 위치
+            {
+                MoveInvestmentWindow(restoredPosition); // 변경된 화면 크기에 맞춰 이전 위치 복원
+            }
+        }
+
+        private void MoveInvestmentWindow(Vector2 nextPosition) // 제목 줄 끌기 및 복원 위치 제한
+        {
+            if (investmentMaximized) // 전체 크기에서는 창이 고정된 상태
+            {
+                return; // 일반 창의 위치 보존
+            }
+            var extent = Vector2.Max(Vector2.zero, (lastInvestmentBounds - investmentWindow.sizeDelta) * 0.5f); // 창 전체가 화면 안에 남는 이동 범위
+            restoredPosition = new Vector2(Mathf.Clamp(nextPosition.x, -extent.x, extent.x), Mathf.Clamp(nextPosition.y, -extent.y, extent.y)); // 가로·세로 경계 적용
+            investmentWindow.anchoredPosition = restoredPosition; // 화면에 이동한 위치 표시
         }
     }
 }

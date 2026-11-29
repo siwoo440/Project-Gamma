@@ -19,6 +19,7 @@ internal static class Program // 검증 실행 진입점
         MarketNewsChecks.Run(); // 뉴스 출처와 시세 반영 순서 검증
         TradingCampaignChecks.Run(); // 거래일 반복과 일일 정산 검증
         CampaignClockChecks.Run(); // 생활 시각과 시장 틱 연결 검증
+        StockCatalogChecks.Run(); // 여섯 종목의 해금과 가격 규칙 검증
         Console.WriteLine("가격 엔진 검증 7개 통과"); // 검증 결과 표시
         Console.WriteLine("캔들 이력 검증 2개 통과"); // 캔들 검증 결과 표시
     }
@@ -70,11 +71,11 @@ internal static class Program // 검증 실행 진입점
         {
             signals++; // 갱신 횟수 증가
             Require(market.TickCount == signals, "틱 번호와 알림 횟수 불일치"); // 틱 처리 순서 확인
-            Require(market.Quotes.Zip(openingQuotes, (quote, opening) => quote.Price != opening.Price).All(changed => changed), "세 종목 동시 갱신 실패"); // 세 종목 시세 일괄 반영 확인
+            Require(market.Quotes.Zip(openingQuotes, (quote, opening) => quote.Price != opening.Price).All(changed => changed), "여섯 종목 동시 갱신 실패"); // 해금과 무관한 전체 시세 갱신 확인
         };
         Require(market.MarketTime == TimeSpan.FromHours(9), "개장 시각 불일치"); // 오전 9시 확인
-        Require(openingQuotes.Select(quote => quote.Ticker).SequenceEqual(new[] { "DBEN", "GAON", "NXGM" }), "초기 종목 불일치"); // 초기 티커 확인
-        Require(openingQuotes.Select(quote => quote.Price).SequenceEqual(new[] { 35000, 25000, 45000 }), "초기 기준가 불일치"); // 기준가 확인
+        Require(openingQuotes.Select(quote => quote.Ticker).SequenceEqual(new[] { "DBEN", "GAON", "NXGM", "TRSC", "CLBI", "ARCA" }), "시장에 기획서의 여섯 종목이 없거나 순서가 다름"); // 초기 세 종목과 표준 해금 순서 확인
+        Require(openingQuotes.Select(quote => quote.Price).SequenceEqual(new[] { 35000, 25000, 45000, 80000, 120000, 50000 }), "초기 기준가 불일치"); // 여섯 종목 기준가 확인
         market.Advance(1.75d); // 틱 간격 미만 경과
         Require(signals == 0 && market.TickCount == 0, "2초 전에 가격 갱신 발생"); // 조기 틱 미발생 확인
         market.Advance(0.25d); // 첫 틱 시각 도달

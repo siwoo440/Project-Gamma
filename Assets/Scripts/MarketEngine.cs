@@ -47,13 +47,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private const int MaxTicksPerFrame = 5; // 지연 프레임의 최대 처리 틱
 
         private static readonly double VolatilityScale = 1d / Math.Sqrt(TicksPerSession); // 일간 변동성의 틱 분산 비율
-        private static readonly (StockQuote Opening, double DailyVolatility)[] InitialStocks = // 초기 해금 종목과 일간 변동성
-        {
-            (new StockQuote("DBEN", "동보에너지", 35000), 0.03d), // 정유·에너지 초기 시세
-            (new StockQuote("GAON", "가온리츠", 25000), 0.015d), // 부동산 초기 시세
-            (new StockQuote("NXGM", "넥시스게임즈", 45000), 0.03d) // 게임 산업 초기 시세
-        };
-
         private readonly Random random; // 시장 세션의 시드 난수
         private readonly List<MarketCandle>[] candleHistory; // 종목별 거래일 캔들 이력
         private readonly IReadOnlyList<MarketCandle>[] candleViews; // 종목별 공개 읽기 전용 이력
@@ -83,13 +76,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 난수 공급원 저장
             newsSchedule = news?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 시간순 발행 일정 사본 보관
             PublishedNews = publishedNews.AsReadOnly(); // 발행한 뉴스만 읽기 전용으로 공개
-            var opening = new StockQuote[InitialStocks.Length]; // 최초 시세 배열 할당
+            var opening = new StockQuote[StockCatalog.All.Count]; // 잠긴 종목을 포함한 최초 시세 배열
             openingPrices = new int[opening.Length]; // 거래일의 기준가 배열 할당
             candleHistory = new List<MarketCandle>[opening.Length]; // 최초 종목 수만큼 이력 영역 할당
             candleViews = new IReadOnlyList<MarketCandle>[opening.Length]; // 종목별 조회 영역 할당
             for (var index = 0; index < opening.Length; index++) // 초기 종목 순회
             {
-                opening[index] = InitialStocks[index].Opening; // 기준가로 최초 시세 배치
+                opening[index] = StockCatalog.All[index].OpeningQuote; // 등록된 기준가로 최초 시세 배치
                 openingPrices[index] = opening[index].Price; // 첫날 가격 제한의 시가 저장
                 candleHistory[index] = new List<MarketCandle>(TicksPerSession); // 최대 한 거래일분의 이력 생성
                 candleViews[index] = candleHistory[index].AsReadOnly(); // 갱신을 반영하는 읽기 전용 이력 공개
@@ -111,7 +104,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var close = Quotes[index]; // 첫 거래일 또는 그 이후의 마감 시세
                 var gap = random.NextDouble() * 0.06d - 0.03d; // 전일 종가 기준 최대 3% 개장 갭
                 var price = Math.Round(close.Price * (1d + gap), MidpointRounding.AwayFromZero); // 원 단위 개장 가격
-                var lower = (close.Price * 97L + 99L) / 100L; // 3% 하한을 지키도록 올림한 가격
+                var lower = Math.Max(StockCatalog.All[index].PriceFloor, (close.Price * 97L + 99L) / 100L); // 종목 하한과 갭 하한 적용
                 var upper = Math.Min(int.MaxValue, close.Price * 103L / 100L); // 3% 상한을 지키도록 내림한 가격
                 openingPrices[index] = (int)Math.Max(lower, Math.Min(upper, price)); // 갭 범위 안의 당일 기준가 설정
                 open[index] = new StockQuote(close.Ticker, close.Name, openingPrices[index]); // 종목을 유지한 새 시가 준비
@@ -161,7 +154,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     var openTime = MarketTime; // 틱 이전 구간 시작 시각
                     var openingQuotes = Quotes; // 갱신 이전 구간 시작 가격
                     var nextTick = TickCount + 1; // 이번 틱의 종가와 뉴스 처리 시점
-                    UpdatePrices(nextTick); // 이전에 공개된 뉴스와 함께 세 종목 가격 계산
+                    UpdatePrices(nextTick); // 이전에 공개된 뉴스와 함께 여섯 종목 가격 계산
                     for (var index = 0; index < candleHistory.Length; index++) // 모든 종목의 봉 기록
                     {
                         candleHistory[index].Add(new MarketCandle(openTime, openingQuotes[index].Price, Quotes[index].Price)); // 한 구간의 관측 가격 저장
@@ -187,21 +180,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void UpdatePrices(int tick) // 한 틱의 전체 가격 계산
         {
-            var nextQuotes = new StockQuote[InitialStocks.Length]; // 새 틱의 시세 배열
+            var nextQuotes = new StockQuote[Quotes.Count]; // 새 틱의 전체 시세 배열
             for (var index = 0; index < nextQuotes.Length; index++) // 종목별 가격 계산
             {
                 var previous = Quotes[index]; // 직전 틱의 시세
-                var definition = InitialStocks[index]; // 개장가와 변동성 기준
+                var definition = StockCatalog.All[index]; // 종목의 변동성과 하한 설정
                 var baseReturn = NextNormal() * definition.DailyVolatility * VolatilityScale; // 제한가 여부와 무관한 종목별 기본 난수 배정
-                var lower = (openingPrices[index] * 7L + 9L) / 10L; // 당일 시가 기준 30% 하한을 지키도록 올림한 가격
+                var sessionLower = (openingPrices[index] * 7L + 9L) / 10L; // 당일 시가 기준 30% 하한
                 var upper = Math.Min(int.MaxValue, openingPrices[index] * 13L / 10L); // 당일 시가 기준 상승 제한가
-                if (previous.Price == lower || previous.Price == upper) // 일간 제한가 도달 확인
+                if (previous.Price == sessionLower || previous.Price == upper) // 일간 제한가 도달 확인
                 {
                     nextQuotes[index] = previous; // 남은 거래일 동안 제한가 유지
                     continue; // 다음 종목 처리
                 }
 
-                var eventReturn = GetNewsReturn(previous.Ticker, tick); // 해당 종목의 공개 뉴스 분할 충격
+                var lower = Math.Max(sessionLower, definition.PriceFloor); // 종목 기준가의 최저가 추가 적용
+                var eventReturn = GetNewsReturn(definition, tick); // 해당 종목의 공개 뉴스 분할 충격
                 var rounded = Math.Round(previous.Price * (1d + baseReturn + eventReturn), MidpointRounding.AwayFromZero); // 기본 변동과 뉴스 충격의 원 단위 반올림
                 var price = (int)Math.Max(lower, Math.Min(upper, rounded)); // 일간 가격 범위 안의 정수 시세
                 nextQuotes[index] = new StockQuote(previous.Ticker, previous.Name, price); // 새 종목 시세 준비
@@ -209,14 +203,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             Quotes = Array.AsReadOnly(nextQuotes); // 모든 종목 시세를 한 번에 공개
         }
 
-        private double GetNewsReturn(string ticker, int tick) // 해당 종목에 적용할 뉴스 충격 합계
+        private double GetNewsReturn(StockDefinition definition, int tick) // 종목 민감도에 따른 뉴스 충격 합계
         {
             var total = 0d; // 이번 틱의 뉴스 수익률 시작값
             foreach (var item in publishedNews) // 이미 발행한 모든 뉴스 확인
             {
-                if (item.Ticker == ticker) // 현재 종목을 대상으로 한 뉴스 확인
+                if (item.Ticker == definition.OpeningQuote.Ticker) // 현재 종목을 대상으로 한 뉴스 확인
                 {
-                    total += item.GetReturnAt(tick); // 기간에 따른 개별 충격 합산
+                    var isRumor = item.Source == MarketNewsSource.Community || item.Source == MarketNewsSource.Unknown; // 루머 성격의 출처 구분
+                    var sensitivity = isRumor ? definition.RumorSensitivity : definition.EventSensitivity; // 출처에 맞는 종목별 민감도
+                    total += item.GetReturnAt(tick) * sensitivity; // 기간과 민감도에 따른 개별 충격 합산
                 }
             }
             return total; // 기본 시세 변동에 더할 뉴스 수익률
