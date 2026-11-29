@@ -1,0 +1,104 @@
+using UnityEngine; // 투자 창의 UI 위치와 색상
+using UnityEngine.UI; // 브라우저형 상단 조작 버튼
+
+namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
+{
+    public sealed partial class MarketDashboard // 방과 함께 열리는 투자 화면
+    {
+        private const float BrowserTitleHeight = 48f; // 투자 창 상단 탭 영역 높이
+        private static readonly Color32 BrowserBar = new Color32(32, 38, 49, 255); // 탭과 창 조작의 배경색
+        private static readonly Color32 BrowserTab = new Color32(46, 57, 73, 255); // 현재 열린 투자 탭의 배경색
+        private RectTransform investmentOverlay; // 배경 차단막과 투자 창 영역
+        private RectTransform investmentWindow; // 창 테두리 및 투자 화면 배치 기준
+        private RectTransform investmentContent; // 시세와 주문을 보여 주는 기존 대시보드
+        private Text maximizeIcon; // 최대화 상태에 따라 달라지는 상단 기호
+        private bool investmentMaximized; // 투자 창의 최대화 여부
+        private Vector2 lastInvestmentBounds; // 직전 창 배치의 게임 화면 크기
+
+        private void BuildInvestmentWindow(RectTransform full, RectTransform dashboard) // 기존 대시보드를 브라우저형 창에 연결
+        {
+            var shade = Block(full, "Investment overlay", 0, 0, 0, 0, new Color32(9, 14, 22, 150)); // 방 배경을 어둡게 표시하는 차단막
+            shade.raycastTarget = true; // 창 밖 클릭이 뒤의 모니터까지 전달되지 않도록 처리
+            investmentOverlay = shade.rectTransform; // 전체 캔버스로 확장할 배경 영역
+            investmentOverlay.anchorMin = Vector2.zero; // 차단막의 왼쪽 아래 앵커
+            investmentOverlay.anchorMax = Vector2.one; // 차단막의 오른쪽 위 앵커
+            investmentOverlay.offsetMin = Vector2.zero; // 화면 왼쪽 아래 여백 제거
+            investmentOverlay.offsetMax = Vector2.zero; // 화면 오른쪽 위 여백 제거
+            investmentWindow = Block(investmentOverlay, "Investment browser window", 0, 0, 0, 0, Border).rectTransform; // 떠 있는 창의 테두리
+            var center = new Vector2(0.5f, 0.5f); // 일반 크기 창의 화면 중앙 기준점
+            investmentWindow.anchorMin = center; // 브라우저 창의 최소 앵커
+            investmentWindow.anchorMax = center; // 브라우저 창의 최대 앵커
+            investmentWindow.pivot = center; // 브라우저 창 자체의 중앙 기준점
+            investmentWindow.anchoredPosition = Vector2.zero; // 화면 가운데 배치
+
+            var viewport = Block(investmentWindow, "Investment viewport", 0, 0, 0, 0, Background).rectTransform; // 투자 본문의 배경과 좌표
+            viewport.anchorMin = Vector2.zero; // 본문 왼쪽 아래 앵커
+            viewport.anchorMax = Vector2.one; // 본문 오른쪽 위 앵커
+            viewport.offsetMin = Vector2.one; // 왼쪽과 아래쪽 테두리 노출
+            viewport.offsetMax = new Vector2(-1f, -BrowserTitleHeight); // 오른쪽 테두리와 탭 영역 확보
+            investmentContent = dashboard; // 기존 시장 화면 재사용
+            investmentContent.SetParent(viewport, false); // 기존 화면 크기를 유지한 채 창 안으로 이동
+            BuildInvestmentTitleBar(); // 상단 탭과 창 조작 배치
+            LayoutInvestmentWindow(); // 최초 크기 계산
+            investmentOverlay.gameObject.SetActive(!showingRoom); // 방을 먼저 표시하는 시작 상태 반영
+        }
+
+        private void BuildInvestmentTitleBar() // 투자 탭과 오른쪽 창 조작 배치
+        {
+            var bar = Block(investmentWindow, "Investment browser title bar", 1, 1, 0, BrowserTitleHeight - 1f, BrowserBar).rectTransform; // 브라우저형 상단 배경
+            bar.anchorMax = Vector2.one; // 창 너비에 맞게 오른쪽으로 확장
+            bar.offsetMax = new Vector2(-1f, -1f); // 오른쪽과 위쪽 테두리 노출
+            var tab = Block(bar, "Investment browser tab", 12, 8, 200, 38, BrowserTab).rectTransform; // 열린 투자 탭 표시
+            Block(tab, "Investment tab indicator", 13, 11, 3, 16, Accent); // 활성 탭을 구분하는 강조선
+            Label(tab, "Investment tab title", "투자 화면", 26, 0, 167, 38, 17, Foreground, bold: true); // 현재 열린 화면 이름
+            var controlsWidth = roomMonitor == null ? 48f : 96f; // 사용할 수 있는 창 조작의 너비
+            var controls = Block(bar, "Investment browser controls", 0, 0, controlsWidth, BrowserTitleHeight - 1f, BrowserBar).rectTransform; // 상단 오른쪽 조작 묶음
+            controls.anchorMin = Vector2.one; // 조작을 오른쪽 위에 고정하는 최소 앵커
+            controls.anchorMax = Vector2.one; // 조작을 오른쪽 위에 고정하는 최대 앵커
+            controls.pivot = Vector2.one; // 오른쪽 위를 기준으로 배치
+            controls.anchoredPosition = Vector2.zero; // 창 오른쪽 끝에 맞춤
+            var maximize = InvestmentTitleButton(controls, "투자 창 최대화", "□", 0, BrowserTab, ToggleInvestmentSize); // 최대화와 원래 크기로 전환
+            maximizeIcon = maximize.GetComponentInChildren<Text>(); // 최대화 상태를 나타내는 기호 연결
+            if (roomMonitor != null) // 닫아서 돌아갈 플레이어 방이 있는 경우 확인
+            {
+                InvestmentTitleButton(controls, "투자 창 닫기", "×", 48, new Color32(186, 52, 65, 255), () => ShowRoom(true)); // 투자 창을 닫고 방으로 이동
+            }
+        }
+
+        private Button InvestmentTitleButton(RectTransform parent, string name, string icon, float x, Color hover, System.Action click) // 제목 줄의 창 조작 버튼 생성
+        {
+            var button = OrderButton(parent, name, icon, x, 0, 48, BrowserTitleHeight - 1f, Color.white, click); // 클릭과 키보드 처리 재사용
+            var colors = button.colors; // 기본 클릭 전환 설정
+            colors.normalColor = BrowserBar; // 평상시 상단 배경과 일치
+            colors.highlightedColor = hover; // 마우스로 창 조작 선택 시 강조
+            colors.selectedColor = hover; // 키보드 포커스에 같은 강조색 적용
+            colors.pressedColor = Color.Lerp(hover, Color.black, 0.2f); // 누르는 동안 진한 색으로 표시
+            button.colors = colors; // 조작 상태별 색상 연결
+            var iconLabel = button.GetComponentInChildren<Text>(); // 버튼 중앙 기호
+            iconLabel.fontSize = 21; // 최대화와 닫기 기호의 판독용 크기
+            iconLabel.fontStyle = FontStyle.Normal; // 얇은 선의 아이콘 두께
+            return button; // 표시 상태를 갱신할 버튼 반환
+        }
+
+        private void ToggleInvestmentSize() // 최대화 버튼으로 창 크기 전환
+        {
+            investmentMaximized = !investmentMaximized; // 일반 크기와 최대 크기 상태 전환
+            maximizeIcon.text = investmentMaximized ? "❐" : "□"; // 현재 선택할 수 있는 다음 동작 표시
+            LayoutInvestmentWindow(); // 선택한 크기를 즉시 반영
+        }
+
+        private void LayoutInvestmentWindow() // 창 크기와 기존 투자 UI 비율 계산
+        {
+            lastInvestmentBounds = investmentOverlay.rect.size; // 기준이 되는 현재 게임 화면 크기
+            var contentSize = investmentContent.sizeDelta; // 기존 대시보드의 고정 설계 크기
+            var frameInsets = new Vector2(2f, BrowserTitleHeight + 1f); // 테두리와 탭을 위해 남겨 둘 공간
+            var windowedBounds = lastInvestmentBounds - new Vector2(96f, 64f); // 기본 창 주변에 보이는 방 영역
+            var windowedContent = windowedBounds - frameInsets; // 기본 창 안에서 사용할 수 있는 대시보드 크기
+            var windowedScale = Mathf.Min(0.9f, windowedContent.x / contentSize.x, windowedContent.y / contentSize.y); // 대시보드 비율을 보존하는 기본 창 배율
+            investmentWindow.sizeDelta = investmentMaximized ? lastInvestmentBounds : contentSize * windowedScale + frameInsets; // 최대화 또는 방 위 기본 창 크기
+            var viewportSize = investmentWindow.sizeDelta - frameInsets; // 탭 아래의 실제 대시보드 영역
+            var contentScale = Mathf.Min(viewportSize.x / contentSize.x, viewportSize.y / contentSize.y); // 본문이 잘리지 않는 균일 배율
+            investmentContent.localScale = new Vector3(contentScale, contentScale, 1f); // 차트와 버튼에 같은 비율 적용
+        }
+    }
+}

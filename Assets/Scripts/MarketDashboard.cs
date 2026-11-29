@@ -89,6 +89,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildNewsBar(frame); // 거래 화면 아래의 장중 뉴스 바 생성
             BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
+            BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -129,6 +130,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 FocusRoomEntry(); // 키보드로 투자 화면을 열 수 있게 선택 위치 설정
                 return; // 방에서는 종목 단축키를 처리하지 않음
+            }
+            if (investmentOverlay.rect.size != lastInvestmentBounds) // 투자 창이 열린 동안 화면 크기 변경 확인
+            {
+                LayoutInvestmentWindow(); // 변경된 게임 화면에 맞춰 창 크기 갱신
             }
             var keyboard = Keyboard.current; // 현재 입력 키보드
             if (keyboard == null) // 입력 키보드 장치 확인

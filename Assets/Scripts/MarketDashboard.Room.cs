@@ -8,8 +8,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         [SerializeField] private RectTransform roomArtwork; // 드라이브 스프라이트를 배치한 방 프리팹
         private static readonly Color32 RoomBar = new Color32(15, 26, 39, 255); // 방의 상태바 배경
-        private static readonly Color32 RoomAmber = new Color32(252, 184, 48, 255); // 장중 상태와 이동 버튼 강조색
-        private RectTransform marketFrame; // 기존 투자·정산 화면
+        private static readonly Color32 RoomAmber = new Color32(252, 184, 48, 255); // 장중 상태와 모니터 강조색
         private RectTransform roomFrame; // 플레이어 방 화면 전체 영역
         private bool showingRoom = true; // 방에서 시작하는 화면 상태
         private Text roomDay; // 현재 거래일 표시
@@ -19,7 +18,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text roomCash; // 계좌의 실제 보유 현금
         private Text roomDebt; // 채무 원금
         private Text roomInterest; // 첫 달 이자 납부 안내
-        private Button enterMarket; // 기존 투자 화면 진입 버튼
+        private Button roomMonitor; // 투자 창을 열 수 있는 방 모니터
 
         private void BuildPlayerRoom(RectTransform full, RectTransform dashboard) // 방 배경과 공유 HUD 구성
         {
@@ -30,19 +29,41 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return; // 이동 버튼과 방 화면 생성 생략
             }
 
-            marketFrame = dashboard; // 방에서 되돌아갈 투자 화면 저장
             roomFrame = new GameObject("Player room", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>(); // 16대9 방 영역과 화면 밖 소품 가림
             roomFrame.SetParent(full, false); // 투자 화면과 같은 캔버스 사용
             roomFrame.sizeDelta = dashboard.sizeDelta; // 같은 기준 해상도로 방 배치
             var artwork = Instantiate(roomArtwork, roomFrame, false); // 별도 소품으로 조립한 방 프리팹 표시
             artwork.name = roomArtwork.name; // 실행 중에도 방 프리팹 이름 식별
+            var monitor = artwork.Find("Workstation/desk-monitor")?.GetComponent<Image>(); // 방 프리팹 안의 모니터 이미지 탐색
+            if (monitor == null) // 화면 진입에 필요한 모니터 유무 확인
+            {
+                Debug.LogWarning("플레이어 방 모니터가 연결되지 않았습니다.", this); // 씬 구성 누락 안내
+                Destroy(roomFrame.gameObject); // 이동할 수 없는 방 제거
+                roomFrame = null; // 방이 없는 투자 화면 상태 적용
+                showingRoom = false; // 시작 화면으로 투자 창 선택
+                return; // HUD와 모니터 입력 생성 생략
+            }
+            BindRoomMonitor(monitor); // 실제 모니터에 투자 화면 클릭 연결
             BuildRoomHud(); // 방 상태바의 실시간 정보 영역 구성
-            OrderButton(marketFrame, "Return to player room", "방 보기", 372, 51, 98, 41, ActiveRow, () => ShowRoom(true)); // 투자 화면에서 방으로 이동
-            roomFrame.gameObject.SetActive(showingRoom); // 현재 플레이어 방 표시 상태 적용
-            marketFrame.gameObject.SetActive(!showingRoom); // 기존 투자 화면과 번갈아 표시
         }
 
-        private void BuildRoomHud() // 상단 시장 상태와 하단 이동 표시 구성
+        private void BindRoomMonitor(Image monitor) // 방 모니터의 포인터와 키보드 조작 연결
+        {
+            monitor.raycastTarget = true; // 모니터가 그려진 위치의 입력 허용
+            roomMonitor = monitor.gameObject.AddComponent<Button>(); // 모니터 스프라이트 위의 클릭 동작
+            roomMonitor.targetGraphic = monitor; // 모니터 자체에 선택 효과 적용
+            var colors = roomMonitor.colors; // 일반 버튼의 색상 설정 불러오기
+            colors.highlightedColor = new Color32(255, 236, 185, 255); // 모니터에 마우스를 올렸을 때 따뜻한 색상
+            colors.selectedColor = colors.highlightedColor; // 키보드 선택 시 같은 색상
+            colors.disabledColor = Color.white; // 뒤쪽에 보이는 모니터의 원래 색상
+            roomMonitor.colors = colors; // 모니터 상태에 따른 색상 연결
+            roomMonitor.onClick.AddListener(() => ShowRoom(false)); // 모니터를 누르면 투자 창 열기
+            var hint = Label(monitor.rectTransform, "Monitor hint", "모니터 · 투자", 0, -34, monitor.rectTransform.rect.width, 28, 17, RoomAmber, TextAnchor.MiddleCenter, true); // 모니터 위의 짧은 용도 표시
+            var outline = hint.gameObject.AddComponent<Outline>(); // 방 벽에서도 읽을 수 있는 글자 외곽선
+            outline.effectColor = new Color32(30, 20, 15, 255); // 밝은 글자와 대비되는 윤곽색
+        }
+
+        private void BuildRoomHud() // 상단 시장 상태와 하단 이자 안내 구성
         {
             Block(roomFrame, "Room header", 0, 0, 1440, 78, RoomBar); // 방의 상단 네이비 영역
             Block(roomFrame, "Room header line", 0, 76, 1440, 2, Border); // 상태바 아래 경계
@@ -57,8 +78,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomDebt = RoomBalance("Room debt", "채무 잔액", 968, 458, CandlestickGraphic.Falling); // 채무 잔액 표시
             Block(roomFrame, "Room footer", 0, 752, 1440, 58, RoomBar); // 방의 하단 상태바
             Block(roomFrame, "Room footer line", 0, 752, 1440, 2, Border); // 방과 상태바 사이 경계선
-            roomInterest = Label(roomFrame, "Room interest", "", 24, 758, 1046, 42, 20, Foreground); // 실제 월 이자와 납부 상태 표시
-            enterMarket = OrderButton(roomFrame, "Open investment screen", "투자 화면 열기", 1178, 761, 248, 40, ActiveRow, () => ShowRoom(false)); // 방의 프로토타입 이동 버튼
+            roomInterest = Label(roomFrame, "Room interest", "", 24, 758, 1392, 42, 20, Foreground); // 실제 월 이자와 납부 상태 표시
         }
 
         private RectTransform RoomHudCard(string name, float x, float width) // 시안과 같은 얇은 테두리의 상태 상자
@@ -80,10 +100,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             input?.SetSelectedGameObject(null); // 숨겨질 화면의 조작 대상 초기화
             showingRoom = show; // 전환할 화면 저장
             ResetOrderIntent(); // 화면 이동 전의 주문 확인 상태 해제
-            marketFrame.gameObject.SetActive(!show); // 투자 화면 표시 상태 반영
-            roomFrame.gameObject.SetActive(show); // 방 화면 표시 상태 반영
+            roomMonitor.interactable = show; // 투자 창 뒤에 있는 모니터의 중복 조작 제한
+            investmentOverlay.gameObject.SetActive(!show); // 방 위에 투자 창 표시 또는 숨김
+            if (!show) // 모니터로 투자 창을 여는 경우 확인
+            {
+                LayoutInvestmentWindow(); // 현재 게임 화면에 맞춰 투자 창 배치
+            }
             Refresh(); // 같은 계좌와 시각의 최신 표시 가져오기
-            var focus = show ? enterMarket.gameObject : stockRows[selectedIndex].gameObject; // 현재 화면의 키보드 선택 대상
+            var focus = show ? roomMonitor.gameObject : stockRows[selectedIndex].gameObject; // 모니터 또는 선택 종목의 키보드 포커스
             input?.SetSelectedGameObject(focus); // 화면 전환 후에도 키보드 탐색 유지
         }
 
@@ -92,7 +116,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var input = EventSystem.current; // 현재 화면 입력 관리자
             if (input != null && input.currentSelectedGameObject == null) // 초기 진입 또는 빈 곳 클릭으로 선택이 없는 상태 확인
             {
-                input.SetSelectedGameObject(enterMarket.gameObject); // 투자 화면 열기 버튼에 선택 연결
+                input.SetSelectedGameObject(roomMonitor.gameObject); // 모니터에 키보드 선택 연결
             }
         }
 
