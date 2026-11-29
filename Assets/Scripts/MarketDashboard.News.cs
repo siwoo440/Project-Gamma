@@ -50,8 +50,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 button.onClick.AddListener(() => OpenNewsDetail(item)); // 종목·산업·시장 기사에서 모두 상세 본문 조회
                 Label(row.rectTransform, "News time", TimeText(item.PublishedTime), 11, 0, 48, 36, 14, Muted); // 뉴스 공개 시각
                 newsSources[slot] = Label(row.rectTransform, "News source", "", 66, 0, 136, 36, 14, NewsSourceColor(item.Source), bold: true); // 출처 제목과 해금된 신뢰도
-                Label(row.rectTransform, "News market target", item.TargetLabel, 209, 0, 104, 36, 14, Accent, bold: true); // 실제 대상인 종목 또는 산업군과 시장 표시
-                Label(row.rectTransform, "News headline", item.Headline, 317, 0, 282, 20, 15, Foreground); // 공개된 헤드라인
+                Label(row.rectTransform, "News market target", LocalizedNewsTarget(item), 209, 0, 104, 36, 14, Accent, bold: true); // 번역한 시장 범위와 유지할 종목 이름
+                Label(row.rectTransform, "News headline", LocalizedArticleTitle(item), 317, 0, 282, 20, 15, Foreground); // 현재 언어의 공개된 헤드라인
                 newsTiming[slot] = Label(row.rectTransform, "News timing", "", 317, 19, 282, 16, 12, Muted); // 공개 뉴스의 가격 반영 예정과 진행 상태
                 newsRows[slot] = button; // 다음 뉴스 발행 시 교체할 버튼 보관
             }
@@ -63,7 +63,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             var alert = campaign.GetEarlyNewsAlert(); // 현재 고객에게 허용된 다음 한 틱 기사 확인
             earlyNews.enabled = alert.HasValue; // 기사 발행 전의 한 틱에만 표시
-            earlyNews.text = alert.HasValue ? $"선행 알림 · {TimeText(alert.Value.PublishedTime)} 공개 · {alert.Value.Headline}" : ""; // 뉴스의 공개 예정 시각과 제목
+            earlyNews.text = alert.HasValue ? LocalizedEarlyNews(alert.Value) : ""; // 이미 허용한 기사의 공개 예정 시각과 제목 번역
             var items = engine.PublishedNews; // 발행된 뉴스 이력만 조회
             emptyNews.enabled = items.Count == 0; // 첫 발행 전까지 대기 안내 표시
             if (renderedNewsDay != engine.TradingDay || renderedNewsCount != items.Count) // 새로운 거래일 또는 기사 발행 확인
@@ -73,7 +73,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             for (var slot = 0; slot < Mathf.Min(items.Count, HeadlineCount); slot++) // 표시된 뉴스의 신뢰도 갱신
             {
                 var item = items[items.Count - 1 - slot]; // 기사 버튼에 연결된 뉴스
-                var source = item.IsCorrection ? "확인 공시" : item.SourceName; // 사실무근으로 확인한 공식 기사의 출처 구분
+                var source = LocalizedNewsSource(item, compact: true); // 좁은 바에 맞춘 출처 표시와 확인 기사 구분
                 newsSources[slot].text = marketSession.ShowNewsReliability ? $"{source} · {item.ReliabilityPercent}%" : source; // 해금 정책에 따른 신뢰도 표시
                 newsTiming[slot].text = NewsTimingText(item); // 최신 시장 틱에 맞춘 공개 이후 가격 반영 상태
             }
@@ -81,9 +81,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private string NewsTimingText(MarketNews item) => item.GetImpactPhase(item.TradingDay == engine.TradingDay ? engine.TickCount : MarketEngine.TicksPerSession) switch // 당일과 지난 기사의 가격 반영 상태 구분
         {
-            MarketNewsImpactPhase.Waiting => $"반영 대기 · {TimeText(item.FirstImpactTime)} 시작", // 첫 가격 영향 전에 볼 수 있는 안내
-            MarketNewsImpactPhase.Applying => $"반영 중 · {TimeText(item.LastImpactTime)}까지", // 잔여 충격을 적용하는 마지막 시각
-            _ => $"반영 완료 · {TimeText(item.LastImpactTime)}" // 지정한 마지막 틱의 가격 반영 완료
+            MarketNewsImpactPhase.Waiting => LocalizedNewsTiming("ui.news.waiting_impact", $"반영 대기 · {TimeText(item.FirstImpactTime)} 시작", item.FirstImpactTime), // 첫 가격 영향 전에 볼 수 있는 안내
+            MarketNewsImpactPhase.Applying => LocalizedNewsTiming("ui.news.applying_impact", $"반영 중 · {TimeText(item.LastImpactTime)}까지", item.LastImpactTime), // 잔여 충격을 적용하는 마지막 시각
+            _ => LocalizedNewsTiming("ui.news.applied_impact", $"반영 완료 · {TimeText(item.LastImpactTime)}", item.LastImpactTime) // 지정한 마지막 틱의 가격 반영 완료
         };
 
         private static Color32 NewsSourceColor(MarketNewsSource source) => source switch // 숫자 없이도 구분되는 출처별 색상

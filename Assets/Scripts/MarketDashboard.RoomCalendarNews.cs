@@ -16,14 +16,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return; // 비어 있는 일정 영역 생략
             }
-            body.AppendLine().AppendLine().Append("공개된 발표 일정"); // 실제 공개된 일정의 표기 구분
+            body.AppendLine().AppendLine().Append(MarketLocale.Text("ui.news.forecast_schedule", "공개된 발표 일정")); // 실제 공개된 일정의 제목 번역
             foreach (var item in upcoming.Take(2)) // 가까운 일정 두 건을 우선 표시
             {
-                body.AppendLine().Append($"{item.Day}거래일 · {item.Title}"); // 결과 없이 알려진 예정 시점과 제목 표시
+                body.AppendLine().Append($"{LocalizedDay(item.Day, $"{item.Day}거래일")} · {MarketLocale.Literal(item.Title)}"); // 결과 없이 알려진 예정 날짜와 제목 번역
             }
             if (upcoming.Length > 2) // 고정 높이의 패널에 표시하지 못한 일정 확인
             {
-                body.AppendLine().Append($"외 {upcoming.Length - 2}건"); // 추가로 공개된 일정 개수 안내
+                body.AppendLine().Append(MarketLocale.Format("ui.news.more_upcoming", $"외 {upcoming.Length - 2}건", ("count", upcoming.Length - 2))); // 추가 일정의 같은 건수 현지화
             }
         }
     }

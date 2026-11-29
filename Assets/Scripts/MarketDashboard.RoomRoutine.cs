@@ -118,9 +118,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return $"전일 시장 요약과 오늘 예정 기사 1건을 확인합니다.\n{timing}"; // 읽기 전 행동 효과 표시
             }
             var previous = campaign.PreviousMarketSummary; // 전 거래일에 실제로 집계한 시세 정보
-            var marketText = previous.Day == 0 ? "첫 거래일에는 전일 시장 기록이 없습니다." : $"{previous.Day}거래일 · 평균 {previous.AverageReturn:+0.00%;-0.00%;0.00%}\n상승 {previous.AdvancingStocks}종목 · 하락 {previous.DecliningStocks}종목"; // 전 거래일 등락률과 상승·하락 수치
-            var headline = campaign.NewspaperPreview?.Headline ?? "예정 기사가 없습니다."; // 캠페인 일정에서 얻은 사전 기사 제목
-            return $"{marketText}\n\n오늘 예정 기사\n{headline}"; // 시장 현황과 사전 공개 제목 구분
+            var average = $"{previous.AverageReturn:+0.00%;-0.00%;0.00%}"; // 동일한 상승과 하락을 보존하는 등락률 값
+            var marketText = previous.Day == 0 ? MarketLocale.Text("ui.room.first_day_no_summary", "첫 거래일에는 전일 시장 기록이 없습니다.") : MarketLocale.Format("ui.room.newspaper_summary", $"{previous.Day}거래일 · 평균 {average}\n상승 {previous.AdvancingStocks}종목 · 하락 {previous.DecliningStocks}종목", ("day", previous.Day), ("average", average), ("advancing", previous.AdvancingStocks), ("declining", previous.DecliningStocks)); // 전 거래일 시장 요약의 실제 수치와 영어 문구 연결
+            var headline = campaign.NewspaperPreview is MarketNews item ? LocalizedArticleTitle(item) : MarketLocale.Text("ui.room.no_scheduled_article", "예정 기사가 없습니다."); // 이미 확인한 기사에만 선택 언어 적용
+            return $"{marketText}\n\n{MarketLocale.Text("ui.room.today_scheduled_article", "오늘 예정 기사")}\n{headline}"; // 시장 현황과 사전 공개 제목 구분
         }
 
         private void OpenRoomBed(Button source) // 폐장 시각과 정상 취침 후 09:00 기상 연결
@@ -195,7 +196,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             schedule.Append($"캠페인 상환 기한 {campaign.LastTradingDay}거래일"); // 원금 상환의 최종 거래일 안내
             if (campaign.TomorrowPaperHeadline is MarketNews item) // 구매한 경제지로 내일 기사를 확인한 상태
             {
-                schedule.AppendLine().Append($"경제지 · {item.Headline}"); // 직접 구입하여 얻은 다음 거래일 예정 기사
+                var title = LocalizedArticleTitle(item); // 얻은 다음 거래일 기사의 선택 언어
+                schedule.AppendLine().Append(MarketLocale.Format("ui.room.paper_headline", $"경제지 · {title}", ("title", title))); // 경제지의 실제 공개 제목 번역
             }
             AppendKnownRoomEvents(schedule); // 발행된 기사에서 확인한 후속 일정 추가
             return schedule.ToString(); // 달력의 읽기 전용 내용 반환
@@ -211,9 +213,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (campaign.AutoTransferFailedThisMonth) // 수동으로 납부할 수 있는 자동 출금 실패 확인
             {
-                return $"자동이체 실패 · {campaign.InterestDueTradingDay}거래일까지 납부"; // 방 상태바에 표시할 짧은 금융 경고
+                return MarketLocale.Format("ui.room.auto_failed_short", $"자동이체 실패 · {campaign.InterestDueTradingDay}거래일까지 납부", ("day", campaign.InterestDueTradingDay)); // 방 상태바에 표시할 짧은 금융 경고 번역
             }
-            return $"이자 {Won(campaign.MonthlyInterest)} · {campaign.InterestDueTradingDay}거래일까지"; // 전체 캠페인 달력 기준의 납부 날짜
+            var amount = Won(campaign.MonthlyInterest); // 원화로 표시할 실제 이자 금액
+            return MarketLocale.Format("ui.room.interest_due_short", $"이자 {amount} · {campaign.InterestDueTradingDay}거래일까지", ("amount", amount), ("day", campaign.InterestDueTradingDay)); // 동일한 납부 금액과 날짜의 한영 표시
         }
 
         private string RoomActionTiming(int minutes) // 행동 종료 시각과 시장·이자 기한 충돌 계산

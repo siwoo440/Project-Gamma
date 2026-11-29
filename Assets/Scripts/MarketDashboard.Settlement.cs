@@ -142,7 +142,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (campaign.IsComplete) // 최종 결산이 확정된 상태 확인
             {
                 var result = campaign.Result; // 이후 차트를 보더라도 고정된 결산 기록
-                campaignResultText.text = $"{CampaignOutcomeDetail()}\n최종 순자산 {SignedWon(result.NetAssets)}    거래 {result.TradeCount:N0}건\n최대 이익 {Won(result.MaximumProfit)}    최대 손실 {SignedWon(result.MaximumLoss)}"; // 규칙에 따른 결말과 투자 성과 표시
+                var detail = CampaignOutcomeDetail(); // 마지막 거래일의 설명과 실제 종료 사유
+                var assets = SignedWon(result.NetAssets); // 최종 자산의 원화 금액
+                var trades = $"{result.TradeCount:N0}"; // 실제 체결 기록의 개수
+                var profit = Won(result.MaximumProfit); // 실제 최고 수익
+                var loss = SignedWon(result.MaximumLoss); // 실제 최대 손실
+                campaignResultText.text = MarketLocale.Format("ui.ending.rollup", $"{detail}\n최종 순자산 {assets}    거래 {trades}건\n최대 이익 {profit}    최대 손실 {loss}", ("detail", detail), ("assets", assets), ("trades", trades), ("profit", profit), ("loss", loss)); // 실제 결과와 거래 성과의 한영 요약
             }
             if (campaign.InterestPaid && input?.currentSelectedGameObject == payInterest.gameObject) // 키보드 포커스가 납부 버튼에 남은 상태 확인
             {
@@ -163,22 +168,26 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (campaign.InterestPaid) // 이번 달 고지서의 납부 여부 확인
             {
-                return $"{campaign.Month}개월차 이자 납부 완료"; // 월 이자 완납 상태
+                return MarketLocale.Format("ui.finance.month_paid", $"{campaign.Month}개월차 이자 납부 완료", ("month", campaign.Month)); // 실제로 납부한 달의 표시 언어
             }
             if (campaign.InterestOverdue) // 첫 달 납부 기간 종료 여부 확인
             {
-                return $"{campaign.Month}개월차 이자 연체 {campaign.ConsecutiveOverdue}회 · 미납 {Won(campaign.MonthlyInterest)}"; // 미납 고지서와 연속 연체 횟수 표시
+                var unpaid = Won(campaign.MonthlyInterest); // 아직 내지 않은 실제 고지서의 금액
+                return MarketLocale.Format("ui.finance.month_overdue", $"{campaign.Month}개월차 이자 연체 {campaign.ConsecutiveOverdue}회 · 미납 {unpaid}", ("month", campaign.Month), ("count", campaign.ConsecutiveOverdue), ("amount", unpaid)); // 미납 원화와 실제 연체 횟수 번역
             }
             if (campaign.AutoTransferFailedThisMonth) // 현금 부족으로 자동이체가 건너뛴 고지서 확인
             {
-                return $"자동이체 실패 · 현금 부족 · {campaign.InterestDueTradingDay}거래일까지 직접 납부"; // 자동 임의 매도 없이 기한 내 수동 납부 안내
+                return MarketLocale.Format("ui.finance.auto_failed_due", $"자동이체 실패 · 현금 부족 · {campaign.InterestDueTradingDay}거래일까지 직접 납부", ("day", campaign.InterestDueTradingDay)); // 자동 납부 실패와 실제 납부 기한 번역
             }
             if (account.Cash < campaign.MonthlyInterest) // 이자 납부에 필요한 현금 확인
             {
-                return $"월 이자 {Won(campaign.MonthlyInterest)} · 매수 준비금 반환 후 부족분은 {MarketAccount.ForcedSaleDiscount * 100m:0}% 낮게 매도"; // 실제 충당 순서와 가격 페널티 안내
+                var payment = Won(campaign.MonthlyInterest); // 실제 월 이자 원화 금액의 같은 표기
+                var discount = $"{MarketAccount.ForcedSaleDiscount * 100m:0}"; // 강제 매도에 사용하는 실제 할인율
+                return MarketLocale.Format("ui.finance.interest_forced_after_reservations", $"월 이자 {payment} · 매수 준비금 반환 후 부족분은 {discount}% 낮게 매도", ("amount", payment), ("discount", discount)); // 충당 절차와 할인율의 한영 안내
             }
 
-            return $"월 이자 {Won(campaign.MonthlyInterest)} · {campaign.InterestDueTradingDay}거래일까지 납부"; // 지출할 이자와 납부할 수 있는 마지막 날 안내
+            var amount = Won(campaign.MonthlyInterest); // 실제로 납부할 고지서 원화 금액
+            return MarketLocale.Format("ui.finance.interest_due", $"월 이자 {amount} · {campaign.InterestDueTradingDay}거래일까지 납부", ("amount", amount), ("day", campaign.InterestDueTradingDay)); // 기존 월 이자와 마지막 납부일을 같은 값으로 번역
         }
 
         private static string DirectionWon(long amount) => (amount > 0 ? "▲ " : amount < 0 ? "▼ " : "— ") + SignedWon(amount); // 색 없이 전달하는 방향 기호와 금액

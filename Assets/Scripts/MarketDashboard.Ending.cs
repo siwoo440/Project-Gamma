@@ -14,6 +14,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             public string runtimeReference; // 완료된 캠페인에 해당하는 실제 결과 식별자
             public string titleKo; // 정산 뒤 표시하는 한국어 제목
             public string bodyKo; // 원본 에필로그에 남겨 둔 한국어 변수 문구
+            public string titleEn; // 정산 뒤 표시하는 영어 제목
+            public string bodyEn; // 같은 결말의 영어 에필로그 원문
         }
 
         [Serializable] // 배열 형태의 원본을 Unity가 읽는 자료 모음
@@ -66,8 +68,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var reference = result.Outcome.ToString(); // 원본 에필로그 식별자와 일치할 코드
             var document = endingTexts.endings == null ? null : Array.Find(endingTexts.endings, row => row.runtimeReference == reference); // 같은 결말의 서사만 표시
             endingArt.texture = Resources.Load<Texture2D>("GammaEnding/" + EndingArtKey(result.Outcome)); // 정지 화면의 일러스트 선택
-            endingHeading.text = document?.titleKo ?? CampaignOutcomeTitle(); // 종료 유형과 내용이 일치하는 제목
-            endingMessage.text = document == null ? CampaignOutcomeDetail() : FormatEnding(document.bodyKo, result); // 실제 반영된 숫자로 한국어 에필로그 표시
+            var title = MarketLocale.IsEnglish ? document?.titleEn : document?.titleKo; // 현재 언어의 결말 원본 제목 조회
+            var body = MarketLocale.IsEnglish ? document?.bodyEn : document?.bodyKo; // 같은 결말의 선택 언어 에필로그 조회
+            endingHeading.text = title ?? CampaignOutcomeTitle(); // 종료 유형과 내용이 일치하는 제목
+            endingMessage.text = body == null ? CampaignOutcomeDetail() : FormatEnding(body, result); // 실제 반영된 숫자와 현재 언어로 에필로그 표시
             endingOverlay.gameObject.SetActive(true); // 최종 거래 기록 위에 선택한 에필로그 표시
             endingOverlay.SetAsLastSibling(); // 마감 화면 뒤에 가려지지 않고 가장 앞에 표시
             EventSystem.current?.SetSelectedGameObject(endingClose.gameObject); // 방향이나 확인 키로 이전 화면 접근
@@ -75,7 +79,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private static string FormatEnding(string source, CampaignResult result) // 문서에 지정된 변수를 고정한 결산으로 치환
         {
-            return source.Replace("{playerName}", "이재우").Replace("{endingDay}", result.Day.ToString()).Replace("{remainingDebt}", Won(result.DebtBalance)).Replace("{netAssets}", SignedWon(result.NetAssets)); // 플레이어 이름·기한·채무·순자산 값 사용
+            var player = MarketLocale.IsEnglish ? "Lee Jae-woo" : "이재우"; // 서사 원본에 지정한 주인공 이름 표기
+            return source.Replace("{playerName}", player).Replace("{endingDay}", result.Day.ToString()).Replace("{remainingDebt}", Won(result.DebtBalance)).Replace("{netAssets}", SignedWon(result.NetAssets)); // 플레이어 이름·기한·채무·순자산 값 사용
         }
 
         private static string EndingArtKey(CampaignOutcome result) => result switch // 엔딩 코드와 일러스트 파일의 대응

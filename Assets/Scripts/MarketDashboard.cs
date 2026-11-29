@@ -50,6 +50,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildDashboard() // 시장 연결과 화면 구성
         {
+            MarketLocale.Initialize(); // 게임 화면을 만들기 전 배포 번역표와 저장 언어 확인
             ReadDisplaySettings(); // 초기 화면에 저장된 팔레트와 배율 적용
             marketSession = GetComponent<MarketSession>(); // 현재 씬의 시장 세션
             campaign = marketSession.Campaign; // 다음 거래일에도 유지되는 캠페인 상태
@@ -313,7 +314,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Refresh() // 현재 시장 상태와 선택 종목 화면 갱신
         {
-            marketClock.text = $"{TimeText(campaign.TimeOfDay)}    {PhaseText(campaign.Phase)}"; // 방과 같은 시각과 현재 단계
+            marketClock.text = $"{TimeText(campaign.TimeOfDay)}    {LocalizedPhase(campaign.Phase)}"; // 방과 같은 시각과 선택 언어의 현재 단계
             var unlockedCount = 0; // 실제로 거래할 수 있는 종목 수
             for (var index = 0; index < stockRows.Length; index++) // 목록의 모든 종목 갱신
             {
@@ -335,7 +336,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var history = engine.GetCandles(selectedIndex); // 다른 종목과 구별되는 10분봉 이력
             selectedName.text = quote.Name; // 선택 종목명 갱신
             selectedTicker.text = quote.Ticker; // 선택 티커 갱신
-            selectedIndustry.text = StockCatalog.All[selectedIndex].Industry; // 선택 종목 산업군 표시
+            selectedIndustry.text = MarketLocale.Text($"content.stock.{quote.Ticker.ToLowerInvariant()}.industry", StockCatalog.All[selectedIndex].Industry); // 고유 종목명과 분리한 산업군 영어 표시
             selectedPrice.text = Won(quote.Price); // 선택 현재가 갱신
             chart.Show(history, quote.Price, campaign.HasEquipment(GameItem.HighSpecPc) ? 5 : 0, account.CanUseAdvancedChart ? 20 : 0); // 장비와 등급의 각 보조지표 전달
             RefreshChartItemEffects(); // 현재 장비 상태와 유효한 종목 리포트 표시
@@ -383,7 +384,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private Text Label(RectTransform parent, string name, string value, float x, float y, float width, float height, int size, Color tint, TextAnchor alignment = TextAnchor.MiddleLeft, bool bold = false) // 동일한 글꼴의 화면 텍스트 생성
         {
-            var label = Place<Text>(parent, name, x, y, width, height); // 텍스트 박스 배치
+            var label = Place<LocalizedMarketText>(parent, name, x, y, width, height); // 기존 한글 문구를 보존하고 영어로 다시 표시하는 라벨 배치
             label.font = font; // 공통 화면 글꼴 적용
             label.fontSize = size; // 정보 위계에 맞춘 크기 설정
             label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal; // 주요 정보의 굵기 강조

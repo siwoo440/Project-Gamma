@@ -155,7 +155,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return; // 방 상태 텍스트 접근 생략
             }
-            roomDay.text = $"{campaign.TradingDay}일차"; // 현재 캠페인 거래일 표시
+            roomDay.text = MarketLocale.Format("ui.room.day", $"{campaign.TradingDay}일차", ("day", campaign.TradingDay)); // 상태바에 맞는 짧은 거래일 한영 표시
             roomClock.text = TimeText(campaign.TimeOfDay); // 거래일 전체에서 공통으로 쓰는 시각
             roomMarketState.text = PhaseText(campaign.Phase); // 장중·폐장·종료 표시
             roomMarketChip.color = engine.IsOpen ? RoomAmber : ActiveRow; // 장중과 마감의 시각 구분

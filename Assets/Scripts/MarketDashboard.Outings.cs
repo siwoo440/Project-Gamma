@@ -48,7 +48,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var row = Block(panel, place.Name + " outing row", 28, 104 + index * 96, 877, 86, Row).rectTransform; // 장소 정보와 선택 버튼 영역
                 Label(row, "Outing place name", place.Name, 16, 9, 142, 32, 23, Foreground, bold: true); // 행 왼쪽의 장소 이름
                 var schedule = place.IsOpenAllDay ? "24시간 영업" : $"{OutingClockText(place.OpeningMinute)}~{OutingClockText(place.ClosingMinute)}"; // 장소마다 정해진 영업시간
-                Label(row, "Outing schedule", $"{schedule}  ·  총 {place.PlannedMinutes}분", 16, 44, 342, 30, 18, Muted); // 오전과 오후에 필요한 영업시간과 왕복 합계
+                var scheduleLabel = Label(row, "Outing schedule", $"{schedule}  ·  총 {place.PlannedMinutes}분", 16, 44, 342, 30, 18, Muted); // 오전과 오후에 필요한 영업시간과 왕복 합계
+                if (place.IsOpenAllDay) // 숫자 시간과 달리 별도 영업 표현이 필요한 장소
+                {
+                    BindLocaleKey(scheduleLabel, "ui.outing.total_minutes_open_all_day", ("minutes", place.PlannedMinutes)); // 24시간 영업과 이동 시간의 한영 문구
+                }
+                else // 개점과 폐점 시간을 숫자로 표시하는 장소
+                {
+                    BindLocaleKey(scheduleLabel, "ui.outing.total_minutes", ("hours", schedule), ("minutes", place.PlannedMinutes)); // 실제 숫자 시각의 원문과 영문 서식 연결
+                }
                 outingPreviews[index] = Label(row, "Outing estimate", "", 304, 9, 427, 68, 18, Foreground); // 예상 귀가와 거래 영향 또는 출발 제한 이유
                 outingButtons[index] = OrderButton(row, "Depart for " + place.Id, "출발", 752, 21, 106, 44, ActiveRow, () => DepartForOuting(place.Id)); // 같은 장소 기준으로 출발 요청
             }
@@ -194,8 +202,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var remaining = returnMinute - currentMinute; // 남은 체류와 이동의 합계
                 var open = visit.Place.IsOpenAt(currentMinute) ? "영업 중" : "영업 종료"; // 실제 시각과 장소의 현재 영업 상태
                 RefreshOutingShop(); // 영업 중인 장소의 판매와 장비 표시
-                var market = campaign.Phase == TradingPhase.Trading && !campaign.CanUseMobileQuotes ? "\n외출 중에는 주문할 수 없습니다." : ""; // 스마트폰이 없을 때의 장중 주문 제한 안내
-                outingPlaceStatus.text = $"{open}\n{OutingReturnText(returnMinute)} · {remaining}분 소요{market}"; // 장소 상태와 남은 일정 및 주문 안내
+                var market = campaign.Phase == TradingPhase.Trading && !campaign.CanUseMobileQuotes ? "\n" + MarketLocale.Literal("외출 중에는 주문할 수 없습니다.") : ""; // 스마트폰이 없을 때의 장중 주문 제한 안내 번역
+                var returnText = OutingReturnText(returnMinute); // 현재 장소에서의 실제 귀가 계산 결과
+                outingPlaceStatus.text = MarketLocale.Format("ui.outing.remaining", $"{open}\n{returnText} · {remaining}분 소요{market}", ("status", MarketLocale.Literal(open)), ("return", returnText), ("minutes", remaining), ("restriction", market)); // 같은 체류 시각에 맞춘 한영 장소 상태
                 return; // 방문 중에는 외출 목록 갱신 생략
             }
             if (!outingsOverlay.gameObject.activeSelf) // 방이나 다른 패널이 표시 중인지 확인
@@ -226,17 +235,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return plan.Error switch // 영업시간이나 자정 경계의 제한 이유
                 {
-                    OutingError.ClosedAtArrival => $"{OutingClockText(plan.ArrivalMinute)} 도착 시 영업시간 외", // 도착 당시 닫힌 장소 안내
+                    OutingError.ClosedAtArrival => MarketLocale.Format("ui.outing.closed_on_arrival", $"{OutingClockText(plan.ArrivalMinute)} 도착 시 영업시간 외", ("time", OutingClockText(plan.ArrivalMinute))), // 실제 도착 시간은 보존한 장소 제한 번역
                     OutingError.NotEnoughOpeningTime => "폐점 전 용무를 마칠 수 없음", // 남은 영업시간 부족 안내
                     OutingError.ArrivalAfterMidnight => "자정 전에 도착할 수 없음", // 자동 취침 전 도착 불가능 안내
                     _ => "출발할 수 없음" // 장소나 시각이 잘못된 경우의 기본 안내
                 };
             }
-            var market = plan.IncludesMarketClose ? $"장중 {plan.TradingMinutesAway}분 · 장 마감 포함" : $"장중 {plan.TradingMinutesAway}분"; // 거래 가능 시간 안의 외출 기회비용
+            var market = plan.IncludesMarketClose ? MarketLocale.Format("ui.outing.trading_close", $"장중 {plan.TradingMinutesAway}분 · 장 마감 포함", ("minutes", plan.TradingMinutesAway)) : MarketLocale.Format("ui.outing.trading_time_cost", $"장중 {plan.TradingMinutesAway}분", ("minutes", plan.TradingMinutesAway)); // 동일한 장중 외출 시간이 포함된 한영 예상 정보
             return $"{OutingReturnText(plan.ReturnMinute)}\n{market}"; // 시작 전에 보이는 일정과 시장 영향
         }
 
-        private static string OutingReturnText(int minute) => minute >= OutingCatalog.EndOfDayMinute ? "자정 자동 취침 · 다음 날 10:00 기상" : $"예상 귀가 {OutingClockText(minute)}"; // 자동 취침과 당일 귀가의 구분
+        private static string OutingReturnText(int minute) => minute >= OutingCatalog.EndOfDayMinute ? MarketLocale.Text("ui.outing.midnight_sleep", "자정 자동 취침 · 다음 날 10:00 기상") : MarketLocale.Format("ui.outing.expected_return", $"예상 귀가 {OutingClockText(minute)}", ("time", OutingClockText(minute))); // 같은 귀가 시각과 늦잠 조건의 영어 표시
 
         private static string OutingClockText(int minute) => $"{minute / 60:D2}:{minute % 60:D2}"; // 24:00을 포함한 시각 표기
     }

@@ -76,8 +76,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var index = (int)item.Id; // 카탈로그와 행 번호의 공통 위치
                 var row = Block(itemCatalogRows, item.Name + " item row", 0, index * 44, 980, 42, Row).rectTransform; // 한 상품의 판독 가능한 정보 영역
                 itemRows[index] = row; // 판매처에 따라 표시 위치를 움직일 행 저장
-                Label(row, "Item name", item.Name, 12, 0, 196, 42, 17, Foreground, bold: true); // 기획서에 지정된 물품 이름
-                Label(row, "Item effect", item.Effect, 214, 0, 356, 42, 15, Muted); // 사용 전에 확인할 상품 효과
+                BindLocaleKey(Label(row, "Item name", item.Name, 12, 0, 196, 42, 17, Foreground, bold: true), ItemLocaleKey(item.Id, "title")); // 소모품과 장비의 고유 이름 키
+                BindLocaleKey(Label(row, "Item effect", item.Effect, 214, 0, 356, 42, 15, Muted), ItemLocaleKey(item.Id, "body")); // 사용 전에 확인할 실제 판매 효과 키
                 itemStatuses[index] = Label(row, "Item status", "", 573, 0, 176, 42, 16, Foreground); // 실제 재고 또는 배송 상태 표시
                 itemBuyButtons[index] = OrderButton(row, "Buy item", Won(item.Price), 746, 4, 112, 34, ActiveRow, () => BuyItem(item.Id)); // 표시 가격으로 상품 하나 구매
                 itemUseButtons[index] = OrderButton(row, "Use item", "사용", 866, 4, 103, 34, ActiveRow, () => UseItem(item.Id)); // 상품 유형에 맞는 효과 사용
@@ -214,14 +214,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void BuyItem(GameItem item) // 표시된 상품의 실제 구입 처리
         {
             var success = campaign.TryBuyItem(item); // 구매 시점의 잔고와 판매처 재검사
-            itemMessage.text = success ? $"{ItemCatalog.Find(item).Name} 구매 완료" : "현재 구매할 수 없습니다."; // 실제 판매 처리 결과
+            var itemName = ItemCatalog.Find(item)?.Name ?? string.Empty; // 사용한 상품의 실제 한국어 이름
+            var localized = MarketLocale.Text(ItemLocaleKey(item, "title"), itemName); // 완료 메시지에 표시할 선택 언어 상품명
+            itemMessage.text = success ? MarketLocale.Format("ui.items.purchase_success", $"{itemName} 구매 완료", ("item", localized)) : "현재 구매할 수 없습니다."; // 같은 구매 성공과 실패의 한영 표시
         }
 
         private void UseItem(GameItem item) // 버튼과 일치하는 물품을 사용한 결과 표시
         {
             itemMessage.text = item switch // 동일한 재고를 여러 번 소비하지 않는 기능 선택
             {
-                GameItem.EconomicPaper when campaign.TryUseEconomicPaper() => $"다음 거래일 예정 기사 · {campaign.TomorrowPaperHeadline?.Headline}", // 읽은 다음 날 기사 제목
+                GameItem.EconomicPaper when campaign.TryUseEconomicPaper() => LocalizedPaperPreview(campaign.TomorrowPaperHeadline), // 경제지에서 공개한 다음 날 기사의 현재 표시 언어
                 GameItem.ResearchReport when campaign.TryUseResearchReport(selectedIndex) => $"{engine.Quotes[selectedIndex].Name} · 향후 5거래일 예정 정보 {ItemDirectionText(campaign.ResearchForecast(selectedIndex)?.Direction ?? 0)}", // 현재 종목의 리포트 방향
                 GameItem.InterestDeferral when campaign.TryUseInterestDeferral() => "이번 달 이자를 다음 달 고지서로 이월했습니다.", // 연체 없는 월간 이월 결과
                 GameItem.Television when marketSession.RunRoomAction(campaign.TryWatchTelevision) => $"다음 거래일 시장 브리핑 · 예정 정보 {ItemDirectionText(campaign.TomorrowTvDirection ?? 0)}", // 시장 예정 정보의 방향 단서

@@ -109,7 +109,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 if (itemIndex >= 0) // 이 행에서 표시할 기사 확인
                 {
                     var item = entries[itemIndex]; // 행에 연결할 시각과 제목 조회
-                    row.GetComponentInChildren<Text>().text = $"{item.TradingDay}일 {TimeText(item.PublishedTime)} · {item.TargetLabel}\n{item.Headline}"; // 시각과 제목으로 기사 구분
+                    row.GetComponentInChildren<Text>().text = $"{LocalizedDay(item.TradingDay, $"{item.TradingDay}일")} {TimeText(item.PublishedTime)} · {LocalizedNewsTarget(item)}\n{LocalizedArticleTitle(item)}"; // 같은 시각과 선택 언어의 제목으로 기사 구분
                 }
             }
         }
@@ -146,19 +146,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var articleChanged = !selectedNews.Equals(item); // 같은 기사 갱신은 이전 읽기 위치 유지
             selectedNews = item; // 다른 기사 발행 이후에도 사용자의 선택 유지
             var valid = item.TradingDay > 0; // 아카이브에서 선택 가능한 실제 기사인지 확인
-            newsDetailTitle.text = item.Headline ?? ""; // 선택한 뉴스의 전체 제목 또는 빈 값
+            newsDetailTitle.text = LocalizedArticleTitle(item); // 선택한 뉴스의 전체 제목 또는 원문 표시
             var credibility = valid && marketSession.ShowNewsReliability ? $" · {item.ReliabilityPercent}%" : ""; // 해금 전에는 출처만 표시
-            newsDetailMeta.text = valid ? $"{item.TradingDay}거래일 {TimeText(item.PublishedTime)} · {item.TargetLabel} · {(item.IsCorrection ? "확인 공시" : item.SourceName)}{credibility}\n{NewsTimingText(item)}" : ""; // 출처·대상·반영 시간을 한눈에 표시
-            newsDetailBody.text = item.Body ?? ""; // 출처에서 공개한 본문을 그대로 표시
+            newsDetailMeta.text = valid ? $"{LocalizedDay(item.TradingDay, $"{item.TradingDay}거래일")} {TimeText(item.PublishedTime)} · {LocalizedNewsTarget(item)} · {LocalizedNewsSource(item)}{credibility}\n{NewsTimingText(item)}" : ""; // 같은 기사 공개 시각과 번역한 출처 및 시장 상태
+            newsDetailBody.text = LocalizedArticleBody(item); // 실제로 공개한 한국어 또는 영어 본문 표시
             if (articleChanged) // 다른 기사로 이동했을 때만 읽기 위치 초기화
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(newsDetailBody.rectTransform); // 새 기사의 줄 수로 먼저 본문 높이 확정
                 articleScroll.verticalNormalizedPosition = 1f; // 처음 선택한 기사의 제목 아래부터 읽기
             }
-            newsDetailForecast.text = item.FollowUpDay > 0 ? $"발표 일정   {item.FollowUpDay}거래일\n{item.FollowUpTitle}" : ""; // 선행 기사에 연결된 날짜와 일반 발표 제목
+            newsDetailForecast.text = item.FollowUpDay > 0 ? LocalizedNewsForecast(item) : ""; // 선행 기사가 공개한 날짜와 일반 발표 제목
             relatedNews = FindRelatedNews(item, out var caption); // 이미 공개된 선행 또는 확인 기사 검색
             relatedNewsButton.gameObject.SetActive(relatedNews.TradingDay > 0); // 연결된 뉴스가 발행된 경우에만 이동 허용
-            relatedNewsButton.GetComponentInChildren<Text>().text = caption; // 선행·후속·정정 구분 버튼 문구 적용
+            relatedNewsButton.GetComponentInChildren<Text>(true).text = caption; // 아직 숨은 관련 기사 버튼의 문구도 안전하게 갱신
             newsChartButton.gameObject.SetActive(valid && !string.IsNullOrEmpty(item.Ticker)); // 단일 종목 뉴스에서만 차트 이동 표시
             RefreshNewsItemEffects(item); // 확인권 재고와 사용한 기사의 진위 결과 표시
             newsChartButton.interactable = FindUnlockedNewsStock(item.Ticker) >= 0; // 계좌에 아직 잠긴 종목은 차트 이동 제한

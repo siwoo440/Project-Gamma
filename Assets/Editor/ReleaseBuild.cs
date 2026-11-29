@@ -15,7 +15,8 @@ namespace ProjectGamma.Editor // 프로젝트 감마 빌드 도구 영역
         private static readonly string[] RequiredData = // Windows 런타임과 콘텐츠 검증에 사용할 실제 데이터
         {
             "news.json", "events.json", "event_chains.json", "stocks.json", // 시장·뉴스에서 사용하는 일반 및 연속 자료
-            "places.json", "items.json", "life_events.json", "choice_events.json" // 생활·선택 콘텐츠와 외출·아이템 자료
+            "places.json", "items.json", "life_events.json", "choice_events.json", // 생활·선택 콘텐츠와 외출·아이템 자료
+            "localization.csv" // Windows에서 실제로 읽는 한국어·영어 콘텐츠
         };
 
         [MenuItem("Project Gamma/Windows 데모 빌드")] // 로컬에서만 만드는 Windows 데모 메뉴

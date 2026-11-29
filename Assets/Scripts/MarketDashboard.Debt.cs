@@ -56,6 +56,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             bankingFeedback = Label(panel, "Banking feedback", "", 28, 332, 684, 31, 17, Muted); // 최근 금융 요청의 결과 표시
             repaymentClose = OrderButton(panel, "Close banking", "닫기", 28, 394, 280, 52, Row, CloseDebtRepayment); // 소비 없이 이전 방 화면으로 복귀
             repaymentConfirm = OrderButton(panel, "Confirm debt repayment", "원금 상환", 432, 394, 280, 52, BuyButton, ConfirmDebtRepayment); // 선택한 원금을 현재 금융 경로로 상환
+            BindLocaleKey(repaymentConfirm.GetComponentInChildren<Text>(true), "ui.finance.repay_principal"); // 정산 항목과 구분하는 상환 조작의 정확한 번역
             repaymentOverlay.gameObject.SetActive(false); // 은행 방문이나 인터넷뱅킹을 열기 전 금융 화면 숨김
         }
 
@@ -143,7 +144,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (showingDebtRepayment) // 외출 및 투자 화면의 변화 여부 확인
             {
-                bankingFeedback.text = paid ? $"원금 {Won(amount)}을 상환했습니다." : "입력한 금액을 상환하지 못했습니다."; // 실제 금융 업무의 처리 결과 표시
+                var payment = Won(amount); // 상환한 실제 금액의 원화 표시
+                bankingFeedback.text = paid ? MarketLocale.Format("ui.finance.repayment_complete", $"원금 {payment}을 상환했습니다.", ("amount", payment)) : "입력한 금액을 상환하지 못했습니다."; // 실제 금융 업무 처리 결과의 한영 표시
                 RefreshDebtRepayment(); // 남은 채무와 가용 현금 갱신
             }
         }
@@ -203,11 +205,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void RefreshRepaymentAmount() // 현재 경로에서 실행할 원금 상환액의 검증
         {
-            repaymentBalanceText.text = $"남은 원금 {Won(campaign.DebtBalance)}    가용 현금 {Won(account.Cash)}"; // 상환 전 채무와 잔액 표시
+            var debt = Won(campaign.DebtBalance); // 현재 남은 원화 채무
+            var cash = Won(account.Cash); // 상환에 사용할 실제 원화 현금
+            repaymentBalanceText.text = MarketLocale.Format("ui.finance.repayment_balances", $"남은 원금 {debt}    가용 현금 {cash}", ("debt", debt), ("cash", cash)); // 상환 전 채무와 잔액의 선택 언어
             var parsed = long.TryParse(repaymentAmount.text, out var amount); // 입력한 원화 정수 검증
             var valid = parsed && activeBankingChannel is BankingChannel channel && campaign.CanRepayDebt(channel, amount); // 실제 경로·원금·가용 현금 확인
             repaymentConfirm.interactable = valid; // 유효한 금액과 경로에서만 실제 상환 가능
-            repaymentStatus.text = valid ? $"상환 후 원금 {Won(campaign.DebtBalance - amount)}" : $"가용 현금과 남은 채무 범위에서 {Won(TradingCampaign.RepaymentUnit)} 단위로 입력하세요."; // 예상 원금 또는 최소 상환 단위 표시
+            var nextDebt = Won(campaign.DebtBalance - amount); // 유효한 상환 직후의 예상 채무 원금
+            var unit = Won(TradingCampaign.RepaymentUnit); // 한 번에 입력할 실제 원화 상환 단위
+            repaymentStatus.text = valid ? MarketLocale.Format("ui.finance.repayment_after", $"상환 후 원금 {nextDebt}", ("debt", nextDebt)) : MarketLocale.Format("ui.finance.repayment_increments", $"가용 현금과 남은 채무 범위에서 {unit} 단위로 입력하세요.", ("unit", unit)); // 예상 원금과 상환 가능 조건의 한영 표시
         }
 
         private string CampaignOutcomeTitle() => campaign.Result.Outcome switch // 결산 화면의 결과 제목 선택
@@ -224,12 +230,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             CampaignOutcome.Bankruptcy => campaign.Result.Reason switch // 파산 조건을 실제 결과와 연결
             {
-                BankruptcyReason.UnpaidInterest => "이자 3개월 연속 미납", // 월 납부 고지서의 연속 연체 원인
-                BankruptcyReason.UnpaidLivingCosts => "생활비 3거래일 연속 미납", // 생계 비용 부족 원인
-                _ => "순자산이 파산 기준 이하로 3거래일 지속", // 평가액과 원금 차이의 파산 원인
+                BankruptcyReason.UnpaidInterest => MarketLocale.Text("ui.ending.interest_unpaid", "이자 3개월 연속 미납"), // 월 납부 고지서의 연속 연체 원인
+                BankruptcyReason.UnpaidLivingCosts => MarketLocale.Text("ui.ending.living_unpaid", "생활비 3거래일 연속 미납"), // 생계 비용 부족 원인
+                _ => MarketLocale.Text("ui.ending.net_assets_low", "순자산이 파산 기준 이하로 3거래일 지속"), // 평가액과 원금 차이의 파산 원인
             },
-            CampaignOutcome.Maturity => $"만기 미상환 원금 {Won(campaign.Result.DebtBalance)}", // 기한 뒤 잔여 원금 안내
-            _ => $"{campaign.Result.Day}거래일에 채무 전액 상환", // 원금을 마지막으로 갚은 날짜 표시
+            CampaignOutcome.Maturity => MarketLocale.Format("ui.ending.principal_outstanding", $"만기 미상환 원금 {Won(campaign.Result.DebtBalance)}", ("amount", Won(campaign.Result.DebtBalance))), // 기한 뒤 잔여 원금 안내
+            _ => MarketLocale.Format("ui.ending.repayment_date", $"{campaign.Result.Day}거래일에 채무 전액 상환", ("day", campaign.Result.Day)), // 원금을 마지막으로 갚은 날짜 표시
         };
     }
 }

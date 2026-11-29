@@ -261,7 +261,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderCash.text = Won(account.Cash); // 준비금을 제외한 사용 가능 현금
             var available = account.GetAvailableShares(selectedIndex); // 예약에 묶이지 않은 주식
             var owned = account.GetShares(selectedIndex); // 예약 수량을 포함한 실제 보유 주식
-            orderShares.text = available == owned ? $"{owned:N0}주" : $"{available:N0} / {owned:N0}주"; // 매도 가능 수량과 전체 보유 수량
+            var availableShares = available == owned ? $"{owned:N0}" : $"{available:N0} / {owned:N0}"; // 주식 총량과 현재 매도 가능 수량 조합
+            orderShares.text = OrderQuantityText(availableShares); // 입력·보유 수량의 한영 단위 적용
             orderAverageCost.text = $"₩{account.GetAverageCost(selectedIndex):#,0.##}"; // 실제 평균단가의 소수 둘째 자리까지 표시
             var quantity = SelectedOrderQuantity(); // 미리보기용 현재 입력 수량
             var preview = PreviewOrderEntry(reserved, quantity); // 장 상태에 맞는 시장가 미리보기나 예약 준비금
@@ -276,7 +277,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 주문 방향에 맞춘 실행 버튼색
             orderSubmit.interactable = valid; // 거래 가능한 주문만 실행 허용
             RefreshLimitOrderEntry(quantity); // D등급 장중 지정가 가격과 접수 가능 여부 표시
-            submitCaption.text = reserved ? $"예약 {OrderSideText()}" : OrderSideText(); // 즉시 체결과 예약 접수 구분
+            var orderSideKorean = OrderSideText(); // 한국어 기본 주문 방향
+            var orderSideLocalized = MarketLocale.Literal(orderSideKorean); // 좁은 버튼에서 구분할 매수 또는 매도 방향
+            submitCaption.text = reserved ? MarketLocale.Format("ui.order.submit_opening", $"예약 {orderSideKorean}", ("side", orderSideLocalized)) : orderSideLocalized; // 접수할 실제 주문 유형과 방향의 한영 표기
             orderReceipt.text = lastFill ?? ""; // 이전 체결과 현재 주문 상태 동시 표시
             orderFeedback.color = valid ? Muted : fallingTone; // 유효한 안내와 거절 상태 구분
             orderFeedback.text = valid && reserved ? "다음 거래일 09:00 시가에 체결됩니다." : OrderFeedbackText(preview.Error); // 주문 가능 여부와 시가 안내
@@ -284,12 +287,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var confirmation = PreviewOrderEntry(confirmingReservation, quantity, confirmingLimit); // 마감이나 개장 이후에도 원래 주문 종류 검사
                 var canConfirm = confirmation.Error == MarketOrderError.None; // 주문 종류가 유효한 조건인지 확인
-                var verb = confirmingLimit ? $"지정가 {OrderSideText()}" : confirmingReservation ? $"예약 {OrderSideText()}" : OrderSideText(); // 확인창을 열 때 선택한 종류와 방향
-                confirmationTitle.text = $"{verb}하시겠습니까?"; // 현재 주문에 대한 질문
+                var verb = confirmingLimit ? $"지정가 {orderSideKorean}" : confirmingReservation ? $"예약 {orderSideKorean}" : orderSideKorean; // 확인창에서 약속한 한국어 주문 종류와 방향
+                var confirmationKey = confirmingLimit ? "ui.order.confirm_limit" : confirmingReservation ? "ui.order.confirm_opening" : buying ? "ui.order.buy_prompt" : "ui.order.sell_prompt"; // 지정가·예약·일반 주문을 구분한 확인 제목 키
+                confirmationTitle.text = MarketLocale.Format(confirmationKey, $"{verb}하시겠습니까?", ("side", orderSideLocalized.ToLowerInvariant())); // 선택한 주문 범위와 방향의 한영 확인 질문
                 var quote = engine.Quotes[selectedIndex]; // 확인창과 차트가 공유하는 최신 시세
                 var amount = OrderAmountText(confirmation, (confirmingReservation || confirmingLimit) && buying); // 유효한 준비금 또는 미리보기 금액
-                var detail = confirmingLimit ? $"지정가 {Won(SelectedLimitPrice())}/주   {(buying ? "확보 현금" : "지정가 기준")} {amount}" : confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 지정가·예약·즉시 주문의 금액 차이
-                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}\n{OrderCostsText(confirmation)}"; // 종목, 수량, 금액과 예상 비용 확인
+                var detail = OrderConfirmationPrice(quote.Price, amount, buying); // 지정가·예약·즉시 주문의 실제 확인 금액과 표시 언어
+                confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {OrderQuantityText($"{quantity:N0}")}\n{detail}\n{OrderCostsText(confirmation)}"; // 종목·수량·금액·예상 비용의 기존 숫자 보존
                 confirmationStatus.text = canConfirm ? (confirmingLimit ? "지정가 조건 충족 시 체결 · 마감까지 유효" : confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
                 confirmationStatus.color = canConfirm ? Muted : fallingTone; // 확인창의 현재 오류 표시
                 confirmationSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 확인 방향의 색상
@@ -303,7 +307,31 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private static string OrderAmountText(MarketOrderPreview order, bool includeFee) => order.Amount > 0 ? Won(order.Amount + (includeFee ? order.Fee : 0L)) : "—"; // 매수 준비금 또는 거래 원금
 
-        private static string OrderCostsText(MarketOrderPreview order) => $"수수료 {Won(order.Fee)}   세금 {Won(order.Tax)}"; // 패널과 확인창의 공통 비용 표기
+        private static string OrderQuantityText(string quantity) => MarketLocale.Format("ui.order.shares_count", $"{quantity}주", ("quantity", quantity)); // 여러 주문 라벨이 공유하는 수량과 표시 언어
+
+        private static string OrderCostsText(MarketOrderPreview order) // 주문 패널과 확인창이 공유하는 비용 표시
+        {
+            var fee = Won(order.Fee); // 미리보기의 실제 수수료
+            var tax = Won(order.Tax); // 미리보기의 실제 세금
+            return MarketLocale.Format("ui.order.costs_value", $"수수료 {fee}   세금 {tax}", ("fee", fee), ("tax", tax)); // 비용의 같은 원화 금액과 한영 라벨
+        }
+
+        private string OrderConfirmationPrice(long price, string amount, bool buying) // 확인창의 실제 체결 조건과 금액 문구
+        {
+            if (confirmingLimit) // 직접 지정한 주문의 기준가와 준비금
+            {
+                var limit = Won(SelectedLimitPrice()); // 지정한 실제 주당 가격
+                var basis = buying ? "확보 현금" : "지정가 기준"; // 지정가 매수와 매도의 계산 기준
+                return MarketLocale.Format("ui.order.confirm_limit_cost", $"지정가 {limit}/주   {basis} {amount}", ("limit", limit), ("basis", MarketLocale.Literal(basis)), ("amount", amount)); // 지정가와 예상 체결 금액의 한영 표기
+            }
+            if (confirmingReservation) // 다음 장의 시가 주문과 직전 종가 추정액
+            {
+                var basis = buying ? "최대 준비금" : "종가 기준 금액"; // 예약 매수와 매도의 계산 기준
+                return MarketLocale.Format("ui.order.confirm_opening_cost", $"{basis} {amount}", ("basis", MarketLocale.Literal(basis)), ("amount", amount)); // 예약 방식과 준비 금액의 한영 표기
+            }
+            var current = Won(price); // 확인할 주당 시장가의 실제 금액
+            return MarketLocale.Format("ui.order.confirm_market_cost", $"{current}/주   예상 체결액 {amount}", ("price", current), ("amount", amount)); // 시장가와 예상 체결 금액의 한영 표기
+        }
 
         private static string OrderFeedbackText(MarketOrderError error) => error switch // 시장가 주문 안내와 거절 사유
         {
