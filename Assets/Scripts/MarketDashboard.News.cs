@@ -11,6 +11,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private RectTransform newsBar; // 하단 뉴스 배치 영역
         private Text emptyNews; // 개장 직후의 뉴스 대기 상태
         private int renderedNewsCount; // 현재 표시까지 발행한 전체 뉴스 수
+        private int renderedNewsDay; // 전 거래일과 기사 수가 같을 때도 교체하는 기준 날짜
 
         private void BuildNewsBar(RectTransform frame) // 하단 뉴스 바의 화면 구성
         {
@@ -43,21 +44,30 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 row.raycastTarget = true; // 뉴스 행 클릭 허용
                 var button = row.gameObject.AddComponent<Button>(); // 종목 선택용 뉴스 버튼
                 button.targetGraphic = row; // 뉴스 행 배경에 클릭 상태 표시
-                button.onClick.AddListener(() => SelectNewsStock(item.Ticker)); // 눌렀던 뉴스가 가리키는 종목으로 이동
+                if (!string.IsNullOrEmpty(item.Ticker)) // 바로 선택할 단일 종목 기사가 있는 경우 확인
+                {
+                    button.onClick.AddListener(() => SelectNewsStock(item.Ticker)); // 눌렀던 뉴스가 가리키는 종목으로 이동
+                }
+                else // 시장 전체 또는 여러 종목을 대상으로 한 기사
+                {
+                    button.enabled = false; // 임의 종목으로 이동하지 않고 헤드라인 표시
+                    row.raycastTarget = false; // 조회 버튼이 없는 일반 행 처리
+                }
                 Label(row.rectTransform, "News time", TimeText(item.PublishedTime), 11, 0, 48, 36, 14, Muted); // 뉴스 공개 시각
                 newsSources[slot] = Label(row.rectTransform, "News source", "", 66, 0, 136, 36, 14, NewsSourceColor(item.Source), bold: true); // 출처 제목과 해금된 신뢰도
-                Label(row.rectTransform, "News ticker", item.Ticker, 209, 0, 52, 36, 14, Accent, bold: true); // 해당 뉴스의 종목 코드
-                Label(row.rectTransform, "News headline", item.Headline, 267, 0, 332, 36, 15, Foreground); // 공개된 헤드라인
+                Label(row.rectTransform, "News market target", item.TargetLabel, 209, 0, 104, 36, 14, Accent, bold: true); // 실제 대상인 종목 또는 산업군과 시장 표시
+                Label(row.rectTransform, "News headline", item.Headline, 317, 0, 282, 36, 15, Foreground); // 공개된 헤드라인
                 newsRows[slot] = button; // 다음 뉴스 발행 시 교체할 버튼 보관
             }
             renderedNewsCount = items.Count; // 현재 헤드라인까지 처리한 전체 뉴스 수 저장
+            renderedNewsDay = engine.TradingDay; // 헤드라인을 작성한 날짜 저장
         }
 
         private void RefreshNewsBar() // 현재 시장 틱까지 공개한 뉴스 표시
         {
             var items = engine.PublishedNews; // 발행된 뉴스 이력만 조회
             emptyNews.enabled = items.Count == 0; // 첫 발행 전까지 대기 안내 표시
-            if (renderedNewsCount != items.Count) // 새로운 뉴스가 들어왔는지 확인
+            if (renderedNewsDay != engine.TradingDay || renderedNewsCount != items.Count) // 새로운 거래일 또는 기사 발행 확인
             {
                 RebuildNewsRows(); // 새 기사마다 독립적인 클릭 대상 구성
             }

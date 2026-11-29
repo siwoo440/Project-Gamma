@@ -1,4 +1,5 @@
 using System; // 거래일 시각과 검증 예외
+using System.Linq; // 최초 거래일 전용 기사의 개수 비교
 using ProjectGamma.Market; // 시장·계좌·거래일 연결
 
 internal static class TradingCampaignChecks // 프로토타입 거래일 검증 묶음
@@ -24,7 +25,7 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
             Require(campaign.TradingDay == day && market.MarketTime == TimeSpan.FromHours(9) && market.GetCandles(0).Count == 0 && market.PublishedNews.Count == 0, "다음 거래일 시작 상태 불일치"); // 개장 시각과 당일 시세 데이터 초기화 확인
             Require(!campaign.TrySleep(), "장중에 거래일을 건너뜀"); // 마감 이후부터 취침 허용 확인
             Close(campaign); // 39틱을 모두 처리해 장 마감
-            Require(market.PublishedNews.Count == (day == 1 ? 5 : 0), "첫날 뉴스 예시가 뒤 거래일에 다시 발행됨"); // 첫 거래일 전용 뉴스 일정 확인
+            Require(market.PublishedNews.Count(item => item.Id.StartsWith("OPEN_", StringComparison.Ordinal)) == (day == 1 ? 5 : 0), "첫날 기사가 뒤 거래일에 다시 발행됨"); // 날짜별 일반 뉴스와 첫 거래일의 고정 기사 구분
             var cash = 5000000L - 30000L * day; // 거래 없는 정산 후 예상 현금
             Require(campaign.LastSettlement.Day == day && campaign.LastSettlement.MarketChange == 0 && campaign.LastSettlement.DailyChange == -30000 && campaign.Account.Cash == cash, "일일 정산 금액 불일치"); // 생활비 차감과 순변동 확인
             market.Advance(10d); // 같은 날의 마감 이후 경과 시간 처리

@@ -1,5 +1,6 @@
 using System; // 출처 검증과 뉴스 발생 시각
 using System.Collections.Generic; // 읽기 전용 뉴스 일정
+using System.Linq; // 뉴스 대상의 내용 비교
 
 namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
@@ -12,44 +13,83 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Unknown // 확인되지 않은 출처
     }
 
-    public readonly struct MarketNews // 종목 뉴스와 분할 반영 설정
+    public readonly struct MarketNews : IEquatable<MarketNews> // 종목 뉴스와 분할 반영 설정
     {
-        internal static IReadOnlyList<MarketNews> PrototypeSchedule { get; } = Array.AsReadOnly(new[] // 한 거래일의 재현 가능한 뉴스 예시
-        {
-            new MarketNews("DBEN", "동보에너지, 장기 공급계약 공시", MarketNewsSource.Disclosure, 3, 0.06d), // 09시 30분 공급계약 공시
-            new MarketNews("GAON", "가온리츠, 주요 임대 계약 갱신", MarketNewsSource.EconomyArticle, 9, 0.05d), // 10시 30분 임대 계약 기사
-            new MarketNews("NXGM", "넥시스게임즈, 신작 출시 연기 보도", MarketNewsSource.BreakingReport, 15, -0.08d), // 11시 30분 출시 일정 속보
-            new MarketNews("DBEN", "동보에너지, 설비 중단설", MarketNewsSource.Community, 22, -0.10d), // 12시 40분 설비 루머
-            new MarketNews("GAON", "가온리츠, 신규 자산 편입설", MarketNewsSource.Unknown, 28, 0.15d) // 13시 40분 출처 불명 뉴스
-        });
-
-        public string Ticker { get; } // 뉴스가 직접 영향을 주는 종목 코드
+        public string Id { get; } // 원본 뉴스·이벤트의 식별자
+        public string Ticker { get; } // 화면에서 선택할 단일 종목 코드
+        public string TargetLabel { get; } // 종목 또는 산업군·시장 이름
+        public IReadOnlyList<string> TargetTickers { get; } // 실제 영향을 받는 모든 종목 코드
         public string Headline { get; } // 장중 뉴스 제목
+        public string Body { get; } // 뉴스의 상세 내용
         public MarketNewsSource Source { get; } // 뉴스의 출처 종류
         public string SourceName { get; } // 화면에 표시할 출처 이름
         public int ReliabilityPercent { get; } // 출처 정책의 신뢰도 수치
         public int PublishedTick { get; } // 뉴스 공개 틱 번호
         public TimeSpan PublishedTime => MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(PublishedTick * MarketEngine.MinutesPerTick)); // 장중 뉴스 공개 시각
         internal int ImpactTicks { get; } // 다음 틱부터 분할 반영하는 기간
+        internal bool IsMarketWide { get; } // 개별 종목의 발생 상한에서 제외할 시장 이벤트
         private readonly double shock; // 모든 반영 틱의 수익률 충격 합계
 
-        internal MarketNews(string ticker, string headline, MarketNewsSource source, int publishedTick, double shock) // 출처 규칙을 적용한 뉴스 생성
+        internal MarketNews(string ticker, string headline, MarketNewsSource source, int publishedTick, double shock) // 단일 종목 뉴스 생성
+            : this(null, ticker, Array.AsReadOnly(new[] { ticker }), headline, string.Empty, source, publishedTick, shock) // 기존 종목별 뉴스의 출처 규칙 사용
         {
-            Ticker = ticker; // 영향을 받을 종목 코드 저장
+        }
+
+        internal MarketNews(string id, string targetLabel, IReadOnlyList<string> targetTickers, string headline, string body, MarketNewsSource source, int publishedTick, double shock, int impactTicks = 0, bool isMarketWide = false) // 뉴스·이벤트 데이터와 실제 대상 연결
+        {
+            Id = id; // 원본 데이터 식별자 저장
+            Ticker = targetTickers.Count == 1 ? targetTickers[0] : string.Empty; // 클릭할 단일 종목 선택
+            TargetLabel = targetLabel; // 뉴스 대상의 표시 이름 저장
+            TargetTickers = targetTickers; // 영향을 받을 읽기 전용 종목 목록 저장
+            IsMarketWide = isMarketWide; // 시장 전체 범위 여부 저장
             Headline = headline; // 뉴스 제목 저장
+            Body = body; // 뉴스 본문 저장
             Source = source; // 출처 종류 저장
             PublishedTick = publishedTick; // 발행 틱 저장
             this.shock = shock; // 뉴스의 전체 충격 저장
-            (SourceName, ReliabilityPercent, ImpactTicks) = source switch // 기획서의 출처별 신뢰도와 반영 기간
-            {
-                MarketNewsSource.Disclosure => ("공시", 100, 1), // 공식 공시 정책
-                MarketNewsSource.EconomyArticle => ("경제지 기사", 85, 2), // 경제지 기사 정책
-                MarketNewsSource.BreakingReport => ("속보·단독", 65, 4), // 속보와 단독 보도 정책
-                MarketNewsSource.Community => ("커뮤니티 루머", 40, 6), // 커뮤니티 루머 정책
-                MarketNewsSource.Unknown => ("출처 불명", 25, 8), // 출처 불명 뉴스 정책
-                _ => throw new ArgumentOutOfRangeException(nameof(source)) // 정의되지 않은 출처 거절
-            };
+            var profile = GetSourceProfile(source); // 출처별 신뢰도와 반영 기간 조회
+            SourceName = profile.Name; // 뉴스 출처의 표시 이름 저장
+            ReliabilityPercent = profile.Reliability; // 출처의 기본 신뢰도 저장
+            ImpactTicks = impactTicks == 0 ? profile.ImpactTicks : impactTicks; // 데이터에 지정한 기간 우선 적용
         }
+
+        internal bool Affects(string ticker) // 대상 범위에 종목이 포함되는지 확인
+        {
+            if (TargetTickers == null) // 초기값 뉴스의 대상 존재 여부 확인
+            {
+                return false; // 초기값 뉴스의 가격 충격 없음
+            }
+            foreach (var target in TargetTickers) // 실제 대상 종목 순회
+            {
+                if (target == ticker) // 주가 계산 중인 종목과 대상 비교
+                {
+                    return true; // 가격 충격의 적용 대상 확인
+                }
+            }
+            return false; // 가격에 영향을 주지 않는 종목
+        }
+
+        public bool Equals(MarketNews other) // 데이터 파일을 별도로 읽어도 같은 뉴스인지 비교
+        {
+            return Id == other.Id && TargetLabel == other.TargetLabel && Headline == other.Headline && Body == other.Body // 원문과 대상 이름 비교
+                && Source == other.Source && PublishedTick == other.PublishedTick && ImpactTicks == other.ImpactTicks && shock.Equals(other.shock) // 발행 시각과 가격 반영 규칙 비교
+                && IsMarketWide == other.IsMarketWide && (ReferenceEquals(TargetTickers, other.TargetTickers) // 동일한 대상 목록 참조와 시장 범위 확인
+                    || (TargetTickers != null && other.TargetTickers != null && TargetTickers.SequenceEqual(other.TargetTickers))); // 별도 목록의 실제 대상 코드 순서 비교
+        }
+
+        public override bool Equals(object obj) => obj is MarketNews other && Equals(other); // 객체 비교에서도 뉴스 값 기준 적용
+
+        public override int GetHashCode() => HashCode.Combine(Id, TargetLabel, Headline, Body, Source, PublishedTick, shock, ImpactTicks); // 원문과 공개·충격 설정을 사용한 해시
+
+        internal static (string Name, int Reliability, int ImpactTicks) GetSourceProfile(MarketNewsSource source) => source switch // 기획서의 출처별 신뢰도와 반영 기간
+        {
+            MarketNewsSource.Disclosure => ("공시", 100, 1), // 공식 공시 정책
+            MarketNewsSource.EconomyArticle => ("경제지 기사", 85, 2), // 경제지 기사 정책
+            MarketNewsSource.BreakingReport => ("속보·단독", 65, 4), // 속보와 단독 보도 정책
+            MarketNewsSource.Community => ("커뮤니티 루머", 40, 6), // 커뮤니티 루머 정책
+            MarketNewsSource.Unknown => ("출처 불명", 25, 8), // 출처 불명 뉴스 정책
+            _ => throw new ArgumentOutOfRangeException(nameof(source)) // 정의되지 않은 출처 거절
+        };
 
         internal double GetReturnAt(int tick) // 지정한 시장 틱의 추가 수익률 계산
         {

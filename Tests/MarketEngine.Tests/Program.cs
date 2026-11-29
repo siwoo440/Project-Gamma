@@ -17,6 +17,7 @@ internal static class Program // 검증 실행 진입점
         CheckCandlesAcrossCatchUpAndClose(); // 지연 프레임과 장 마감의 이력 확인
         MarketAccountChecks.Run(); // 시장가 주문과 잔고 검증
         MarketNewsChecks.Run(); // 뉴스 출처와 시세 반영 순서 검증
+        MarketNewsTimelineChecks.Run(); // 전체 거래일의 뉴스 데이터와 대상·공개 시각 검증
         TradingCampaignChecks.Run(); // 거래일 반복과 일일 정산 검증
         CampaignClockChecks.Run(); // 생활 시각과 시장 틱 연결 검증
         StockCatalogChecks.Run(); // 여섯 종목의 해금과 가격 규칙 검증

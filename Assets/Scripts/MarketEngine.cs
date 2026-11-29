@@ -50,6 +50,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly Random random; // 시장 세션의 시드 난수
         private readonly List<MarketCandle>[] candleHistory; // 종목별 거래일 캔들 이력
         private readonly IReadOnlyList<MarketCandle>[] candleViews; // 종목별 공개 읽기 전용 이력
+        private readonly MarketNewsTimeline newsTimeline; // 거래일별 기사와 이벤트의 발생 규칙
         private MarketNews[] newsSchedule; // 해당 거래일의 시장 틱 단위 뉴스 일정
         private readonly List<MarketNews> publishedNews = new List<MarketNews>(); // 실제 공개된 뉴스 이력
         private readonly int[] openingPrices; // 당일 가격 제한의 기준 시가
@@ -70,14 +71,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
         internal int MaximumOpeningPrice(int stockIndex) => (int)Math.Min(int.MaxValue, Quotes[stockIndex].Price * 103L / 100L); // 현재 종가에서 가능한 다음 시가 상한
 
-        public MarketEngine(int seed) : this(new Random(seed), MarketNews.PrototypeSchedule) // 09시 기준가와 뉴스 일정으로 시장 개장
+        public MarketEngine(int seed) : this(new Random(seed), newsTimeline: new MarketNewsTimeline(seed, MarketNewsData.LoadDefault())) // 시장 시드와 JSON 발생 규칙으로 개장
         {
         }
 
-        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null) // 시장 난수와 최초 시세 및 뉴스 일정 초기화
+        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null, MarketNewsTimeline newsTimeline = null) // 가격 난수와 뉴스 일정 초기화
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 난수 공급원 저장
-            newsSchedule = news?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 시간순 발행 일정 사본 보관
+            this.newsTimeline = newsTimeline; // 날짜 전환에 사용할 뉴스 발생 규칙 저장
+            newsSchedule = (news ?? newsTimeline?.CreateSchedule(TradingDay))?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 첫날의 시간순 발행 일정 보관
             PublishedNews = publishedNews.AsReadOnly(); // 발행한 뉴스만 읽기 전용으로 공개
             var opening = new StockQuote[StockCatalog.All.Count]; // 잠긴 종목을 포함한 최초 시세 배열
             openingPrices = new int[opening.Length]; // 거래일의 기준가 배열 할당
@@ -118,8 +120,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             TradingDay++; // 이번 개장과 같은 날짜로 체결 기록 갱신
             TickCount = 0; // 거래 시각을 09시 개장으로 이동
             remainingSeconds = 0d; // 이전 날의 미처리 프레임 시간 제거
-            newsSchedule = Array.Empty<MarketNews>(); // 첫날에 공개하는 뉴스 예시의 재발행 방지
+            newsSchedule = newsTimeline?.CreateSchedule(TradingDay).ToArray() ?? Array.Empty<MarketNews>(); // 새 거래일의 JSON 뉴스와 이벤트 일정 연결
             publishedNews.Clear(); // 뉴스 바의 당일 기사 초기화
+            PublishNews(); // 새 개장 시각으로 지정된 기사 먼저 공개
             return true; // 새 거래일 개장 완료
         }
 
@@ -214,7 +217,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var total = 0d; // 이번 틱의 뉴스 수익률 시작값
             foreach (var item in publishedNews) // 이미 발행한 모든 뉴스 확인
             {
-                if (item.Ticker == definition.OpeningQuote.Ticker) // 현재 종목을 대상으로 한 뉴스 확인
+                if (item.Affects(definition.OpeningQuote.Ticker)) // 현재 종목이 뉴스·이벤트의 실제 대상에 포함되는지 확인
                 {
                     var isRumor = item.Source == MarketNewsSource.Community || item.Source == MarketNewsSource.Unknown; // 루머 성격의 출처 구분
                     var sensitivity = isRumor ? definition.RumorSensitivity : definition.EventSensitivity; // 출처에 맞는 종목별 민감도

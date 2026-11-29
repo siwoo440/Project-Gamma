@@ -1,0 +1,101 @@
+[
+  {
+    "id": "DAILY_FEAR",
+    "name": "오늘의 시장 심리: 공포",
+    "body": "거래소의 투자심리 집계가 하락했다. 단기 차익을 확보하려는 매도 주문이 시장 전반에서 늘었다.",
+    "source": "EconomyArticle",
+    "targets": ["ALL"],
+    "impactMin": -0.05,
+    "impactMax": -0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "DAILY_RECOVERY",
+    "name": "오늘의 시장 심리: 회복",
+    "body": "거래소의 투자심리 집계가 개선됐다. 여러 산업군에서 매수 문의가 늘었다.",
+    "source": "EconomyArticle",
+    "targets": ["ALL"],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "E001",
+    "name": "금리 인상 쇼크",
+    "body": "중앙은행이 기준금리를 0.5%p 인상했다. 시장에서는 기업의 자금 조달 비용이 늘어날 것으로 보고 있다.",
+    "source": "Disclosure",
+    "targets": ["ALL"],
+    "impactMin": -0.12,
+    "impactMax": -0.05,
+    "category": "medium",
+    "delayTicks": 4,
+    "maxOccurrence": 12,
+    "cooldownDays": 10
+  },
+  {
+    "id": "E003",
+    "name": "반도체 수출 규제 완화",
+    "body": "정부가 일부 반도체 품목의 수출 절차를 간소화했다. 산업지에서는 수출 계약에 드는 시간이 줄 것으로 전망했다.",
+    "source": "EconomyArticle",
+    "targets": ["semiconductor"],
+    "impactMin": 0.10,
+    "impactMax": 0.15,
+    "category": "medium",
+    "delayTicks": 3,
+    "maxOccurrence": 12,
+    "cooldownDays": 10
+  },
+  {
+    "id": "E005",
+    "name": "기관, 태림반도체 대량 매수",
+    "body": "기관 투자자의 태림반도체 대량 매수가 집계됐다. 거래 내역은 거래소의 장중 수급 자료에 공개됐다.",
+    "source": "EconomyArticle",
+    "targets": ["TRSC"],
+    "impactMin": 0.15,
+    "impactMax": 0.25,
+    "category": "block",
+    "maxOccurrence": 24,
+    "cooldownDays": 3
+  },
+  {
+    "id": "EARNINGS_CLBI",
+    "name": "셀리언바이오, 월간 실적 발표",
+    "body": "셀리언바이오가 월간 매출과 연구개발비 집계 결과를 공시했다. 기업 설명 자료에는 주요 제품의 판매 증가가 실적 개선 요인으로 제시됐다.",
+    "source": "Disclosure",
+    "targets": ["CLBI"],
+    "impactMin": 0.20,
+    "impactMax": 0.35,
+    "category": "earnings",
+    "tradingDay": 15,
+    "publishedTick": 18,
+    "maxOccurrence": 12
+  },
+  {
+    "id": "CRISIS_CREDIT",
+    "name": "자금시장 경색, 위험자산 매도 확산",
+    "body": "금융기관이 단기자금 조달 조건을 강화했다. 자금 조달 비용 상승에 시장 전반의 매도 주문이 늘었다.",
+    "source": "Disclosure",
+    "targets": ["ALL"],
+    "impactMin": -0.30,
+    "impactMax": -0.15,
+    "category": "macro",
+    "delayTicks": 4,
+    "tradingDay": 48,
+    "publishedTick": 22
+  },
+  {
+    "id": "CRISIS_DEMAND",
+    "name": "세계 수요 급랭, 경기 전망 하향",
+    "body": "주요 경제권의 생산과 소비 지표가 동시에 하락했다. 금융시장이 기업 실적 전망을 내리면서 전 종목에 매도세가 나타났다.",
+    "source": "Disclosure",
+    "targets": ["ALL"],
+    "impactMin": -0.30,
+    "impactMax": -0.15,
+    "category": "macro",
+    "delayTicks": 4,
+    "tradingDay": 133,
+    "publishedTick": 15
+  }
+]
