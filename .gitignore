@@ -16,6 +16,9 @@
 .vs/
 .idea/
 *.csproj
+!/Tests/MarketEngine.Tests/MarketEngine.Tests.csproj
+/Tests/**/bin/
+/Tests/**/obj/
 *.sln
 *.slnx
 *.suo

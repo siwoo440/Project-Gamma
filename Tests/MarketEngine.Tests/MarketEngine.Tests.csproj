@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk"> <!-- 콘솔 검증 프로젝트 -->
+  <PropertyGroup> <!-- 검증 실행 설정 -->
+    <OutputType>Exe</OutputType> <!-- 실행 파일 출력 -->
+    <TargetFramework>net10.0</TargetFramework> <!-- 로컬 .NET 실행 환경 -->
+  </PropertyGroup> <!-- 검증 실행 설정 끝 -->
+  <ItemGroup> <!-- Unity 소스 연결 -->
+    <Compile Include="../../Assets/Scripts/MarketEngine.cs" /> <!-- 실제 가격 엔진 소스 -->
+  </ItemGroup> <!-- Unity 소스 연결 끝 -->
+</Project> <!-- 콘솔 검증 프로젝트 끝 -->
