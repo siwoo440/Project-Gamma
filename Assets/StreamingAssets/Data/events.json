@@ -4,7 +4,9 @@
     "name": "셀리언바이오, 임상 3상 진입",
     "body": "셀리언바이오가 신약 임상 3상에 들어갔다고 공시했다. 결과 발표 일정이 공개됐다.",
     "source": "Disclosure",
-    "targets": ["CLBI"],
+    "targets": [
+      "CLBI"
+    ],
     "impactMin": 0.08,
     "impactMax": 0.08,
     "category": "scripted",
@@ -16,7 +18,9 @@
     "name": "셀리언바이오, 임상 3상 주요 지표 충족",
     "body": "셀리언바이오가 임상 3상에서 주요 효능 지표를 충족했다고 공시했다. 회사는 허가 신청을 준비한다.",
     "source": "Disclosure",
-    "targets": ["CLBI"],
+    "targets": [
+      "CLBI"
+    ],
     "impactMin": 0.35,
     "impactMax": 0.35,
     "category": "followup"
@@ -26,9 +30,11 @@
     "name": "셀리언바이오, 임상 3상 주요 지표 미달",
     "body": "셀리언바이오가 임상 3상에서 주요 효능 지표를 충족하지 못했다고 공시했다. 후속 개발 일정은 다시 검토한다.",
     "source": "Disclosure",
-    "targets": ["CLBI"],
-    "impactMin": -0.30,
-    "impactMax": -0.30,
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": -0.3,
+    "impactMax": -0.3,
     "category": "followup"
   },
   {
@@ -36,7 +42,9 @@
     "name": "오늘의 시장 심리: 공포",
     "body": "거래소의 투자심리 집계가 하락했다. 단기 차익을 확보하려는 매도 주문이 시장 전반에서 늘었다.",
     "source": "EconomyArticle",
-    "targets": ["ALL"],
+    "targets": [
+      "ALL"
+    ],
     "impactMin": -0.05,
     "impactMax": -0.05,
     "category": "daily",
@@ -47,7 +55,9 @@
     "name": "오늘의 시장 심리: 회복",
     "body": "거래소의 투자심리 집계가 개선됐다. 여러 산업군에서 매수 문의가 늘었다.",
     "source": "EconomyArticle",
-    "targets": ["ALL"],
+    "targets": [
+      "ALL"
+    ],
     "impactMin": 0.05,
     "impactMax": 0.05,
     "category": "daily",
@@ -58,7 +68,9 @@
     "name": "금리 인상 쇼크",
     "body": "중앙은행이 기준금리를 0.5%p 인상했다. 시장에서는 기업의 자금 조달 비용이 늘어날 것으로 보고 있다.",
     "source": "Disclosure",
-    "targets": ["ALL"],
+    "targets": [
+      "ALL"
+    ],
     "impactMin": -0.12,
     "impactMax": -0.05,
     "category": "medium",
@@ -71,8 +83,10 @@
     "name": "반도체 수출 규제 완화",
     "body": "정부가 일부 반도체 품목의 수출 절차를 간소화했다. 산업지에서는 수출 계약에 드는 시간이 줄 것으로 전망했다.",
     "source": "EconomyArticle",
-    "targets": ["semiconductor"],
-    "impactMin": 0.10,
+    "targets": [
+      "semiconductor"
+    ],
+    "impactMin": 0.1,
     "impactMax": 0.15,
     "category": "medium",
     "delayTicks": 3,
@@ -84,7 +98,9 @@
     "name": "기관, 태림반도체 대량 매수",
     "body": "기관 투자자의 태림반도체 대량 매수가 집계됐다. 거래 내역은 거래소의 장중 수급 자료에 공개됐다.",
     "source": "EconomyArticle",
-    "targets": ["TRSC"],
+    "targets": [
+      "TRSC"
+    ],
     "impactMin": 0.15,
     "impactMax": 0.25,
     "category": "block",
@@ -96,8 +112,10 @@
     "name": "셀리언바이오, 월간 실적 발표",
     "body": "셀리언바이오가 월간 매출과 연구개발비 집계 결과를 공시했다. 기업 설명 자료에는 주요 제품의 판매 증가가 실적 개선 요인으로 제시됐다.",
     "source": "Disclosure",
-    "targets": ["CLBI"],
-    "impactMin": 0.20,
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": 0.2,
     "impactMax": 0.35,
     "category": "earnings",
     "tradingDay": 15,
@@ -109,8 +127,10 @@
     "name": "자금시장 경색, 위험자산 매도 확산",
     "body": "금융기관이 단기자금 조달 조건을 강화했다. 자금 조달 비용 상승에 시장 전반의 매도 주문이 늘었다.",
     "source": "Disclosure",
-    "targets": ["ALL"],
-    "impactMin": -0.30,
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": -0.3,
     "impactMax": -0.15,
     "category": "macro",
     "delayTicks": 4,
@@ -122,12 +142,1087 @@
     "name": "세계 수요 급랭, 경기 전망 하향",
     "body": "주요 경제권의 생산과 소비 지표가 동시에 하락했다. 금융시장이 기업 실적 전망을 내리면서 전 종목에 매도세가 나타났다.",
     "source": "Disclosure",
-    "targets": ["ALL"],
-    "impactMin": -0.30,
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": -0.3,
     "impactMax": -0.15,
     "category": "macro",
     "delayTicks": 4,
     "tradingDay": 133,
     "publishedTick": 15
+  },
+  {
+    "id": "E002",
+    "name": "중앙 거래소, 보관 지갑 접근 의혹",
+    "body": "한 이용자 모임이 중앙 거래소의 보관 지갑에서 설명되지 않은 이체가 일어났다고 주장했다. 거래소는 이용자 잔액 변동 여부를 확인 중이라고 밝혔다.",
+    "source": "Community",
+    "targets": [
+      "crypto"
+    ],
+    "impactMin": -0.25,
+    "impactMax": -0.15,
+    "category": "rumor"
+  },
+  {
+    "id": "E004",
+    "name": "바이오 업계, 치료제 임상 3상 성공",
+    "body": "개발사가 치료군에서 사전에 정한 평가지표를 충족했다고 공시했다. 회사는 전체 결과 자료를 허가 심사 때 제출한다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "biotech"
+    ],
+    "impactMin": 0.2,
+    "impactMax": 0.4,
+    "category": "scripted",
+    "tradingDay": 90,
+    "publishedTick": 20
+  },
+  {
+    "id": "E006",
+    "name": "해상 운송 차질로 국제유가 급등",
+    "body": "원유 수송선이 주요 항로를 우회하며 현물 공급 일정이 늦어졌다. 업계지는 재고를 확보한 정유사가 제품 판매가 상승의 영향을 받을 것으로 봤다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "energy"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.18,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E007",
+    "name": "출시 첫날 동시 접속 최고치 경신",
+    "body": "게임사가 새 작품의 첫날 동시 접속자 수가 내부 예상을 넘어섰다고 공시했다. 회사는 접속 대기 시간과 환불 건수도 다음 운영 보고에서 공개할 예정이다.",
+    "source": "Disclosure",
+    "targets": [
+      "game"
+    ],
+    "impactMin": 0.1,
+    "impactMax": 0.2,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E008",
+    "name": "두 분기 연속 역성장에 경기침체 우려",
+    "body": "분기 경제 통계에서 생산과 소비가 두 차례 연속 줄었다. 경제지는 신규 설비투자를 미룬 업종이 늘면서 연간 기업 이익 전망도 내려갔다고 보도했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": -0.2,
+    "impactMax": -0.1,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E009",
+    "name": "부동산 투자회사, 분기 배당 상향",
+    "body": "리츠 이사회가 임대 수입을 반영해 다음 분기 배당안을 상향했다. 공시에는 배당 기준일과 시설 유지보수 충당금도 함께 적혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "real_estate"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.1,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E010",
+    "name": "안전성 보고 접수로 임상 투약 중단",
+    "body": "주관 기관이 안전성 검토를 위해 시험 참가자의 추가 투약을 보류했다. 개발사는 검토 결과가 나오기 전까지 모집 일정을 변경한다고 공시했다.",
+    "source": "Disclosure",
+    "targets": [
+      "biotech"
+    ],
+    "impactMin": -0.35,
+    "impactMax": -0.25,
+    "category": "scripted",
+    "tradingDay": 166,
+    "publishedTick": 21
+  },
+  {
+    "id": "E011",
+    "name": "공용 원자재 부두 차질로 공급 지연",
+    "body": "원자재를 공동 취급하는 부두의 장비 점검이 연장됐다. 반도체 소재와 석유화학 원료의 하역 순서가 뒤로 밀리면서 두 산업의 생산 계획이 늦어졌다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "semiconductor",
+      "energy"
+    ],
+    "impactMin": -0.15,
+    "impactMax": -0.08,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E012",
+    "name": "가상자산 수탁 제도 등록 절차 확정",
+    "body": "감독기관이 등록 요건과 고객 자산 분리 기준을 담은 수탁 규칙을 발표했다. 기존 금융회사는 요건을 갖춘 사업자와 협업을 신청할 수 있게 됐다.",
+    "source": "Disclosure",
+    "targets": [
+      "crypto"
+    ],
+    "impactMin": 0.2,
+    "impactMax": 0.35,
+    "category": "scripted",
+    "tradingDay": 200,
+    "publishedTick": 19
+  },
+  {
+    "id": "E013",
+    "name": "오늘의 시장 수급, 매수 주문 우위",
+    "body": "거래소의 장중 집계에서 매수 주문이 매도 주문을 앞섰다. 경제지는 특정 종목보다 여러 산업에 걸쳐 수급이 개선됐다고 보도했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "E014",
+    "name": "오늘의 시장 수급, 현금 확보 움직임",
+    "body": "운용사 여러 곳이 정해진 환매 일정을 앞두고 주식 비중을 줄였다. 경제지는 한 종목의 악재 없이도 시장 곳곳에서 매도량이 늘었다고 전했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": -0.05,
+    "impactMax": -0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "E015",
+    "name": "오늘의 투자 심리, 위험자산 수요 회복",
+    "body": "증권사 고객 조사에서 주식 비중을 늘리겠다는 응답이 증가했다. 당일 주문 통계에서도 여러 산업에서 소액 매수 주문이 고르게 늘었다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "E016",
+    "name": "오늘의 투자 심리, 장중 변동 회피 확산",
+    "body": "급등락 가능성을 경계한 투자자들이 장중 주문 규모를 줄였다. 보고서에는 거래가 얇아지면서 평소보다 적은 매도에도 가격이 내려갔다고 적혔다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": -0.05,
+    "impactMax": -0.05,
+    "category": "daily",
+    "maxOccurrence": 252
+  },
+  {
+    "id": "E017",
+    "name": "동보에너지, 소형 열회수 설비 가동",
+    "body": "동보에너지가 기존 공정의 폐열을 회수하는 보조 설비를 가동했다. 기본 생산량을 늘리지 않고도 일부 연료비를 줄일 수 있다고 공시했다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.07,
+    "category": "small"
+  },
+  {
+    "id": "E018",
+    "name": "내륙 저장기지 가용 공간 축소",
+    "body": "정기 검사 기간에 일부 내륙 저장 탱크가 비워졌다. 업계지는 제품을 외부 창고로 옮기는 비용이 단기 운송비에 포함될 것으로 봤다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "energy"
+    ],
+    "impactMin": -0.08,
+    "impactMax": -0.04,
+    "category": "small"
+  },
+  {
+    "id": "E019",
+    "name": "가온리츠, 물류동 공실에 새 임차인 유치",
+    "body": "가온리츠가 비어 있던 물류동 한 구역에 임대 계약을 체결했다. 공시에는 입주 준비 기간 동안 일부 임대료가 면제된다는 조건도 담겼다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.08,
+    "category": "small"
+  },
+  {
+    "id": "E020",
+    "name": "업무용 건물 관리비 견적 상승",
+    "body": "건물 운영사들이 경비와 공용 전기료에 대한 새 견적을 받았다. 시장 자료는 임대료가 고정된 계약에서 운영 수익이 일시적으로 줄 수 있다고 설명했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "real_estate"
+    ],
+    "impactMin": -0.07,
+    "impactMax": -0.03,
+    "category": "small"
+  },
+  {
+    "id": "E021",
+    "name": "넥시스게임즈, 지역 배급판 정산 개시",
+    "body": "넥시스게임즈가 신규 지역 배급판의 첫 정산서를 받았다. 회사는 기존 제작비로 운영할 수 있어 별도 개발 예산을 배정하지 않았다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.08,
+    "category": "small"
+  },
+  {
+    "id": "E022",
+    "name": "게임 결제 대행 수수료 구간 조정",
+    "body": "일부 국가에서 결제 대행사가 낮은 거래액 구간의 정산 수수료를 조정했다. 산업지는 소규모 결제가 많은 서비스의 비용이 단기적으로 오를 수 있다고 전했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "game"
+    ],
+    "impactMin": -0.06,
+    "impactMax": -0.03,
+    "category": "small"
+  },
+  {
+    "id": "E023",
+    "name": "태림반도체, 시험 장비 공동 사용 계약",
+    "body": "태림반도체가 협력사의 시험 장비를 공동 사용하기로 했다. 예약 대기 시간이 줄어 시제품 검증 일정을 앞당길 수 있다고 공시했다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.08,
+    "category": "small"
+  },
+  {
+    "id": "E024",
+    "name": "후공정 소모품 납품 단가 재협상",
+    "body": "후공정 업체가 내열 부품 단가를 재협상하고 있다고 업계지가 보도했다. 조정 후 비용이 새 발주분부터 반영될 가능성이 있다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "semiconductor"
+    ],
+    "impactMin": -0.08,
+    "impactMax": -0.05,
+    "category": "small"
+  },
+  {
+    "id": "E025",
+    "name": "셀리언바이오, 품질 검사 재작업률 개선",
+    "body": "셀리언바이오가 포장 공정의 점검 절차를 바꾼 뒤 재작업 건수가 줄었다고 공시했다. 회사는 검사 기준과 최종 승인 절차를 그대로 유지한다고 설명했다.",
+    "source": "Disclosure",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": 0.03,
+    "impactMax": 0.06,
+    "category": "small"
+  },
+  {
+    "id": "E026",
+    "name": "공동 검사센터 예약 대기 증가",
+    "body": "여러 개발사가 같은 기간에 외부 검사 일정을 잡으며 대기 시간이 늘었다. 시장은 일부 프로젝트의 중간 자료 제출이 늦어질 수 있다고 보고 있다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "biotech"
+    ],
+    "impactMin": -0.07,
+    "impactMax": -0.03,
+    "category": "small"
+  },
+  {
+    "id": "E027",
+    "name": "아르카코인, 거래 명세 파일 자동 발급",
+    "body": "아르카코인 서비스가 이용자별 거래 명세를 한 번에 내려받는 기능을 공개했다. 회사는 기존 고객 문의 가운데 명세 요청 건수를 줄일 수 있다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.07,
+    "category": "small"
+  },
+  {
+    "id": "E028",
+    "name": "소형 거래 플랫폼 정산 수수료 상승",
+    "body": "일부 거래 플랫폼의 원화 정산 위탁료가 올라 운영 비용이 늘었다. 업계지는 거래량이 적은 사업자가 단기 수수료 조정을 검토한다고 전했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "crypto"
+    ],
+    "impactMin": -0.07,
+    "impactMax": -0.04,
+    "category": "small"
+  },
+  {
+    "id": "E029",
+    "name": "저전력 그래픽 사양 채택 확대",
+    "body": "새 보급형 제품군이 공통의 저전력 그래픽 사양을 기준으로 잡았다. 관련 칩 부품과 저사양 대응 게임의 수요가 함께 늘어날 수 있다는 분석이 나왔다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "semiconductor",
+      "game"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.08,
+    "category": "small"
+  },
+  {
+    "id": "E030",
+    "name": "업무지구 냉방 설비 교체 일정 지연",
+    "body": "공급사의 교체 작업이 늦어져 일부 건물은 기존 냉방 설비를 더 오래 운전한다. 시설 예산을 다시 편성하면서 다른 장비 계약의 발주도 미뤄졌다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "real_estate",
+      "energy"
+    ],
+    "impactMin": -0.08,
+    "impactMax": -0.04,
+    "category": "small"
+  },
+  {
+    "id": "E031",
+    "name": "공동 시험 장비 검교정 기준 승인",
+    "body": "공동 시험시설이 전자 계측 장비의 검교정 절차를 승인받았다. 관련 부품과 진단 장비를 이용하는 입주사가 같은 검정 결과를 제출할 수 있게 됐다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC",
+      "CLBI"
+    ],
+    "impactMin": 0.03,
+    "impactMax": 0.06,
+    "category": "small"
+  },
+  {
+    "id": "E032",
+    "name": "온라인 광고 정산 주기 변경",
+    "body": "온라인 광고 판매사가 정산 주기를 늘려 일부 계약의 입금이 다음 기간으로 넘어갔다. 거래 내역을 인식하는 시점이 달라지면서 광고비 집행 조정이 이어졌다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "NXGM",
+      "ARCA"
+    ],
+    "impactMin": -0.07,
+    "impactMax": -0.03,
+    "category": "small"
+  },
+  {
+    "id": "E033",
+    "name": "가온리츠, 점포 에너지 사용량 검증 완료",
+    "body": "가온리츠가 공용 면적의 에너지 사용량을 외부 검증기관에 확인받았다. 향후 임차인과 비용을 정산할 때 같은 계량 자료를 사용할 수 있다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.07,
+    "category": "small"
+  },
+  {
+    "id": "E034",
+    "name": "지역 공공시설 연료 공동 입찰 개시",
+    "body": "공공시설 여러 곳이 개별 계약을 묶어 연료 공급 입찰을 시작했다. 총 물량과 납품 조건이 미리 확인되면서 정유업체의 생산 계획 편성이 수월해졌다.",
+    "source": "Disclosure",
+    "targets": [
+      "energy"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.15,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E035",
+    "name": "대형 임차인의 신규 사무실 계약 축소",
+    "body": "광역 업무지구에서 계약 면적을 줄인 대형 임차인 사례가 늘었다. 시장 조사기관은 기존 면적을 다시 채우는 데 계약 공백이 생길 것으로 전망했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "real_estate"
+    ],
+    "impactMin": -0.15,
+    "impactMax": -0.08,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E036",
+    "name": "공공 화질 접근성 표준 게임 부문 채택",
+    "body": "디지털 접근성 검증기관이 화면 대비와 자막 규모의 새 기준을 도입했다. 해당 기준을 미리 갖춘 게임은 일부 유통 심사에 동일한 시험 자료를 제출할 수 있게 됐다.",
+    "source": "Disclosure",
+    "targets": [
+      "game"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.15,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E037",
+    "name": "반도체 부품 안전 인증 일정 재조정",
+    "body": "인증기관이 산업용 반도체 부품의 점검 일정을 다시 배정했다. 심사를 기다리는 납품 사업 일부가 출하 일정을 미뤘다.",
+    "source": "Disclosure",
+    "targets": [
+      "semiconductor"
+    ],
+    "impactMin": -0.15,
+    "impactMax": -0.08,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E038",
+    "name": "독립 시험시설의 공동 검증 예산 확대",
+    "body": "지역 시험시설이 여러 개발사의 공동 검증 신청을 추가로 받기로 했다. 산업지는 신청 기준을 충족하는 기업의 외부 시험비 부담이 줄어들 수 있다고 보도했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "biotech"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.14,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E039",
+    "name": "가상자산 이용자 예치금 감사 항목 추가",
+    "body": "감독기관이 예치금 분리·보고 항목을 보완했다. 사업자는 새 보고 양식을 적용하는 동안 증빙을 다시 수집해야 한다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "crypto"
+    ],
+    "impactMin": -0.15,
+    "impactMax": -0.08,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E040",
+    "name": "기업 단기 조달시장 금리 스프레드 축소",
+    "body": "채권 거래 통계에서 우량 기업의 신규 발행 가산금리가 축소됐다. 경제지는 일부 투자·운영자금 조달 계획이 다시 검토될 가능성을 보도했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ALL"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.12,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E041",
+    "name": "공동 산업단지 전력 계약 갱신 보류",
+    "body": "산업단지 관리기관이 생산시설의 전력 공급계약 갱신을 보류했다. 유지보수 일정을 다시 조율하는 동안 두 사업자의 증설 계획이 늦어졌다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN",
+      "TRSC"
+    ],
+    "impactMin": -0.14,
+    "impactMax": -0.08,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E042",
+    "name": "체험형 매장 공동 임대 사업 제안",
+    "body": "시설 운영사들이 게임 체험 구역과 지역 매장을 함께 유치하는 방안을 제시했다. 시장은 임대 공실과 게임 홍보 비용을 동시에 줄일 수 있는지 살피고 있다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "GAON",
+      "NXGM"
+    ],
+    "impactMin": 0.08,
+    "impactMax": 0.12,
+    "category": "medium",
+    "delayTicks": 4
+  },
+  {
+    "id": "E043",
+    "name": "기관, 동보에너지 보호예수 해제분 처분",
+    "body": "수급 자료에서 보유 기간 제한이 끝난 주식의 대량 매도가 집계됐다. 매도 주체는 일부 물량을 분할해 처분한 것으로 나타났다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": -0.22,
+    "impactMax": -0.12,
+    "category": "block"
+  },
+  {
+    "id": "E044",
+    "name": "연기금 계정, 가온리츠 비중 확대",
+    "body": "시장의 대량 거래 공개 자료에서 안정 배당 자산을 추종하는 계정의 매수세가 확인됐다. 해당 계정은 지수 변경일에 맞춰 부동산 비중을 조정했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.1,
+    "impactMax": 0.22,
+    "category": "block"
+  },
+  {
+    "id": "E045",
+    "name": "콘텐츠 펀드 환매에 넥시스게임즈 대량 매도",
+    "body": "콘텐츠에 투자하는 펀드가 환매 요청을 처리하며 넥시스게임즈 보유량을 줄였다. 시장 자료에 잡힌 매도는 여러 주문으로 나뉘어 집행됐다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": -0.23,
+    "impactMax": -0.12,
+    "category": "block"
+  },
+  {
+    "id": "E046",
+    "name": "기관, 셀리언바이오 매수 주문 일괄 반영",
+    "body": "장중 수급 기록에 셀리언바이오의 기관 단일 주문이 크게 늘었다. 운용사는 공개 투자 공지에서 한 산업에 치우쳤던 자산 비율을 조정했다고 밝혔다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": 0.1,
+    "impactMax": 0.2,
+    "category": "block"
+  },
+  {
+    "id": "E047",
+    "name": "시장조성 계정, 아르카코인 보유 비중 축소",
+    "body": "거래량 유지에 참여하던 계정이 위험 한도를 줄이며 일부 지분을 정리했다. 거래 공개 자료에서 평소보다 큰 매도 체결 묶음이 확인됐다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": -0.25,
+    "impactMax": -0.15,
+    "category": "block"
+  },
+  {
+    "id": "E048",
+    "name": "지수 조정으로 태림반도체 매도 쏠림",
+    "body": "새 비중을 반영한 추종 계정들이 태림반도체의 일부 주식을 처분했다. 실제 편입 비중 조정일에 거래량이 한꺼번에 증가했다.",
+    "source": "EconomyArticle",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": -0.21,
+    "impactMax": -0.1,
+    "category": "block"
+  },
+  {
+    "id": "E049",
+    "name": "아르카코인 장기 협력사의 신규 블록 매입",
+    "body": "아르카코인 측이 서비스 운영 협력사의 대량 주식 매입을 공시했다. 거래 상대방은 변경된 보유 수량과 매입일을 함께 공개했다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.12,
+    "impactMax": 0.24,
+    "category": "block"
+  },
+  {
+    "id": "E050",
+    "name": "넥시스게임즈, 테마 행사 협력 철회설",
+    "body": "팬 모임에서 예정된 테마 행사의 협력사가 빠졌다는 글이 퍼졌다. 행사 안내 페이지가 수정됐지만 회사는 계약 상태를 밝히지 않았다.",
+    "source": "Community",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": -0.22,
+    "impactMax": -0.12,
+    "category": "rumor"
+  },
+  {
+    "id": "E051",
+    "name": "가온리츠, 도심 보관시설 전환 협의설",
+    "body": "지역 모임에 가온리츠가 노후 건물을 임시 보관시설로 바꾸는 방안을 검토한다는 글이 올라왔다. 현장에 붙은 공고에는 사업 주체와 일정이 구체적으로 적히지 않았다.",
+    "source": "Community",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.1,
+    "impactMax": 0.2,
+    "category": "rumor"
+  },
+  {
+    "id": "E052",
+    "name": "동보에너지, 저장설비 검사 연장설",
+    "body": "온라인 게시판에 동보에너지 저장시설의 설비 검사 일정이 늘었다는 글이 올라왔다. 정기 검사 범위 밖의 문제인지 확인할 수 있는 자료는 공개되지 않았다.",
+    "source": "Community",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": -0.25,
+    "impactMax": -0.15,
+    "category": "rumor"
+  },
+  {
+    "id": "E053",
+    "name": "태림반도체, 연구 장비 실증 공급설",
+    "body": "부품 유통 게시판에서 태림반도체가 연구 장비의 실증용 부품을 공급한다는 이야기가 돌았다. 구매 계약이나 테스트 환경에 대한 공식 문서는 확인되지 않았다.",
+    "source": "Community",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.1,
+    "impactMax": 0.18,
+    "category": "rumor"
+  },
+  {
+    "id": "E054",
+    "name": "셀리언바이오, 시험 데이터 제출 미뤄졌다는 소문",
+    "body": "익명 게시물이 셀리언바이오의 중간 시험 자료 제출이 늦어졌다고 주장했다. 기관의 등록 페이지에는 접수 여부를 확인할 새 공지가 없었다.",
+    "source": "Community",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": -0.21,
+    "impactMax": -0.12,
+    "category": "rumor"
+  },
+  {
+    "id": "E055",
+    "name": "아르카코인, 기관 전용 정산 시험설",
+    "body": "이용자 채널에서 아르카코인이 기관 계정에 제한된 정산 기능을 시험한다는 글이 공유됐다. 참여 사업자의 이름과 공식 적용 일정은 밝혀지지 않았다.",
+    "source": "Community",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.13,
+    "impactMax": 0.24,
+    "category": "rumor"
+  },
+  {
+    "id": "DBEN_JET_FUEL_START",
+    "name": "동보에너지, 공항 연료 공급 입찰 참여",
+    "body": "동보에너지가 공항 운영사의 연료 공급 입찰에 제안서를 냈다. 운영사는 납품 측정 기준을 검토한 뒤 선정 결과를 발표하기로 했다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.04,
+    "category": "scripted",
+    "tradingDay": 24,
+    "publishedTick": 16
+  },
+  {
+    "id": "DBEN_JET_FUEL_SUCCESS",
+    "name": "동보에너지, 공항 연료 공급사 선정",
+    "body": "공항 운영사가 동보에너지를 새 연료 공급사로 선정했다. 계약은 물량 검수와 저장시설 확인을 마친 뒤 시작된다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": 0.16,
+    "impactMax": 0.16,
+    "category": "followup"
+  },
+  {
+    "id": "DBEN_JET_FUEL_FAILURE",
+    "name": "동보에너지, 공항 연료 입찰 미선정",
+    "body": "공항 운영사가 기존 공급 계약을 유지한다고 통보했다. 동보에너지는 입찰용으로 준비했던 물량을 다른 거래처와 협의할 예정이다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": -0.13,
+    "impactMax": -0.13,
+    "category": "followup"
+  },
+  {
+    "id": "GAON_STATION_RENT_START",
+    "name": "가온리츠, 환승센터 점포 임대 협의",
+    "body": "가온리츠가 환승센터 운영사와 공실 점포의 임대 조건을 협의 중이라고 공시했다. 유동 인구 조사와 시설 사용 범위가 조건에 포함됐다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.04,
+    "category": "scripted",
+    "tradingDay": 40,
+    "publishedTick": 21
+  },
+  {
+    "id": "GAON_STATION_RENT_SUCCESS",
+    "name": "가온리츠, 환승센터 점포 임대 계약 체결",
+    "body": "운영사가 예정된 점포 구역을 일괄 임차하기로 했다. 공용 시설 비용을 나눠 부담하기로 하면서 운영 일정도 함께 확정됐다고 회사는 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.14,
+    "impactMax": 0.14,
+    "category": "followup"
+  },
+  {
+    "id": "GAON_STATION_RENT_FAILURE",
+    "name": "가온리츠, 환승센터 점포 임대 협의 종료",
+    "body": "운영사가 새 점포 운영 계획을 축소하면서 임대 협의가 중단됐다. 가온리츠는 기존 조건으로 다른 임차인을 모집할 예정이다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": -0.12,
+    "impactMax": -0.12,
+    "category": "followup"
+  },
+  {
+    "id": "NXGM_PLATFORM_LIST_START",
+    "name": "넥시스게임즈, 휴대기기 유통 심사 접수",
+    "body": "넥시스게임즈가 기존 작품의 휴대기기용 버전을 유통 심사에 제출했다. 저장 호환성과 이용자 보호 기능이 최종 심사 대상이다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": 0.06,
+    "impactMax": 0.06,
+    "category": "scripted",
+    "tradingDay": 55,
+    "publishedTick": 19
+  },
+  {
+    "id": "NXGM_PLATFORM_LIST_SUCCESS",
+    "name": "넥시스게임즈, 휴대기기 유통 심사 통과",
+    "body": "유통사가 심사를 마치고 해당 작품의 상점 등록을 승인했다. 회사는 기존 이용자의 진행 기록을 옮기는 절차를 발표했다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": 0.22,
+    "impactMax": 0.22,
+    "category": "followup"
+  },
+  {
+    "id": "NXGM_PLATFORM_LIST_FAILURE",
+    "name": "넥시스게임즈, 휴대기기 유통 심사 보완 요청",
+    "body": "등록 심사에서 일부 기기의 저장 호환성 문제를 보완하라는 요청이 나왔다. 넥시스게임즈는 새 일정을 공지하기 전 추가 검증을 진행한다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": -0.17,
+    "impactMax": -0.17,
+    "category": "followup"
+  },
+  {
+    "id": "TRSC_PACKAGING_LINE_START",
+    "name": "태림반도체, 후공정 공동 라인 실증 시작",
+    "body": "태림반도체와 협력사가 소량 생산을 위한 공동 후공정 라인의 시험 가동을 시작했다. 시험 제품은 두 회사의 출하 규격을 모두 충족해야 한다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.04,
+    "category": "scripted",
+    "tradingDay": 68,
+    "publishedTick": 17
+  },
+  {
+    "id": "TRSC_PACKAGING_LINE_SUCCESS",
+    "name": "태림반도체, 공동 후공정 라인 실증 승인",
+    "body": "실증 보고서에서 시험 제품이 양쪽 회사의 출하 규격을 충족했다. 태림반도체는 여러 공급처의 주문을 같은 라인에서 받을 수 있게 됐다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.19,
+    "impactMax": 0.19,
+    "category": "followup"
+  },
+  {
+    "id": "TRSC_PACKAGING_LINE_FAILURE",
+    "name": "태림반도체, 공동 후공정 라인 실증 보류",
+    "body": "시험 생산에서 두 회사의 요구 규격을 동시에 충족하지 못했다. 태림반도체는 초기 고객분을 기존 설비에 다시 배정한다고 공시했다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": -0.17,
+    "impactMax": -0.17,
+    "category": "followup"
+  },
+  {
+    "id": "CLBI_FACTORY_LICENSE_START",
+    "name": "셀리언바이오, 신규 포장동 생산시설 심사 착수",
+    "body": "셀리언바이오가 완제품을 포장하는 신규 시설의 생산 허가 심사에 들어갔다. 당국은 문서 검토를 마친 뒤 현장 점검을 진행할 예정이다.",
+    "source": "Disclosure",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "scripted",
+    "tradingDay": 83,
+    "publishedTick": 23
+  },
+  {
+    "id": "CLBI_FACTORY_LICENSE_SUCCESS",
+    "name": "셀리언바이오, 신규 포장동 생산시설 승인",
+    "body": "당국이 현장 점검 후 신규 포장 시설을 승인했다. 셀리언바이오는 물류 시험을 마치면 기존 물량 일부를 이 시설로 옮긴다.",
+    "source": "Disclosure",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": 0.22,
+    "impactMax": 0.22,
+    "category": "followup"
+  },
+  {
+    "id": "CLBI_FACTORY_LICENSE_FAILURE",
+    "name": "셀리언바이오, 신규 포장동 허가 보완 요구",
+    "body": "현장 점검 결과 일부 포장 작업 기록을 보완하라는 통보가 나왔다. 셀리언바이오는 지정된 추가 확인이 끝날 때까지 기존 시설을 사용한다.",
+    "source": "Disclosure",
+    "targets": [
+      "CLBI"
+    ],
+    "impactMin": -0.2,
+    "impactMax": -0.2,
+    "category": "followup"
+  },
+  {
+    "id": "ARCA_CUSTODY_REVIEW_START",
+    "name": "아르카코인, 외부 수탁사 위험 검토 착수",
+    "body": "아르카코인이 자체 보관 업무 일부를 외부 수탁사에 맡기는 심사를 시작했다. 자료에는 고객 계정 분리 기준과 비상 인출 절차를 비교한다고 적혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "scripted",
+    "tradingDay": 100,
+    "publishedTick": 18
+  },
+  {
+    "id": "ARCA_CUSTODY_REVIEW_SUCCESS",
+    "name": "아르카코인, 외부 수탁 업무 계약 승인",
+    "body": "수탁 심사 위원회가 고객 자산 분리와 인출 검증 요건을 충족했다고 발표했다. 외부 수탁을 적용할 계정은 본계약 후 별도로 공지한다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.23,
+    "impactMax": 0.23,
+    "category": "followup"
+  },
+  {
+    "id": "ARCA_CUSTODY_REVIEW_FAILURE",
+    "name": "아르카코인, 외부 수탁 심사 요건 미달",
+    "body": "심사 결과 일부 고객 자산 보고 항목이 내부 기준에 못 미쳤다. 아르카코인은 후보사 선정을 보류하고 자체 운영을 계속한다고 밝혔다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": -0.21,
+    "impactMax": -0.21,
+    "category": "followup"
+  },
+  {
+    "id": "DBEN_TANK_INSPECTION_START",
+    "name": "동보에너지, 저장 시설 일부 재검사 진행",
+    "body": "동보에너지가 일정 기간 사용하지 않은 저장 설비의 안전 상태를 다시 확인한다고 공시했다. 검사 기간의 저장량 한도를 조정했다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": -0.04,
+    "impactMax": -0.04,
+    "category": "scripted",
+    "tradingDay": 114,
+    "publishedTick": 15
+  },
+  {
+    "id": "DBEN_TANK_INSPECTION_SUCCESS",
+    "name": "동보에너지, 저장 시설 재검사 통과",
+    "body": "외부 검사기관이 보완 작업 뒤 설비 기준을 충족했다고 밝혔다. 동보에너지는 제한해 둔 저장 용량을 원래 계획대로 배정한다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": 0.14,
+    "impactMax": 0.14,
+    "category": "followup"
+  },
+  {
+    "id": "DBEN_TANK_INSPECTION_FAILURE",
+    "name": "동보에너지, 저장 시설 사용 제한 연장",
+    "body": "외부 검사기관이 추가 안전 확인을 요청했다. 동보에너지는 별도 검사일이 잡힐 때까지 대체 저장시설을 유지하기로 했다.",
+    "source": "Disclosure",
+    "targets": [
+      "DBEN"
+    ],
+    "impactMin": -0.19,
+    "impactMax": -0.19,
+    "category": "followup"
+  },
+  {
+    "id": "GAON_OFFICE_ACQUISITION_START",
+    "name": "가온리츠, 공동업무시설 조건부 인수 의결",
+    "body": "가온리츠가 공동업무시설 인수 제안을 예비 의결했다. 임차인 계약 현황과 공용 설비 보수 비용을 확인한 뒤 최종 심의한다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.05,
+    "impactMax": 0.05,
+    "category": "scripted",
+    "tradingDay": 149,
+    "publishedTick": 16
+  },
+  {
+    "id": "GAON_OFFICE_ACQUISITION_SUCCESS",
+    "name": "가온리츠, 공동업무시설 인수 승인",
+    "body": "최종 심의에서 기존 임차 계약을 유지하는 조건으로 인수안이 통과됐다. 공시에는 운영 전에 분리 정산할 보수 비용이 담겼다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": 0.17,
+    "impactMax": 0.17,
+    "category": "followup"
+  },
+  {
+    "id": "GAON_OFFICE_ACQUISITION_FAILURE",
+    "name": "가온리츠, 공동업무시설 인수 철회",
+    "body": "계약 실사에서 공용 설비의 유지 비용이 최초 견적을 넘었다. 가온리츠는 인수안을 철회하고 예비 협상금을 계약 조항에 따라 돌려받기로 했다.",
+    "source": "Disclosure",
+    "targets": [
+      "GAON"
+    ],
+    "impactMin": -0.14,
+    "impactMax": -0.14,
+    "category": "followup"
+  },
+  {
+    "id": "NXGM_REMOTE_LAUNCH_START",
+    "name": "넥시스게임즈, 스트리밍 체험판 검수 시작",
+    "body": "넥시스게임즈와 스트리밍 사업자가 체험판의 원격 제공을 검수 중이다. 운영사는 네트워크가 불안정한 구간의 접속 복원 성능을 확인하기로 했다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": 0.04,
+    "impactMax": 0.04,
+    "category": "scripted",
+    "tradingDay": 170,
+    "publishedTick": 22
+  },
+  {
+    "id": "NXGM_REMOTE_LAUNCH_SUCCESS",
+    "name": "넥시스게임즈, 스트리밍 체험판 제공 확정",
+    "body": "검수에서 접속이 끊겼을 때 진행 상태를 복구하는 기준을 충족했다. 넥시스게임즈는 별도 설치가 없는 체험판 공개 일정을 발표했다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": 0.2,
+    "impactMax": 0.2,
+    "category": "followup"
+  },
+  {
+    "id": "NXGM_REMOTE_LAUNCH_FAILURE",
+    "name": "넥시스게임즈, 스트리밍 체험판 검수 중단",
+    "body": "운영사가 일부 환경에서 재접속 뒤 저장 자료를 복원하지 못한 사례를 확인했다. 넥시스게임즈는 체험판 배포 일정을 다시 잡기로 했다.",
+    "source": "Disclosure",
+    "targets": [
+      "NXGM"
+    ],
+    "impactMin": -0.19,
+    "impactMax": -0.19,
+    "category": "followup"
+  },
+  {
+    "id": "TRSC_SENSOR_QUALITY_START",
+    "name": "태림반도체, 산업 센서 양산 품질 심사 돌입",
+    "body": "태림반도체가 산업 센서 부품의 양산 심사에 필요한 시제품을 공급했다. 구매사는 사용 기간별 품질 기록을 비교해 양산 승인 여부를 결정한다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.06,
+    "impactMax": 0.06,
+    "category": "scripted",
+    "tradingDay": 191,
+    "publishedTick": 20
+  },
+  {
+    "id": "TRSC_SENSOR_QUALITY_SUCCESS",
+    "name": "태림반도체, 산업 센서 양산 승인 확보",
+    "body": "구매사가 시제품의 검증 결과를 승인했다. 태림반도체는 분기 안에 장기 납품 계약의 첫 물량을 공급한다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": 0.24,
+    "impactMax": 0.24,
+    "category": "followup"
+  },
+  {
+    "id": "TRSC_SENSOR_QUALITY_FAILURE",
+    "name": "태림반도체, 산업 센서 양산 승인 보류",
+    "body": "구매사가 일부 환경에서 추가 품질 검증을 요구했다. 태림반도체는 당초 준비하던 대량 발주분을 소량 실증용으로 조정한다.",
+    "source": "Disclosure",
+    "targets": [
+      "TRSC"
+    ],
+    "impactMin": -0.2,
+    "impactMax": -0.2,
+    "category": "followup"
+  },
+  {
+    "id": "ARCA_SETTLEMENT_AUDIT_START",
+    "name": "아르카코인, 해외 거래 정산 기록 외부 감사",
+    "body": "아르카코인이 해외 거래 정산 기록을 독립 감사기관에 제출했다. 감사 기간에는 일부 신규 법인 계정의 연결이 일시 정지된다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": -0.05,
+    "impactMax": -0.05,
+    "category": "scripted",
+    "tradingDay": 221,
+    "publishedTick": 18
+  },
+  {
+    "id": "ARCA_SETTLEMENT_AUDIT_SUCCESS",
+    "name": "아르카코인, 해외 정산 감사 적합",
+    "body": "감사기관이 거래 내역의 정산과 보고 기준을 충족했다고 밝혔다. 아르카코인은 보류했던 신규 법인 계정의 연결 절차를 재개한다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": 0.25,
+    "impactMax": 0.25,
+    "category": "followup"
+  },
+  {
+    "id": "ARCA_SETTLEMENT_AUDIT_FAILURE",
+    "name": "아르카코인, 해외 정산 감사 추가 확인",
+    "body": "감사기관이 특정 거래일의 중간 정산 기록을 다시 제출하라고 요청했다. 아르카코인은 결과가 확정될 때까지 신규 연결을 보류한다.",
+    "source": "Disclosure",
+    "targets": [
+      "ARCA"
+    ],
+    "impactMin": -0.24,
+    "impactMax": -0.24,
+    "category": "followup"
   }
 ]

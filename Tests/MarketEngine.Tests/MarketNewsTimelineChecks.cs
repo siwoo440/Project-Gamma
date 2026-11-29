@@ -62,6 +62,7 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
     private static void CheckCampaignSchedule() // 실제 난수와 시트의 캠페인 일정 확인
     {
         var data = MarketNewsData.LoadDefault(); // 빌드에서 복사한 뉴스와 이벤트 JSON
+        var dailyIds = data.Where(item => item.Category == MarketNewsCategory.Daily).Select(item => item.Id).ToHashSet(StringComparer.Ordinal); // 이름이나 ID 접두사가 아닌 실제 일별 이벤트 분류
         var first = new MarketNewsTimeline(42, data); // 기준 뉴스 전용 시드
         var second = new MarketNewsTimeline(42, MarketNewsData.LoadDefault()); // 별도로 불러온 데이터와 같은 시드의 대조 캠페인
         Require(first.CreateSchedule(1).Where(item => !item.IsCorrection).Select(item => item.PublishedTick).SequenceEqual(new[] { 3, 9, 15, 22, 28 }), "첫날 다섯 기사 시각 변경"); // 확인 뉴스와 기존 원본의 시각 구분
@@ -73,7 +74,7 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
             var other = second.CreateSchedule(tradingDay); // 독립 난수로 생성한 같은 날짜 일정
             Require(schedule.SequenceEqual(other), "시드별 데이터 일정 재현 실패"); // 원본과 정정의 진위 및 영향까지 재현 확인
             var day = schedule.Where(item => !item.IsCorrection).ToArray(); // 일반 뉴스에만 적용되는 발생 규칙 검사
-            Require(day.Count(item => item.Id.StartsWith("DAILY_", StringComparison.Ordinal)) is >= 1 and <= 2, $"{tradingDay}거래일 시장 이벤트 수 불일치"); // 일별 예정 이벤트 수 확인
+            Require(day.Count(item => dailyIds.Contains(item.Id)) is >= 1 and <= 2, $"{tradingDay}거래일 시장 이벤트 수 불일치"); // 작성한 모든 일별 이벤트의 발생 수 확인
             for (var index = 0; index < day.Length; index++) // 각 일정의 시각과 적용 대상 확인
             {
                 var item = day[index]; // 현재 검사할 뉴스 항목

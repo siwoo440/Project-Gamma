@@ -8,5 +8,115 @@
     "delayDays": 15,
     "publishedTick": 15,
     "positiveProbability": 0.5
+  },
+  {
+    "id": "DBEN_JET_FUEL",
+    "triggerId": "DBEN_JET_FUEL_START",
+    "positiveId": "DBEN_JET_FUEL_SUCCESS",
+    "negativeId": "DBEN_JET_FUEL_FAILURE",
+    "forecastTitle": "동보에너지 공항 연료 공급 입찰 결과",
+    "delayDays": 8,
+    "publishedTick": 13,
+    "positiveProbability": 0.55
+  },
+  {
+    "id": "GAON_STATION_RENT",
+    "triggerId": "GAON_STATION_RENT_START",
+    "positiveId": "GAON_STATION_RENT_SUCCESS",
+    "negativeId": "GAON_STATION_RENT_FAILURE",
+    "forecastTitle": "가온리츠 환승센터 임대 계약 결과",
+    "delayDays": 11,
+    "publishedTick": 16,
+    "positiveProbability": 0.55
+  },
+  {
+    "id": "NXGM_PLATFORM_LIST",
+    "triggerId": "NXGM_PLATFORM_LIST_START",
+    "positiveId": "NXGM_PLATFORM_LIST_SUCCESS",
+    "negativeId": "NXGM_PLATFORM_LIST_FAILURE",
+    "forecastTitle": "넥시스게임즈 휴대기기 유통 검토 결과",
+    "delayDays": 12,
+    "publishedTick": 17,
+    "positiveProbability": 0.6
+  },
+  {
+    "id": "TRSC_PACKAGING_LINE",
+    "triggerId": "TRSC_PACKAGING_LINE_START",
+    "positiveId": "TRSC_PACKAGING_LINE_SUCCESS",
+    "negativeId": "TRSC_PACKAGING_LINE_FAILURE",
+    "forecastTitle": "태림반도체 후공정 공동 라인 실증 결과",
+    "delayDays": 11,
+    "publishedTick": 19,
+    "positiveProbability": 0.56
+  },
+  {
+    "id": "CLBI_FACTORY_LICENSE",
+    "triggerId": "CLBI_FACTORY_LICENSE_START",
+    "positiveId": "CLBI_FACTORY_LICENSE_SUCCESS",
+    "negativeId": "CLBI_FACTORY_LICENSE_FAILURE",
+    "forecastTitle": "셀리언바이오 생산시설 정기 심사 결과",
+    "delayDays": 12,
+    "publishedTick": 14,
+    "positiveProbability": 0.55
+  },
+  {
+    "id": "ARCA_CUSTODY_REVIEW",
+    "triggerId": "ARCA_CUSTODY_REVIEW_START",
+    "positiveId": "ARCA_CUSTODY_REVIEW_SUCCESS",
+    "negativeId": "ARCA_CUSTODY_REVIEW_FAILURE",
+    "forecastTitle": "아르카코인 외부 수탁 심사 결과",
+    "delayDays": 13,
+    "publishedTick": 15,
+    "positiveProbability": 0.52
+  },
+  {
+    "id": "DBEN_TANK_INSPECTION",
+    "triggerId": "DBEN_TANK_INSPECTION_START",
+    "positiveId": "DBEN_TANK_INSPECTION_SUCCESS",
+    "negativeId": "DBEN_TANK_INSPECTION_FAILURE",
+    "forecastTitle": "동보에너지 저장 시설 재검사 결과",
+    "delayDays": 11,
+    "publishedTick": 18,
+    "positiveProbability": 0.6
+  },
+  {
+    "id": "GAON_OFFICE_ACQUISITION",
+    "triggerId": "GAON_OFFICE_ACQUISITION_START",
+    "positiveId": "GAON_OFFICE_ACQUISITION_SUCCESS",
+    "negativeId": "GAON_OFFICE_ACQUISITION_FAILURE",
+    "forecastTitle": "가온리츠 공동업무시설 인수 심의 결과",
+    "delayDays": 14,
+    "publishedTick": 17,
+    "positiveProbability": 0.5
+  },
+  {
+    "id": "NXGM_REMOTE_LAUNCH",
+    "triggerId": "NXGM_REMOTE_LAUNCH_START",
+    "positiveId": "NXGM_REMOTE_LAUNCH_SUCCESS",
+    "negativeId": "NXGM_REMOTE_LAUNCH_FAILURE",
+    "forecastTitle": "넥시스게임즈 스트리밍 서비스 검수 결과",
+    "delayDays": 12,
+    "publishedTick": 13,
+    "positiveProbability": 0.58
+  },
+  {
+    "id": "TRSC_SENSOR_QUALITY",
+    "triggerId": "TRSC_SENSOR_QUALITY_START",
+    "positiveId": "TRSC_SENSOR_QUALITY_SUCCESS",
+    "negativeId": "TRSC_SENSOR_QUALITY_FAILURE",
+    "forecastTitle": "태림반도체 산업 센서 양산 승인 결과",
+    "delayDays": 12,
+    "publishedTick": 14,
+    "positiveProbability": 0.57
+  },
+  {
+    "id": "ARCA_SETTLEMENT_AUDIT",
+    "triggerId": "ARCA_SETTLEMENT_AUDIT_START",
+    "positiveId": "ARCA_SETTLEMENT_AUDIT_SUCCESS",
+    "negativeId": "ARCA_SETTLEMENT_AUDIT_FAILURE",
+    "forecastTitle": "아르카코인 해외 정산 감사 결과",
+    "delayDays": 13,
+    "publishedTick": 17,
+    "positiveProbability": 0.55
   }
 ]

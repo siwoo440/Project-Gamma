@@ -1,0 +1,5 @@
+﻿id,name,trigger,weeklyMax,priceImpact,durationMin,durationMax,quoteDelayTicks,mitigationItem,mitigatedDelayTicks,actionMinutes,effectKey,body,weeklyThrottleGroup,runtimeStatus
+LIFE_POWER_OUTAGE,정전 통보,during_market,1,0,30,120,0,BackupPower,0,0,blockComputer,시설 관리실에서 전력 설비 점검에 따라 일부 시간대에 전기 공급이 중단된다고 알렸다. 무정전 전원장치가 설치된 집은 보유 컴퓨터의 거래를 계속할 수 있다.,life,catalog-only
+LIFE_INTERNET_DELAY,인터넷 장애 통보,during_market,1,0,0,0,2,HighSpecPc,1,0,delayDisplayedQuotes,통신사 점검 중 일부 가입자의 호가 화면 갱신이 늦어질 수 있다는 장애 문자가 들어왔다. 고성능 PC를 갖춘 경우에 표시 지연을 한 틱 줄일 수 있다.,life,catalog-only
+LIFE_MAIL_DELIVERY,우편물 도착,queued_statement,1,0,0,0,0,,0,10,inspectMail,"우편함에 고지서, 독촉장, 명세서 중 확인할 문서가 도착했다. 서류 한 건을 열어 날짜와 금액을 읽는 데 10분이 걸린다.",life,catalog-only
+LIFE_PACKAGE_DELIVERY,택배 도착,pending_equipment_order,1,0,0,0,0,,0,0,receiveEquipment,주문한 장비의 택배가 현관에 도착했다는 메시지가 왔다. 송장에 적힌 제품을 받아 방의 보유 장비에 추가한다.,life,catalog-only
