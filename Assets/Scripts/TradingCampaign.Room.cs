@@ -144,7 +144,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var settled = LastSettlement; // 오늘의 이자·원금·시장 손익을 보존할 기준 기록
             if (settled.LivingCostPaid > 0L) // 앞서 정상 금액의 생활비가 차감된 상태 확인
             {
-                Account.RefundLivingCost(settled.LivingCostPaid - EffectiveLivingCost); // 기존 생활비와 할인 생활비의 차액 반환
+                Account.CreditCash(settled.LivingCostPaid - EffectiveLivingCost); // 기존 생활비와 할인 생활비의 차액 반환
             }
             else if (!Account.TryDebit(EffectiveLivingCost)) // 할인된 비용으로도 미납분을 충당할 수 없는 상태 확인
             {
@@ -152,7 +152,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             LivingCostMissedStreak = 0; // 할인 금액으로 당일 생활비 납부 회복
             previousClosingValue = Account.TotalValue; // 할인 차액을 반영한 다음 거래일 시작 평가액
-            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, EffectiveLivingCost, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid, settled.ItemPurchases); // 다른 당일 차감을 보존하면서 생활비 갱신
+            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, EffectiveLivingCost, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid, settled.ItemPurchases, settled.RescueGrant); // 다른 당일 거래를 보존하면서 생활비 갱신
         }
 
         public bool TryReadNewspaper() // 전 거래일 시장 요약과 아직 미공개인 당일 기사 읽기

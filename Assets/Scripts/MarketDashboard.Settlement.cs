@@ -133,7 +133,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             dailyChange.text = SignedWon(closing.DailyChange); // 지출을 포함한 당일 순변동 표시
             dailyChange.color = closing.DailyChange < 0 ? CandlestickGraphic.Falling : Foreground; // 일일 자산 감소 강조
             closingValue.text = Won(closing.ClosingValue); // 비용 반영 후 확정 총평가액 표시
-            interestStatus.text = SettlementInterestText(); // 첫 달 이자 상태와 기한 표시
+            interestStatus.text = closing.RescueGrant > 0 ? $"파산 위기 구제금 {SignedWon(closing.RescueGrant)}\n{SettlementInterestText()}" : SettlementInterestText(); // 당일 구제금과 월 이자 상태 표시
             interestStatus.enabled = !campaign.IsComplete; // 최종 결과에서는 당월 납부 안내 숨김
             campaignResultText.enabled = campaign.IsComplete; // 캠페인 최종 결산 정보 표시
             if (campaign.IsComplete) // 최종 결산이 확정된 상태 확인

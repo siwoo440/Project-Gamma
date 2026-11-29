@@ -11,10 +11,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long ForcedSaleLoss { get; } // 강제 매도가 낮은 단가와 비용으로 줄인 평가액
         public long PrincipalPaid { get; } // 해당 거래일에 상환한 채무 원금
         public long ItemPurchases { get; } // 현금으로 결제한 당일 아이템 구입비
-        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss - PrincipalPaid - ItemPurchases; // 비용과 원금 상환을 포함한 당일 평가액 변동
+        public long RescueGrant { get; } // 쉬움 파산 직전 지급한 구제금
+        public long DailyChange => MarketChange - LivingCostPaid - InterestPaid - ForcedSaleLoss - PrincipalPaid - ItemPurchases + RescueGrant; // 지출과 구제금을 포함한 당일 평가액 변동
         public long ClosingValue { get; } // 실제 비용 차감 후 총평가액
 
-        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0, long principalPaid = 0, long itemPurchases = 0) // 마감 정산과 원금 납부 기록 생성
+        internal DailySettlement(int day, long marketChange, long livingCostPaid, long interestPaid, long closingValue, long forcedSaleLoss = 0, long principalPaid = 0, long itemPurchases = 0, long rescueGrant = 0) // 마감 정산과 입출금 기록 생성
         {
             Day = day; // 해당 거래일 저장
             MarketChange = marketChange; // 비용 차감 전 자산 변화 저장
@@ -23,6 +24,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             ForcedSaleLoss = forcedSaleLoss; // 강제 매도 과정에서의 평가액 감소 기록
             PrincipalPaid = principalPaid; // 이자와 분리한 채무 원금 상환액 기록
             ItemPurchases = itemPurchases; // 실제 아이템 구입액 분리
+            RescueGrant = rescueGrant; // 거래 이익과 구제금 분리
             ClosingValue = closingValue; // 정산 이후 최종 자산 저장
         }
     }
@@ -43,6 +45,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public const long RepaymentUnit = 100000; // 부분 상환에 적용하는 원금 단위
         private const int BankruptcyGraceDays = 21; // 신규 플레이어 파산 유예 거래일
         private const int BankruptcyStreak = 3; // 파산 기준에 도달하는 연속 미납 횟수
+        private const long EasyRescueGrant = 1000000L; // 쉬움 난이도의 1회 구제금
         private const int EarlyRepaymentDay = 126; // 조기 청산 엔딩을 받을 마지막 거래일
         private const long NetAssetFloor = -10000000L; // 연속 하회 시 파산 판정에 쓰는 순자산
         private const long TopInvestorNetAssets = 1000000000L; // 최고 투자자 엔딩의 순자산 기준
@@ -54,6 +57,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private long principalDuringTrading; // 오늘 장중에 갚은 채무 원금 합계
         private int lowNetAssetsStreak; // 순자산이 위험 기준 이하인 연속 마감 횟수
         private bool interestMissed; // 이번 달 연체가 이미 기록된 상태
+        private int easyRescueDay; // 구제금 지급 거래일과 재지급 방지 기록
 
         public CampaignDifficulty Difficulty => Engine.Difficulty; // 저장과 시세가 유지하는 선택 난이도
         public CampaignDifficultySettings DifficultySettings => Engine.DifficultySettings; // 이자와 시작 자산의 공통 설정
@@ -275,7 +279,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var closing = LastSettlement; // 당일에 이미 발생한 생활비와 이자 기록
                 previousClosingValue = Account.TotalValue; // 다음 날 계산의 기준 평가액 조정
-                LastSettlement = new DailySettlement(TradingDay, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid + amount, closing.ItemPurchases); // 오늘 상환액과 정산 결과 업데이트
+                LastSettlement = new DailySettlement(TradingDay, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid + amount, closing.ItemPurchases, closing.RescueGrant); // 오늘 상환액과 기존 구제금 보존
             }
             else // 장중에 원금이 줄어든 경우
             {
@@ -327,7 +331,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (TradingDay > BankruptcyGraceDays) // 신규 보호 기간이 끝났는지 확인
             {
                 var reason = ConsecutiveOverdue >= BankruptcyStreak ? BankruptcyReason.UnpaidInterest : LivingCostMissedStreak >= BankruptcyStreak ? BankruptcyReason.UnpaidLivingCosts : lowNetAssetsStreak >= BankruptcyStreak ? BankruptcyReason.NegativeNetAssets : BankruptcyReason.None; // 적용할 파산 조건의 원인 분류
-                if (reason != BankruptcyReason.None) // 세 가지 파산 조건 중 하나 확인
+                if (reason != BankruptcyReason.None && !TryGrantEasyRescue()) // 파산 조건과 쉬움의 구제금 지급 가능 여부 확인
                 {
                     Finish(CampaignOutcome.Bankruptcy, reason); // 원인과 최종 계좌 기록 확정
                     return; // 같은 거래일의 만기 엔딩 중복 적용 방지
@@ -337,6 +341,25 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 Finish(CampaignOutcome.Maturity); // 마지막 시장과 거래 내역 확정
             }
+        }
+
+        private bool TryGrantEasyRescue() // 쉬움에서 캠페인당 한 번의 파산 직전 구제
+        {
+            if (Difficulty != CampaignDifficulty.Easy || easyRescueDay != 0 || TradingDay >= tradingDayLimit) // 대상 난이도와 지급 이력 및 만기 확인
+            {
+                return false; // 구제 없이 기존 파산이나 만기 규칙 적용
+            }
+
+            easyRescueDay = TradingDay; // 지급 거래일을 남겨 반복 지급 차단
+            Account.CreditCash(EasyRescueGrant); // 현재 계좌에 구제금 입금
+            previousClosingValue = Account.TotalValue; // 다음 시장 손익의 기준금액에 신규 입금 반영
+            var closing = LastSettlement; // 정산한 시장 손익과 당일 지출 확보
+            LastSettlement = new DailySettlement(closing.Day, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, previousClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid, closing.ItemPurchases, EasyRescueGrant); // 거래 손익과 구제금을 구분해 최종 정산 갱신
+            if (NetAssets > NetAssetFloor) // 구제금으로 순자산이 위험선을 넘었는지 확인
+            {
+                lowNetAssetsStreak = 0; // 위험선 위로 회복한 날의 연속 기록 초기화
+            }
+            return true; // 현재 마감의 파산을 유예한 결과
         }
 
         private void Finish(CampaignOutcome outcome, BankruptcyReason reason = BankruptcyReason.None) // 마감과 상환에서 공유하는 최종 결산

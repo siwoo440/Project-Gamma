@@ -115,7 +115,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             var settled = LastSettlement; // 이미 마감한 오늘의 이자와 생활비 및 원금
             previousClosingValue = Account.TotalValue; // 실결제 후 새 총평가액과 다음 거래일 기준
-            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, settled.LivingCostPaid, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid, settled.ItemPurchases + price); // 다른 항목을 보존한 당일 구매 비용 추가
+            LastSettlement = new DailySettlement(TradingDay, settled.MarketChange, settled.LivingCostPaid, settled.InterestPaid, previousClosingValue, settled.ForcedSaleLoss, settled.PrincipalPaid, settled.ItemPurchases + price, settled.RescueGrant); // 다른 항목을 보존한 당일 구매 비용 추가
         }
 
         private void BeginItemDay() // 배송을 확정하고 새 날짜의 효과 초기화

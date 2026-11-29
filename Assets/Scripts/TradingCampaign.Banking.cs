@@ -94,7 +94,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             var settlement = LastSettlement; // 오늘의 기존 시장 변동과 원금 상환 정보
             previousClosingValue = Account.TotalValue; // 지급 및 강제 체결 이후의 실제 자산
-            LastSettlement = new DailySettlement(TradingDay, settlement.MarketChange, settlement.LivingCostPaid, settlement.InterestPaid + interest, previousClosingValue, settlement.ForcedSaleLoss + forcedSaleLoss, settlement.PrincipalPaid, settlement.ItemPurchases); // 오늘의 이자와 강제 매도 비용을 이전 값에 추가
+            LastSettlement = new DailySettlement(TradingDay, settlement.MarketChange, settlement.LivingCostPaid, settlement.InterestPaid + interest, previousClosingValue, settlement.ForcedSaleLoss + forcedSaleLoss, settlement.PrincipalPaid, settlement.ItemPurchases, settlement.RescueGrant); // 기존 내역과 오늘의 이자·강제 매도 비용 합산
         }
 
         private void SettleCurrentTradingDay(long livingCost) // 장 마감 또는 장중 완납 시의 당일 정산 확정

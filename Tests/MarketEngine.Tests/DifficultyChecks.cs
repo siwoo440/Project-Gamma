@@ -14,6 +14,7 @@ internal static class DifficultyChecks // 난이도별 경제·시장·저장 �
         CheckNormalPrices(); // 기본 생성 경로와 선택 생성 경로의 완전 일치
         CheckDifficultySaveShape(CampaignDifficulty.Normal); // 버전 1의 기존 보통 난이도 저장 본문
         CheckDifficultySaveShape(CampaignDifficulty.Survival); // 다른 난이도의 명시된 저장 필드와 시세 재현
+        CheckEasyRescue(); // 구제금 지급, 정산 분리와 저장 후 재지급 방지
         Console.WriteLine("난이도 4종의 초기 자금·이자·생활비·시장 변동과 호환 저장 검증 통과"); // 실제 검증 결과
     }
 
@@ -54,6 +55,27 @@ internal static class DifficultyChecks // 난이도별 경제·시장·저장 �
         var restored = TradingCampaign.RestoreSave(payload); // 현재 복구 모델이 모든 형식을 처리
         Require(restored.Difficulty == difficulty && source.TimeOfDay == restored.TimeOfDay && source.MonthlyInterest == restored.MonthlyInterest, "선택 난이도와 시계의 저장 복원"); // 다른 경제 규칙을 기본으로 돌리지 않는지 확인
         Require(source.AdvanceMinutes(328) && restored.AdvanceMinutes(328) && source.Engine.Quotes.Select(item => item.Price).SequenceEqual(restored.Engine.Quotes.Select(item => item.Price)), "선택 난이도 저장 뒤 같은 가격 재현"); // 이미 진행한 틱과 이후 난수의 동일성
+    }
+
+    private static void CheckEasyRescue() // 쉬움 파산 직전 지급과 이후 실제 실패 날짜 검증
+    {
+        var easy = new TradingCampaign(141, CampaignDifficulty.Easy); // 거래하지 않는 쉬움 계좌
+        var normal = new TradingCampaign(141, CampaignDifficulty.Normal); // 같은 지출 흐름의 보통 계좌
+        for (var day = 1; day <= 22; day++) // 시작 보호 기간과 첫 파산 판정을 모두 통과
+        {
+            Require(easy.AdvanceMinutes(390) && normal.AdvanceMinutes(390), $"{day}일차 정산 실패"); // 같은 시드의 각 날짜 마감
+            if (day < 22) // 첫 파산 판정 전 검증
+            {
+                Require(easy.LastSettlement.RescueGrant == 0 && easy.TrySleep() && normal.TrySleep(), "보호 기간 중 구제금 또는 날짜 이동 오류"); // 조기 입금 없이 다음 거래일 개장
+            }
+        }
+
+        Require(easy.LastSettlement.RescueGrant == 1000000L && easy.LastSettlement.MarketChange == 0L && easy.LastSettlement.DailyChange == 980000L, "구제금과 시장 손익·생활비의 정산 불일치"); // 입금을 거래 이익으로 기록하지 않는지 확인
+        Require(!easy.IsComplete && normal.Result.Reason == BankruptcyReason.NegativeNetAssets && normal.LastSettlement.RescueGrant == 0L, "22일차의 난이도별 구제 또는 파산 결과"); // 쉬움만 한 번 지급 후 22일차 생존
+        var restored = TradingCampaign.RestoreSave(easy.CaptureSave()); // 구제 직후에 기록한 저장 불러오기
+        Require(restored.LastSettlement.RescueGrant == 1000000L && restored.Account.Cash == easy.Account.Cash, "구제금 정산 또는 실제 현금의 저장 복구"); // 이미 입금한 현금과 당일 구제금 표시 복구
+        Require(restored.TrySleep() && restored.AdvanceMinutes(390), "복구 후 다음 거래일 정산"); // 다시 파산 조건이 이어지는 23일차
+        Require(restored.LastSettlement.RescueGrant == 0L && restored.Result.Reason == BankruptcyReason.NegativeNetAssets, "구제금의 중복 지급 또는 23일차 파산 오류"); // 저장 전 지급 이력으로 재입금 차단
     }
 
     private static void Require(bool condition, string message) // 확정 규칙과 재현 검증의 공통 실패 상태

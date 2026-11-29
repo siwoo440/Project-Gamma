@@ -216,9 +216,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return true; // 현금 차감 성공
         }
 
-        internal void RefundLivingCost(long amount) // 당일 생활비의 식사 할인 차액 반환
+        internal void CreditCash(long amount) // 생활비 환급과 쉬움 구제금 입금
         {
-            Cash += amount; // 정산에서 이미 차감된 현금 일부 회복
+            Cash += amount; // 계좌의 실제 보유 현금 증가
         }
 
         internal long GetAccountValue() // 주문과 정산에 사용하는 총평가액 계산

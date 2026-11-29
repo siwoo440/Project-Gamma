@@ -6,6 +6,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed partial class TradingCampaign // 거래일과 모든 생활 진행의 저장·복원
     {
         private const int DifficultyPayloadMarker = -1; // 기본 저장에서 양수인 거래일 영역의 확장 식별자
+        private const int EasyRescuePayloadMarker = -2; // 선택적 쉬움 구제금의 저장 끝 확장 식별자
 
         public Guid SaveRunId { get; private set; } = Guid.NewGuid(); // 새 캠페인마다 분리한 월초 스냅샷 폴더 ID
         public event Action MonthStarted; // 정규 시가와 예약 체결 이후의 월초 스냅샷 알림
@@ -47,6 +48,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             WriteSettlement(writer, LastSettlement); // 당일 금액 조정이 반영된 마지막 정산 저장
             WriteRoomSave(writer); // 월초 우편·신문·식사와 현재 외출 기록
             WriteItemsSave(writer); // 장비와 소모품의 재고 및 사용 상태 보존
+            if (easyRescueDay != 0) // 구제금 지급 이력이 있는 쉬움 저장에만 기존 버전 확장
+            {
+                writer.Write(EasyRescuePayloadMarker); // 구제금 지급일 영역의 명시적 구분자
+                writer.Write(easyRescueDay); // 중복 입금 방지와 지급일 정산 복원에 필요한 거래일
+            }
             writer.Flush(); // 디스크에 전달할 단일 상태 사본의 쓰기 완료
             return output.ToArray(); // 라이브 객체와 분리한 현재 진행 상태 전달
         }
@@ -69,11 +75,31 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             campaign.SaveRunId = runId; // 최초 게임과 같은 월초 스냅샷 열기
             campaign.Account.ReadAccountSave(reader); // 시장 시각에 맞는 이전 거래 원장과 자산 복구
             campaign.ReadCampaignSave(reader); // 경제·생활·종료 상태의 나머지 부분 복구
+            if (difficulty == CampaignDifficulty.Easy && input.Length - input.Position == 2 * sizeof(int) && reader.ReadInt32() == EasyRescuePayloadMarker) // 쉬움 저장의 정확한 확장 길이와 구분자 확인
+            {
+                campaign.ReadEasyRescueDay(reader); // 현재 계좌에 다시 입금하지 않고 지급 이력과 정산 복원
+            }
             if (input.Position != input.Length) // 현재 구조에서 해석되지 않은 데이터의 존재 확인
             {
                 throw new InvalidDataException("저장 파일 형식에 알 수 없는 진행 정보가 있습니다."); // 다른 버전의 데이터를 무시하고 불러오는 상황 방지
             }
             return campaign; // 모든 검증을 마친 뒤 UI에서 교체할 캠페인 전달
+        }
+
+        private void ReadEasyRescueDay(BinaryReader reader) // 쉬움 저장의 1회 구제 지급일 복원
+        {
+            var day = reader.ReadInt32(); // 장 마감 당시의 구제금 지급 거래일
+            if (day <= BankruptcyGraceDays || day > LastSettlement.Day || day >= tradingDayLimit) // 유예 기간 종료와 실제 정산 여부 대조
+            {
+                throw new InvalidDataException("저장된 구제금 지급일이 맞지 않습니다."); // 잘못된 구제 기록이 들어 있는 저장 거절
+            }
+
+            easyRescueDay = day; // 같은 캠페인의 이후 지급 차단
+            var closing = LastSettlement; // 저장에 보존한 최근 정산 읽기
+            if (closing.Day == day) // 최근 정산이 구제금 지급일인지 확인
+            {
+                LastSettlement = new DailySettlement(closing.Day, closing.MarketChange, closing.LivingCostPaid, closing.InterestPaid, closing.ClosingValue, closing.ForcedSaleLoss, closing.PrincipalPaid, closing.ItemPurchases, EasyRescueGrant); // 기존 금액을 유지한 채 지급일 내역 표시
+            }
         }
 
         private void ReadCampaignSave(BinaryReader reader) // 남은 시간과 경제 및 결말 상태 복구
