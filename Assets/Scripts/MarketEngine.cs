@@ -62,7 +62,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly int[] openingPrices; // 당일 가격 제한의 기준 시가
         private double remainingSeconds; // 한 틱에 못 미친 누적 시간
         private bool advancing; // 틱 처리 중 재진입 감시
-        private bool sessionStarted; // 첫 거래일의 개장 여부
 
         public IReadOnlyList<StockQuote> Quotes { get; private set; } // 현재 틱의 전체 종목 시세
         public IReadOnlyList<MarketNews> PublishedNews { get; } // 공개 이후에만 조회하는 시간순 뉴스 목록
@@ -70,20 +69,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal static TimeSpan SessionOpeningTime => TimeSpan.FromMinutes(OpeningMinute); // 거래일의 개장 시각
         public TimeSpan MarketTime => SessionOpeningTime.Add(TimeSpan.FromMinutes(TickCount * MinutesPerTick)); // 현재 장중 시각
         internal int TradingMinute => OpeningMinute + TickCount * MinutesPerTick + (IsOpen ? (int)Math.Floor((remainingSeconds + TickBoundaryTolerance) * MinutesPerTick / SecondsPerTick) : 0); // 마지막 틱 이후의 분까지 포함한 시각
-        public bool IsOpen => sessionStarted && TickCount < TicksPerSession; // 장 운영 상태
+        public bool IsOpen => TickCount < TicksPerSession; // 장 운영 상태
         internal bool IsUpdating => advancing; // 시세 알림 중 날짜와 시계 변경 차단
         public event Action Ticked; // 전체 시세 갱신 완료 알림
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
 
-        public MarketEngine(int seed) : this(seed, true) // 독립 가격 엔진의 기존 개장 상태
+        public MarketEngine(int seed) : this(new Random(seed), MarketNews.PrototypeSchedule) // 09시 기준가와 뉴스 일정으로 시장 개장
         {
         }
 
-        internal MarketEngine(int seed, bool startOpen) : this(new Random(seed), MarketNews.PrototypeSchedule, startOpen) // 아침부터 시작하는 캠페인의 시장 생성
-        {
-        }
-
-        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null, bool startOpen = true) // 시장 난수와 최초 시세 및 뉴스 일정 초기화
+        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null) // 시장 난수와 최초 시세 및 뉴스 일정 초기화
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 난수 공급원 저장
             newsSchedule = news?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 시간순 발행 일정 사본 보관
@@ -99,24 +94,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 candleHistory[index] = new List<MarketCandle>(TicksPerSession); // 최대 한 거래일분의 이력 생성
                 candleViews[index] = candleHistory[index].AsReadOnly(); // 갱신을 반영하는 읽기 전용 이력 공개
             }
-            Quotes = Array.AsReadOnly(opening); // 읽기 전용 초기 시세 공개
-            if (startOpen) // 독립 시장의 즉시 개장 요청 확인
-            {
-                TryOpenTradingDay(); // 첫날 시가와 뉴스 공개
-            }
+            Quotes = Array.AsReadOnly(opening); // 09시 개장 시세 공개
+            PublishNews(); // 개장 시점에 발행 예정인 뉴스 공개
         }
 
-        internal bool TryOpenTradingDay() // 첫 시가 또는 전일 종가에서 개장
+        internal bool TryOpenNextTradingDay() // 전일 종가 기준으로 다음 거래일 개장
         {
             if (IsOpen || advancing) // 장중 또는 마감 알림 처리 중의 개장 요청 차단
             {
                 return false; // 현재 시장 상태 유지
-            }
-            if (!sessionStarted) // 전일 종가가 없는 첫 개장 확인
-            {
-                sessionStarted = true; // 첫날 기준가로 시장 활성화
-                PublishNews(); // 개장 시점에 발행 예정인 뉴스 공개
-                return true; // 무작위 시가 갭 없이 개장 완료
             }
 
             var open = new StockQuote[Quotes.Count]; // 새 거래일의 개장 시세 배열

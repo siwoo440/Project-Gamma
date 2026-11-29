@@ -6,12 +6,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed partial class MarketDashboard // 방과 함께 열리는 투자 화면
     {
         private const float BrowserTitleHeight = 48f; // 투자 창 상단 탭 영역 높이
+        private const float BrowserButtonWidth = 48f; // 제목 줄 조작 버튼의 공통 클릭 너비
+        private const float BrowserIconSize = 20f; // 최대화·복원·닫기 이미지의 공통 표시 크기
         private static readonly Color32 BrowserBar = new Color32(32, 38, 49, 255); // 탭과 창 조작의 배경색
         private static readonly Color32 BrowserTab = new Color32(46, 57, 73, 255); // 현재 열린 투자 탭의 배경색
+        [SerializeField] private Sprite maximizeWindowSprite; // 일반 창의 최대화 이미지
+        [SerializeField] private Sprite restoreWindowSprite; // 최대화된 창의 원래 크기 이미지
+        [SerializeField] private Sprite closeWindowSprite; // 투자 창 닫기 이미지
         private RectTransform investmentOverlay; // 배경 차단막과 투자 창 영역
         private RectTransform investmentWindow; // 창 테두리 및 투자 화면 배치 기준
         private RectTransform investmentContent; // 시세와 주문을 보여 주는 기존 대시보드
-        private Text maximizeIcon; // 최대화 상태에 따라 달라지는 상단 기호
+        private Image maximizeIcon; // 창 크기에 따라 바뀌는 버튼 이미지
         private bool investmentMaximized; // 투자 창의 최대화 여부
         private Vector2 lastInvestmentBounds; // 직전 창 배치의 게임 화면 크기
 
@@ -51,39 +56,44 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var tab = Block(bar, "Investment browser tab", 12, 8, 200, 38, BrowserTab).rectTransform; // 열린 투자 탭 표시
             Block(tab, "Investment tab indicator", 13, 11, 3, 16, Accent); // 활성 탭을 구분하는 강조선
             Label(tab, "Investment tab title", "투자 화면", 26, 0, 167, 38, 17, Foreground, bold: true); // 현재 열린 화면 이름
-            var controlsWidth = roomMonitor == null ? 48f : 96f; // 사용할 수 있는 창 조작의 너비
+            var controlsWidth = roomMonitor == null ? BrowserButtonWidth : BrowserButtonWidth * 2f; // 사용할 수 있는 창 조작의 너비
             var controls = Block(bar, "Investment browser controls", 0, 0, controlsWidth, BrowserTitleHeight - 1f, BrowserBar).rectTransform; // 상단 오른쪽 조작 묶음
             controls.anchorMin = Vector2.one; // 조작을 오른쪽 위에 고정하는 최소 앵커
             controls.anchorMax = Vector2.one; // 조작을 오른쪽 위에 고정하는 최대 앵커
             controls.pivot = Vector2.one; // 오른쪽 위를 기준으로 배치
             controls.anchoredPosition = Vector2.zero; // 창 오른쪽 끝에 맞춤
-            var maximize = InvestmentTitleButton(controls, "투자 창 최대화", "□", 0, BrowserTab, ToggleInvestmentSize); // 최대화와 원래 크기로 전환
-            maximizeIcon = maximize.GetComponentInChildren<Text>(); // 최대화 상태를 나타내는 기호 연결
+            maximizeIcon = InvestmentTitleButton(controls, "투자 창 최대화", maximizeWindowSprite, 0, BrowserTab, ToggleInvestmentSize); // 최대화와 원래 크기를 나타내는 이미지
             if (roomMonitor != null) // 닫아서 돌아갈 플레이어 방이 있는 경우 확인
             {
-                InvestmentTitleButton(controls, "투자 창 닫기", "×", 48, new Color32(186, 52, 65, 255), () => ShowRoom(true)); // 투자 창을 닫고 방으로 이동
+                InvestmentTitleButton(controls, "투자 창 닫기", closeWindowSprite, BrowserButtonWidth, new Color32(186, 52, 65, 255), () => ShowRoom(true)); // 투자 창을 닫고 방으로 이동
             }
         }
 
-        private Button InvestmentTitleButton(RectTransform parent, string name, string icon, float x, Color hover, System.Action click) // 제목 줄의 창 조작 버튼 생성
+        private Image InvestmentTitleButton(RectTransform parent, string name, Sprite sprite, float x, Color hover, System.Action click) // 같은 크기의 클릭 영역과 이미지 생성
         {
-            var button = OrderButton(parent, name, icon, x, 0, 48, BrowserTitleHeight - 1f, Color.white, click); // 클릭과 키보드 처리 재사용
+            var button = ActionButton(parent, name, x, 0, BrowserButtonWidth, BrowserTitleHeight - 1f, Color.white, click); // 클릭과 키보드 처리 재사용
             var colors = button.colors; // 기본 클릭 전환 설정
             colors.normalColor = BrowserBar; // 평상시 상단 배경과 일치
             colors.highlightedColor = hover; // 마우스로 창 조작 선택 시 강조
             colors.selectedColor = hover; // 키보드 포커스에 같은 강조색 적용
             colors.pressedColor = Color.Lerp(hover, Color.black, 0.2f); // 누르는 동안 진한 색으로 표시
             button.colors = colors; // 조작 상태별 색상 연결
-            var iconLabel = button.GetComponentInChildren<Text>(); // 버튼 중앙 기호
-            iconLabel.fontSize = 21; // 최대화와 닫기 기호의 판독용 크기
-            iconLabel.fontStyle = FontStyle.Normal; // 얇은 선의 아이콘 두께
-            return button; // 표시 상태를 갱신할 버튼 반환
+            var icon = Place<Image>((RectTransform)button.transform, "Window icon", 0, 0, BrowserIconSize, BrowserIconSize); // 투명 이미지의 공통 표시 영역
+            var center = new Vector2(0.5f, 0.5f); // 버튼과 이미지의 중앙 기준점
+            icon.rectTransform.anchorMin = center; // 버튼 중앙의 최소 앵커
+            icon.rectTransform.anchorMax = center; // 버튼 중앙의 최대 앵커
+            icon.rectTransform.pivot = center; // 이미지 중앙의 기준점
+            icon.rectTransform.anchoredPosition = Vector2.zero; // 이미지와 버튼의 중앙 정렬
+            icon.sprite = sprite; // 최대화·복원·닫기 그림 연결
+            icon.color = Foreground; // 제목 줄의 공통 밝은 아이콘 색
+            icon.raycastTarget = false; // 전체 버튼에서 포인터 입력 처리
+            return icon; // 크기 전환 시 그림을 교체할 참조
         }
 
         private void ToggleInvestmentSize() // 최대화 버튼으로 창 크기 전환
         {
             investmentMaximized = !investmentMaximized; // 일반 크기와 최대 크기 상태 전환
-            maximizeIcon.text = investmentMaximized ? "❐" : "□"; // 현재 선택할 수 있는 다음 동작 표시
+            maximizeIcon.sprite = investmentMaximized ? restoreWindowSprite : maximizeWindowSprite; // 현재 선택할 수 있는 다음 동작의 이미지
             LayoutInvestmentWindow(); // 선택한 크기를 즉시 반영
         }
 

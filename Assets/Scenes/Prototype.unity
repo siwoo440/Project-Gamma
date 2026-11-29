@@ -409,3 +409,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   roomArtwork: {fileID: 467001, guid: 85c6a57461b1490cb4529f6c68e9da73, type: 3}
+  maximizeWindowSprite: {fileID: 21300000, guid: 9cb47fbc2c0d4cb8b48862b08ffe4817, type: 3}
+  restoreWindowSprite: {fileID: 21300000, guid: 62409f3f0d034b978ea3e89aab3bf8bf, type: 3}
+  closeWindowSprite: {fileID: 21300000, guid: d4111412cc444b7a9a605a13f6198975, type: 3}

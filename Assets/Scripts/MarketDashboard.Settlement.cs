@@ -20,9 +20,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text closingValue; // 정산 후 총평가액
         private Text interestStatus; // 납부 기간과 이자 상태 안내
         private Button payInterest; // 첫 달 이자 납부 버튼
-        private Button marketPhaseAction; // 개장 대기 또는 차트와 정산 전환
+        private Button marketPhaseAction; // 마감 차트와 정산 전환
         private Text marketPhaseCaption; // 투자 화면에서 현재 가능한 동작 이름
-        private Button eveningAction; // 정산 이후 저녁 또는 다음 아침 이동
+        private Button eveningAction; // 정산 이후 저녁 또는 다음 거래일 이동
         private bool showingSettlement; // 차트와 별도로 선택한 정산 보기
 
         private void BuildCampaignHeader(RectTransform frame) // 거래일·채무·순자산 헤더 배치
@@ -37,7 +37,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildSettlementPanel(RectTransform frame) // 장 마감 정산 화면 구성
         {
-            marketPhaseAction = OrderButton(frame, "Market phase action", "", 262, 87, 188, 38, ActiveRow, UseMarketPhaseAction); // 차트 위에서 개장 또는 정산 조회
+            marketPhaseAction = OrderButton(frame, "Market phase action", "", 262, 87, 188, 38, ActiveRow, ToggleSettlement); // 차트 위에서 정산 조회
             marketPhaseCaption = marketPhaseAction.GetComponentInChildren<Text>(); // 현재 단계에 맞는 동작 표시
             settlementPanel = Block(frame, "Daily settlement", 330, 170, 730, 568, Panel).rectTransform; // 장중 차트와 동일한 중앙 영역
             settlementTitle = Label(settlementPanel, "Settlement title", "일일 정산", 28, 20, 665, 49, 31, Foreground, bold: true); // 마감 후 정산 제목
@@ -60,13 +60,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return Label(settlementPanel, name, "", 306, top, 396, 39, 22, Foreground, TextAnchor.MiddleRight, true); // 오른쪽 정렬 금액
         }
 
-        private void UseMarketPhaseAction() // 투자 화면의 현재 단계에 맞는 동작 선택
+        private void ToggleSettlement() // 차트와 정산 화면 전환
         {
-            if (campaign.Phase == TradingPhase.Morning) // 아침의 남은 준비 시간 확인
-            {
-                marketSession.WaitForOpening(); // 창을 유지한 채 09시 개장
-                return; // 차트와 정산을 전환하지 않음
-            }
             showingSettlement = !showingSettlement; // 마감한 날의 차트와 정산 전환
             RefreshSettlement(); // 두 패널의 표시 상태 갱신
         }
@@ -79,7 +74,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             else // 별도 방 프리팹이 없는 투자 씬
             {
-                campaign.TrySleep(); // 시장만 있는 씬에서 다음 아침 진행
+                marketSession.Sleep(); // 시장만 있는 씬에서 다음 날 개장
             }
         }
 
@@ -89,15 +84,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             debtBalance.text = Won(campaign.DebtBalance); // 현재 채무 원금 표시
             netAssets.text = SignedWon(campaign.NetAssets); // 종가 또는 현재가 기준 순자산 표시
             var input = EventSystem.current; // 현재 화면의 클릭과 키보드 선택 관리자
-            var phase = campaign.Phase; // 현재 거래일의 아침·장중·저녁 상태
-            var canSettle = phase == TradingPhase.Evening || phase == TradingPhase.Complete; // 당일 정산 조회 가능 여부
-            showingSettlement &= canSettle; // 새 아침이나 장중에는 차트 먼저 표시
-            if (phase == TradingPhase.Trading && input?.currentSelectedGameObject == marketPhaseAction.gameObject) // 개장 후 숨겨질 버튼의 키보드 선택 확인
+            var canSettle = !engine.IsOpen; // 정산 결과가 있는 상태 확인
+            showingSettlement &= canSettle; // 새 거래일에는 차트 먼저 표시
+            if (!canSettle && input?.currentSelectedGameObject == eveningAction.gameObject) // 방이 없는 씬에서 다음 날을 선택한 경우
             {
                 input.SetSelectedGameObject(stockRows[selectedIndex].gameObject); // 선택 종목으로 키보드 포커스 이동
             }
-            marketPhaseAction.gameObject.SetActive(phase != TradingPhase.Trading); // 장중에 불필요한 단계 버튼 숨김
-            marketPhaseCaption.text = canSettle ? (showingSettlement ? "차트 보기" : "일일 정산") : "개장까지 대기"; // 현재 가능한 동작 안내
+            marketPhaseAction.gameObject.SetActive(canSettle); // 정산 결과가 있는 날의 전환 버튼 표시
+            marketPhaseCaption.text = showingSettlement ? "차트 보기" : "일일 정산"; // 선택 가능한 다른 화면 표시
             stockChartPanel.gameObject.SetActive(!showingSettlement); // 기본 투자 화면에 차트 유지
             settlementPanel.gameObject.SetActive(showingSettlement); // 사용자가 정산을 선택했을 때만 표시
             if (!showingSettlement) // 차트를 보고 있는 상태 확인
@@ -125,7 +119,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             payInterest.gameObject.SetActive(campaign.InterestPaymentAvailable); // 납부 가능한 날짜의 이자 버튼 표시
             payInterest.interactable = account.Cash >= campaign.MonthlyInterest; // 현금으로 낼 수 있는 이자만 허용
             eveningAction.gameObject.SetActive(!campaign.IsComplete); // 마지막 거래일에 종료 상태 유지
-            eveningAction.GetComponentInChildren<Text>().text = roomMonitor == null ? "다음 아침" : "저녁 생활"; // 방 연결에 맞는 저녁 조작 안내
+            eveningAction.GetComponentInChildren<Text>().text = roomMonitor == null ? "다음 거래일" : "저녁 생활"; // 방 연결에 맞는 저녁 조작 안내
         }
 
         private string SettlementInterestText() // 첫 달 이자의 현재 상태 문구

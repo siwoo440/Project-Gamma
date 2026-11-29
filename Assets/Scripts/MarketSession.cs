@@ -22,7 +22,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
         }
 
-        internal void WaitForOpening() => WaitMinutes(MarketEngine.OpeningMinute - (int)Campaign.TimeOfDay.TotalMinutes); // 09시까지 남은 아침 시간 진행
+        internal void Sleep() // 정상 취침의 다음 날 개장 시각 설정
+        {
+            if (Campaign.TrySleep()) // 실제로 다음 거래일이 열렸는지 확인
+            {
+                previousFrameTime = Time.unscaledTimeAsDouble; // 저녁에 흐른 실시간을 새 장중 틱에서 제외
+            }
+        }
 
         private void OnEnable() // 씬 활성화 시 시간 기준 설정
         {

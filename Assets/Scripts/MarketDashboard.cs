@@ -41,7 +41,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Text selectedTicker; // 선택 종목 코드
         private Text selectedPrice; // 선택 종목의 현재가
         private RectTransform stockChartPanel; // 정산 화면과 전환할 차트 영역
-        private Text chartInterval; // 오늘 또는 전 거래일의 10분봉 표시
         private Text emptyChart; // 첫 봉을 기다리는 안내
         private CandlestickGraphic chart; // 선택 종목의 차트
         private int selectedIndex; // 현재 선택한 목록 번호
@@ -203,8 +202,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 Label(panel, $"{captions[index]} caption", captions[index], left, 130, 110, 25, 15, Muted); // 가격의 역할 표시
                 candleValues[index] = Label(panel, captions[index], "", left, 154, 112, 36, 21, Foreground, bold: true); // 가장 최근 봉의 가격 값
             }
-            Block(panel, "Interval badge", 561, 145, 141, 36, ActiveRow); // 봉 단위와 지난 거래일 표시 영역
-            chartInterval = Label(panel, "Interval", "10분봉", 561, 145, 141, 36, 16, Accent, TextAnchor.MiddleCenter, true); // 선택 종목의 봉 단위
+            Block(panel, "Interval badge", 610, 145, 92, 36, ActiveRow); // 봉 단위 표시 영역
+            Label(panel, "Interval", "10분봉", 610, 145, 92, 36, 16, Accent, TextAnchor.MiddleCenter, true); // 선택 종목의 봉 단위
 
             chart = Place<CandlestickGraphic>(panel, "Candles", PlotLeft, PlotTop, PlotWidth, PlotHeight); // 종목별 캔들 그래픽 영역
             chart.raycastTarget = false; // 그래프의 클릭 가로채기 방지
@@ -219,7 +218,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var time = MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(tick * MarketEngine.MinutesPerTick)); // 눈금의 게임 안 시각
                 Label(panel, $"Time axis {tick}", TimeText(time), x - 27f, 486, 54, 26, 15, Muted, TextAnchor.MiddleCenter); // 시각 눈금 표시
             }
-            emptyChart = Label(panel, "Empty chart", "", PlotLeft, PlotTop, PlotWidth, 58, 18, Foreground, TextAnchor.MiddleCenter); // 기준가 선과 겹치지 않는 개장·첫 봉 안내
+            emptyChart = Label(panel, "Empty chart", "첫 10분봉 대기 중 · 시가", PlotLeft, PlotTop, PlotWidth, 58, 18, Foreground, TextAnchor.MiddleCenter); // 기준가 선과 겹치지 않는 첫 봉 안내
             Label(panel, "Rising legend", "■ 상승", 28, 522, 96, 25, 15, CandlestickGraphic.Rising); // 상승봉 범례
             Label(panel, "Falling legend", "■ 하락", 124, 522, 96, 25, 15, CandlestickGraphic.Falling); // 하락봉 범례
             Label(panel, "Flat legend", "■ 보합", 220, 522, 96, 25, 15, CandlestickGraphic.Flat); // 보합봉 범례
@@ -261,8 +260,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var hasCandle = history.Count > 0; // 완성된 봉 존재 여부
             var latest = hasCandle ? history[history.Count - 1] : default; // 선택 종목의 최근 봉
             emptyChart.enabled = !hasCandle; // 첫 봉 이전에만 기다림 안내 표시
-            emptyChart.text = campaign.Phase == TradingPhase.Morning ? "09:00 개장 · 기준가" : "첫 10분봉 대기 중 · 시가"; // 빈 차트에서 현재 기준선 용도 표시
-            chartInterval.text = campaign.Phase == TradingPhase.Morning && hasCandle ? "전 거래일 10분봉" : "10분봉"; // 개장까지 조회할 수 있는 전일 기록 표시
             candleValues[0].text = hasCandle ? Won(latest.Open) : "—"; // 최근 봉 시작 가격
             candleValues[1].text = hasCandle ? Won(latest.High) : "—"; // 최근 봉 관측 최고가
             candleValues[2].text = hasCandle ? Won(latest.Low) : "—"; // 최근 봉 관측 최저가
@@ -277,7 +274,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private static string PhaseText(TradingPhase phase) => phase switch // 공통 HUD의 현재 단계 이름
         {
-            TradingPhase.Morning => "개장 전", // 아침 생활 시간
             TradingPhase.Trading => "장중", // 주문 가능한 시장 시간
             TradingPhase.Evening => "장 마감", // 폐장 이후 저녁 생활
             _ => "종료" // 마지막 거래일 정산 완료

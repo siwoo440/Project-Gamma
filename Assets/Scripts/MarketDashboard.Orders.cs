@@ -73,16 +73,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private Button OrderButton(RectTransform panel, string name, string caption, float x, float y, float width, float height, Color color, Action click) // 주문용 클릭 버튼 생성
         {
+            var button = ActionButton(panel, name, x, y, width, height, color, click); // 배경과 입력 동작을 갖춘 버튼
+            var label = Label((RectTransform)button.transform, $"{name} label", caption, 0, 0, width, height, 17, Foreground, TextAnchor.MiddleCenter, true); // 버튼 중앙의 조작 문구
+            label.rectTransform.anchorMin = Vector2.zero; // 버튼 왼쪽 아래 모서리에 연결
+            label.rectTransform.anchorMax = Vector2.one; // 버튼 오른쪽 위 모서리에 연결
+            label.rectTransform.offsetMin = Vector2.zero; // 버튼 왼쪽 아래 여백 제거
+            label.rectTransform.offsetMax = Vector2.zero; // 버튼 오른쪽 위 여백 제거
+            return button; // 버튼 상태 변경용 참조
+        }
+
+        private Button ActionButton(RectTransform panel, string name, float x, float y, float width, float height, Color color, Action click) // 텍스트와 이미지가 공유하는 클릭 버튼 생성
+        {
             var image = Block(panel, name, x, y, width, height, color); // 버튼의 사각 배경
             image.raycastTarget = true; // 버튼 클릭 입력 허용
             var button = image.gameObject.AddComponent<Button>(); // Unity 클릭과 포커스 처리
             button.targetGraphic = image; // 배경에 버튼 상태 연결
             button.onClick.AddListener(() => click()); // 버튼의 주문 동작 등록
-            var label = Label(image.rectTransform, $"{name} label", caption, 0, 0, width, height, 17, Foreground, TextAnchor.MiddleCenter, true); // 버튼 중앙의 조작 문구
-            label.rectTransform.anchorMin = Vector2.zero; // 버튼 왼쪽 아래 모서리에 연결
-            label.rectTransform.anchorMax = Vector2.one; // 버튼 오른쪽 위 모서리에 연결
-            label.rectTransform.offsetMin = Vector2.zero; // 버튼 왼쪽 아래 여백 제거
-            label.rectTransform.offsetMax = Vector2.zero; // 버튼 오른쪽 위 여백 제거
             return button; // 버튼 상태 변경용 참조
         }
 
@@ -160,7 +166,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             orderFeedback.color = error != MarketOrderError.None ? CandlestickGraphic.Falling : confirmingOrder ? Accent : Muted; // 상태에 따른 색상 표시
             orderFeedback.text = error switch // 시장가 주문 실패 사유와 현재 단계 안내
             {
-                MarketOrderError.MarketClosed when campaign.Phase == TradingPhase.Morning => "09:00 개장 후 주문할 수 있습니다.", // 개장 전 주문 안내
                 MarketOrderError.MarketClosed => "장 마감으로 주문할 수 없습니다.", // 장 마감 안내
                 MarketOrderError.InsufficientCash => "매수 가능한 현금이 부족합니다.", // 매수금 부족 안내
                 MarketOrderError.InsufficientShares => "매도 가능한 보유 수량이 부족합니다.", // 보유량 부족 안내
