@@ -116,6 +116,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 CloseAccountView(); // 다음 모니터 진입 전에 조회 화면 닫기
             }
+            if (rankToolsOpen) // 투자에서 사용하던 등급 도구 확인
+            {
+                CloseRankTools(); // 방으로 이동하면서 입력창과 분석 닫기
+            }
             var input = EventSystem.current; // 화면의 현재 선택 관리자
             input?.SetSelectedGameObject(null); // 숨겨질 화면의 조작 대상 초기화
             showingRoom = show; // 전환할 화면 저장

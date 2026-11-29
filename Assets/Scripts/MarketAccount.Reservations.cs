@@ -9,14 +9,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int StockIndex { get; } // 종목 목록의 고정 인덱스
         public int Quantity { get; } // 개장에 전량 체결할 수량
         public long ReservedCash { get; } // 매수를 위해 확보한 최대 대금
+        public int LimitPrice { get; } // 장중 지정가의 목표 가격 또는 시가 예약의 기본값
 
-        internal ReservedOrder(long id, OrderSide side, int stockIndex, int quantity, long reservedCash) // 완료되지 않은 예약 기록
+        internal ReservedOrder(long id, OrderSide side, int stockIndex, int quantity, long reservedCash, int limitPrice = 0) // 완료되지 않은 예약 또는 지정가 기록
         {
             Id = id; // 새 접수 번호 지정
             Side = side; // 주문 방향 저장
             StockIndex = stockIndex; // 실제 시세에 연결할 종목
             Quantity = quantity; // 확정한 주문 수량
             ReservedCash = reservedCash; // 매수용 준비금
+            LimitPrice = limitPrice; // 지정가 체결에 필요한 가격 경계
         }
     }
 
@@ -66,9 +68,15 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return preview; // 계좌 변경 없이 사유 반환
             }
-            id = ++nextReservationId; // 정렬과 취소에 사용할 고유 번호
-            var cash = side == OrderSide.Buy ? preview.Amount + preview.Fee : 0L; // 최대 시가와 수수료를 포함한 준비금
-            pendingReservations.Add(new ReservedOrder(id, side, stockIndex, quantity, cash)); // 접수 순서대로 대기열에 저장
+            var order = ReserveOrder(side, stockIndex, quantity, preview); // 예약용 현금과 수량 확보
+            id = order.Id; // 정보를 취소 번호로 전달
+            pendingReservations.Add(order); // 접수 순서대로 시가 대기열에 저장
+            return preview; // 접수 당시 조건 반환
+        }
+
+        private ReservedOrder ReserveOrder(OrderSide side, int stockIndex, int quantity, MarketOrderPreview preview, int limitPrice = 0) // 지정가와 시가 예약의 공통 자산 확보
+        {
+            var cash = side == OrderSide.Buy ? preview.Amount + preview.Fee : 0L; // 최대 가격과 수수료를 포함한 준비금
             if (side == OrderSide.Buy) // 현금 예약 처리
             {
                 Cash -= cash; // 가용 현금에서 준비금 분리
@@ -78,18 +86,23 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 reservedShares[stockIndex] += quantity; // 동일 수량의 중복 매도 차단
             }
-            return preview; // 접수 당시 조건 반환
+            return new ReservedOrder(++nextReservationId, side, stockIndex, quantity, cash, limitPrice); // 공유 취소 번호와 주문 자산 기록
         }
 
         internal bool CancelReservedOrder(long id) // 대기 주문을 한 건만 취소
         {
-            var index = pendingReservations.FindIndex(order => order.Id == id); // 접수 번호에 해당하는 주문 조회
+            return CancelPendingOrder(pendingReservations, id) || CancelPendingOrder(pendingLimitOrders, id); // 같은 취소 경로를 두 대기 주문에 적용
+        }
+
+        private bool CancelPendingOrder(List<ReservedOrder> pending, long id) // 목록에서 접수 번호로 취소
+        {
+            var index = pending.FindIndex(order => order.Id == id); // 접수 번호에 해당하는 주문 조회
             if (index < 0) // 이미 취소되었거나 시가에 체결된 주문인지 확인
             {
                 return false; // 준비금 중복 반환 방지
             }
-            var order = pendingReservations[index]; // 취소할 주문의 자산
-            pendingReservations.RemoveAt(index); // 가용 자산을 돌려주기 전에 대기열에서 제거
+            var order = pending[index]; // 취소할 주문의 자산
+            pending.RemoveAt(index); // 가용 자산을 돌려주기 전에 대기열에서 제거
             ReleaseReservation(order); // 현금 또는 수량 반환
             return true; // 해당 주문 취소 완료
         }

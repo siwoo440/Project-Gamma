@@ -21,7 +21,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         ConfirmationRequired, // 주문 확정 필요
         ReservationLocked, // C등급 이전의 예약 제한
         ReservationMarketOpen, // 장중에는 예약 접수 불가
-        ReservationFinalDay // 다음 거래일이 없는 최종 정산
+        ReservationFinalDay, // 다음 거래일이 없는 최종 정산
+        LimitLocked, // D등급 이전의 지정가 제한
+        InvalidLimitPrice, // 지정가 입력값 오류
+        DiversifiedBuyLocked, // C등급 이전의 분산 매수 제한
+        InvalidAllocation // 종목 수 또는 목표 비중 오류
     }
 
     public readonly struct MarketOrderPreview // 현재 틱의 주문 요약과 처리 상태
@@ -61,6 +65,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long RealizedProfit { get; private set; } // 확정 매도로 누적된 실현 손익
         public StockUnlockRank Rank { get; private set; } // 캠페인에서 달성한 최고 종목 해금 등급
         public bool CanSeeNewsReliability => Rank >= StockUnlockRank.C; // 출처별 수치가 표시되는 C등급 조건
+        public bool CanPlaceLimitOrders => Rank >= StockUnlockRank.D; // 지정가 주문을 허용하는 D등급 조건
+        public bool CanReceiveEarlyNews => Rank >= StockUnlockRank.A; // 한 틱 선행 알림을 여는 A등급 조건
+        public string RankTitle => Rank == StockUnlockRank.S ? "최상위 투자자" : string.Empty; // S등급에 부여하는 캠페인 칭호
 
         public MarketAccount(MarketEngine engine) : this(engine, 5000000L) // 보통 난이도 시장의 시작 계좌 생성
         {
@@ -77,12 +84,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             TradeHistory = trades.AsReadOnly(); // 소유 계좌만 변경할 수 있는 체결 원장
             reservedShares = new long[holdings.Length]; // 예약 매도로 묶일 수량의 영역
             ReservedOrders = pendingReservations.AsReadOnly(); // 읽기 전용 대기 주문 목록
+            LimitOrders = pendingLimitOrders.AsReadOnly(); // 읽기 전용 장중 지정가 목록
             OpeningFills = openingFills.AsReadOnly(); // 읽기 전용 최근 개장 결과
         }
 
         public long GetShares(int stockIndex) => holdings[stockIndex]; // 시세 목록 순서에 따른 보유 주식 수 조회
         public decimal GetAverageCost(int stockIndex) => holdings[stockIndex] == 0 ? 0m : positionCost[stockIndex] / (decimal)holdings[stockIndex]; // 수수료가 포함된 가중평균 매입 단가
-        public decimal FeeRate => Rank >= StockUnlockRank.B ? 0.0008m : 0.001m; // 계좌 등급에 따른 매수·매도 수수료율
+        public decimal FeeRate => Rank switch // 실제 시장가·지정가·예약·강제 매도의 공통 수수료
+        {
+            >= StockUnlockRank.A => 0.0005m, // A와 S등급 수수료 0.05%
+            StockUnlockRank.B => 0.0008m, // B등급 수수료 0.08%
+            _ => 0.001m // E부터 C등급의 기본 수수료 0.10%
+        };
 
         public bool IsStockUnlocked(int stockIndex) => stockIndex >= 0 && stockIndex < holdings.Length && StockCatalog.All[stockIndex].UnlockRank <= Rank; // 종목별 해금 등급 판정
 
@@ -95,7 +108,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return PreviewOrder(side, stockIndex, quantity, reserving: false); // 현재 틱 시세 기준 주문 검사
         }
 
-        private MarketOrderPreview PreviewOrder(OrderSide side, int stockIndex, int quantity, bool reserving) // 시장가와 예약 주문의 공통 검사
+        private MarketOrderPreview PreviewOrder(OrderSide side, int stockIndex, int quantity, bool reserving, int? limitPrice = null) // 시장가·지정가·예약 주문의 공통 검사
         {
             if (stockIndex < 0 || stockIndex >= holdings.Length) // 시세 목록에 종목이 있는지 확인
             {
@@ -115,7 +128,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
 
             var buying = side == OrderSide.Buy; // 매수 여부에 따른 잔고 방향
-            var price = reserving && buying ? engine.MaximumOpeningPrice(stockIndex) : engine.Quotes[stockIndex].Price; // 예약 매수는 시가 상한, 나머지는 현재 시세
+            var price = limitPrice ?? (reserving && buying ? engine.MaximumOpeningPrice(stockIndex) : engine.Quotes[stockIndex].Price); // 지정가 또는 예약 상한 및 현재가 적용
             var amount = (long)price * quantity; // 원 단위 주문 금액
             var fee = RoundWon(amount * FeeRate); // 거래에 적용할 원 단위 수수료
             if (buying && amount + fee > Cash) // 원금과 수수료를 모두 낼 수 있는지 확인

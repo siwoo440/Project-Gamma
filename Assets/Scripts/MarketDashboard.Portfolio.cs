@@ -317,6 +317,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 row[2].text = trade.Kind switch // 실제 체결 경로와 매매 방향 표시
                 {
                     MarketTradeKind.OpeningReservation => "시가 " + side, // 다음 날 시가에 체결한 예약
+                    MarketTradeKind.Limit => "지정가 " + side, // 장중 가격 조건을 충족한 주문
                     MarketTradeKind.ForcedSale => "강제 매도", // 이자 부족 시 강제로 체결한 매도
                     _ => side // 일반 시장가 주문 방향
                 };

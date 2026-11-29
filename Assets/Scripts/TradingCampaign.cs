@@ -177,6 +177,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public MarketOrderPreview PreviewReservedOrder(OrderSide side, int stockIndex, int quantity) => IsComplete ? new MarketOrderPreview(MarketOrderError.ReservationFinalDay) : Account.PreviewReservedOrder(side, stockIndex, quantity); // 다음 거래일과 계좌 접수 조건 확인
 
+        public MarketNews? GetEarlyNewsAlert() => Account.CanReceiveEarlyNews && Engine.IsOpen ? Engine.GetNextUnpublishedNews(1) : null; // A등급의 다음 한 틱 일반 뉴스 미리 열람
+
+        public MarketOrderPreview PlaceLimitOrder(OrderSide side, int stockIndex, int quantity, int price, out long id) // 지정가 접수 또는 즉시 체결 후 화면 갱신
+        {
+            var result = Account.PlaceLimitOrder(side, stockIndex, quantity, price, out id); // 현재 시장에서 지원하는 지정가 요청
+            if (result.Error == MarketOrderError.None) // 실제 접수 또는 체결된 주문 확인
+            {
+                Changed?.Invoke(); // 주문 목록과 가용 자산을 한 번에 공개
+            }
+            return result; // 주문 결과를 화면에 전달
+        }
+
         public MarketOrderPreview PlaceReservedOrder(OrderSide side, int stockIndex, int quantity, out long id) // 다음 거래일 예약 접수와 화면 갱신
         {
             id = 0; // 접수하지 않은 주문의 기본값
@@ -278,8 +290,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void OnMarketTick() // 시장 틱 이후 정산과 화면 갱신
         {
+            Account.FillLimitOrders(); // 실제 현재가가 확정된 뒤 종가까지 지정가 체결
             if (!Engine.IsOpen) // 거래일의 마지막 15시 30분 틱 확인
             {
+                Account.ReleaseAllLimitOrders(); // 체결되지 않은 당일 주문의 자산을 정산 전에 반환
                 livingMinute = MarketEngine.ClosingMinute; // 마지막 10분봉에서 저녁 시각으로 연결
                 var amountDue = EffectiveLivingCost; // 해당 날짜의 식사 효과를 반영한 생활비
                 var livingCost = Account.TryDebit(amountDue) ? amountDue : 0L; // 보유 현금으로 생활비 차감 시도
@@ -314,6 +328,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             livingMinute = CurrentMinute; // 장중 종료도 실제 결산 시각으로 고정
             ClearOuting(); // 캠페인 최종 결산에 진입할 때 외출 일정 종료
             Engine.EndCampaign(); // 종료 뒤 추가 틱과 시장가 주문 차단
+            Account.ReleaseAllLimitOrders(); // 장중 종료에서 대기 지정가의 자산 반환
             Account.ReleaseAllReservations(); // 이후 시가에 체결될 수 없는 주문의 자산 반환
             Result = new CampaignResult(outcome, reason, TradingDay, NetAssets, DebtBalance, Account.TradeHistory); // 성공·실패 종류와 자산 및 성과 확정
         }

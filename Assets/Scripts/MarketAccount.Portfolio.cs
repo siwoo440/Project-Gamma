@@ -7,7 +7,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     {
         Market, // 장중 시장가 체결
         OpeningReservation, // 예약 주문의 개장 체결
-        ForcedSale // 부족한 납부액 충당을 위한 강제 매도
+        ForcedSale, // 부족한 납부액 충당을 위한 강제 매도
+        Limit // 지정 가격 조건에 맞춘 시장 체결
     }
 
     public readonly struct TradeTimestamp // 게임 내 체결 거래일과 시각

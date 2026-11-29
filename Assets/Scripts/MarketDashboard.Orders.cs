@@ -14,6 +14,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private OrderSide orderSide; // 현재 매수·매도 구분
         private bool confirmingOrder; // 현재 주문의 확인 단계
         private bool confirmingReservation; // 확인창을 열 때 확정한 주문 종류
+        private bool confirmingLimit; // 확인창을 열 때 확정한 지정가 상태
         private int quantityEndFrame = -1; // 마지막 수량 입력 종료 프레임
         private string lastFill; // 마지막 체결 결과 문구
         private Text orderHeading; // 장 운영에 따른 시장가·예약 제목
@@ -42,14 +43,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Button confirmationSubmit; // 확인한 시장가 주문 체결
         private bool IsReservationMode => !engine.IsOpen; // 마감 화면에서 사용하는 예약 주문 양식
 
-        private bool IsEnteringOrderQuantity => orderQuantity.isFocused || EventSystem.current?.currentSelectedGameObject == orderQuantity.gameObject || quantityEndFrame == Time.frameCount; // 수량 입력과 종료 프레임의 종목 단축키 억제
+        private bool IsEnteringOrderQuantity => orderQuantity.isFocused || limitPrice.isFocused || EventSystem.current?.currentSelectedGameObject == orderQuantity.gameObject || EventSystem.current?.currentSelectedGameObject == limitPrice.gameObject || quantityEndFrame == Time.frameCount; // 수량과 지정가 입력에서 종목 단축키 제외
 
         private void BuildOrderPanel(RectTransform frame) // 오른쪽 시장가 주문 화면 구성
         {
             var panel = Block(frame, "Market order panel", 1080, 170, 318, 568, Panel).rectTransform; // 시장가 주문 카드 영역
             orderHeading = Label(panel, "Order heading", "", 22, 20, 129, 44, 22, Foreground, bold: true); // 주문 종류 제목
             orderTicker = Label(panel, "Order ticker", "", 150, 20, 51, 44, 15, Accent, TextAnchor.MiddleCenter, true); // 주문 대상 티커
-            reservationListButton = OrderButton(panel, "Reserved orders button", "예약 내역", 211, 26, 85, 32, Row, OpenReservationList); // 대기와 체결 주문을 표시
+            reservationListButton = OrderButton(panel, "Reserved orders button", "주문 내역", 211, 26, 85, 32, Row, OpenReservationList); // 대기와 체결 주문을 표시
             reservationListButton.GetComponentInChildren<Text>().fontSize = 14; // 오른쪽 주문 내역 제목 크기
             orderCash = OrderValue(panel, "Order cash", "가용 현금", 71); // 예약 준비금을 제외한 현금
             orderShares = OrderValue(panel, "Order shares", "매도 가능", 102); // 예약에 묶이지 않은 수량
@@ -85,6 +86,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             submitCaption = orderSubmit.GetComponentInChildren<Text>(); // 제출 버튼 문구 갱신 대상
             orderQuantity.onValueChanged.AddListener(OnOrderQuantityChanged); // 수량 수정 후 즉시 주문 미리보기 갱신
             orderQuantity.onEndEdit.AddListener(_ => quantityEndFrame = Time.frameCount); // 입력을 끝낸 프레임의 숫자 단축키 차단
+            BuildLimitOrderEntry(panel); // D등급에 보일 가격과 주문 버튼 배치
             BuildOrderConfirmation(frame); // 실제 체결 전 별도 확인창 구성
             BuildReservationList(frame); // 대기 예약과 개장 체결을 보여 주는 내역 창
         }
@@ -180,10 +182,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return int.TryParse(orderQuantity.text, NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) ? quantity : 0; // 빈칸·범위 초과 입력을 검증할 값으로 변환
         }
 
-        private void OpenOrderConfirmation() // 유효한 주문을 확인창에 표시
+        private void OpenOrderConfirmation() => ShowOrderConfirmation(limited: false); // 시장가나 시가 예약의 기존 진입점
+
+        private void ShowOrderConfirmation(bool limited) // 유효한 주문을 확인창에 표시
         {
-            confirmingReservation = IsReservationMode; // 개장과 마감 사이에 주문 종류가 바뀌지 않도록 저장
-            var preview = PreviewOrderEntry(confirmingReservation, SelectedOrderQuantity()); // 클릭 당시의 최신 주문 조건
+            confirmingLimit = limited; // 확인 중 장 상태가 바뀌어도 지정가 유지
+            confirmingReservation = !limited && IsReservationMode; // 개장과 마감 사이에 주문 종류가 바뀌지 않도록 저장
+            var preview = PreviewOrderEntry(confirmingReservation, SelectedOrderQuantity(), confirmingLimit); // 클릭 당시의 최신 주문 조건
             if (preview.Error != MarketOrderError.None) // 즉시 진행 가능한 주문 확인
             {
                 RefreshOrderPanel(); // 화면에 현재 거절 사유 표시
@@ -202,14 +207,19 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return; // 주문 중복 처리 방지
             }
             var quantity = SelectedOrderQuantity(); // 확인 시점의 수량
-            var preview = PreviewOrderEntry(confirmingReservation, quantity); // 개장 전후 경계까지 포함한 마지막 검사
+            var preview = PreviewOrderEntry(confirmingReservation, quantity, confirmingLimit); // 개장 전후 경계까지 포함한 마지막 검사
             if (preview.Error != MarketOrderError.None) // 현재 조건에서 접수할 수 없는 경우
             {
                 RefreshOrderPanel(); // 체결 없이 확인창에 실제 제한 표시
                 return; // 확인창을 닫거나 다시 확인할 때까지 대기
             }
             SetOrderConfirmationVisible(false); // 자산이 바뀌기 전에 확인창 종료
-            if (confirmingReservation) // 접수한 주문 종류를 기준으로 처리
+            if (confirmingLimit) // 지정가 확인에서 선택한 요청 처리
+            {
+                var order = campaign.PlaceLimitOrder(orderSide, selectedIndex, quantity, SelectedLimitPrice(), out var id); // 지정가 접수 또는 즉시 체결
+                lastFill = order.Error == MarketOrderError.None ? $"#{id} 지정가 주문 접수" : OrderFeedbackText(order.Error); // 등록 결과와 식별 번호 표시
+            }
+            else if (confirmingReservation) // 접수한 주문 종류를 기준으로 처리
             {
                 var reservation = campaign.PlaceReservedOrder(orderSide, selectedIndex, quantity, out var id); // 다음 개장 예약과 준비금 확보
                 lastFill = reservation.Error == MarketOrderError.None ? $"#{id} 예약 접수 · 다음 09:00" : OrderFeedbackText(reservation.Error); // 체결과 구분되는 예약 접수 결과
@@ -223,7 +233,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             EventSystem.current?.SetSelectedGameObject(orderSubmit.gameObject); // 주문 버튼 포커스 복원
         }
 
-        private MarketOrderPreview PreviewOrderEntry(bool reserved, int quantity) => reserved ? campaign.PreviewReservedOrder(orderSide, selectedIndex, quantity) : account.PreviewMarketOrder(orderSide, selectedIndex, quantity); // 주문 종류에 따라 검증할 계좌 방식
+        private MarketOrderPreview PreviewOrderEntry(bool reserved, int quantity, bool limited = false) // 주문 종류에 따라 검증할 계좌 방식
+        {
+            if (limited) // 지정가의 가격 조건과 확보 자산 확인
+            {
+                return account.PreviewLimitOrder(orderSide, selectedIndex, quantity, SelectedLimitPrice()); // 가격과 등급의 기존 계좌 검증
+            }
+            return reserved ? campaign.PreviewReservedOrder(orderSide, selectedIndex, quantity) : account.PreviewMarketOrder(orderSide, selectedIndex, quantity); // 시가 예약 또는 시장가 검증
+        }
 
         private void RefreshOrderPanel() // 현재 시세와 주문 가능 상태 갱신
         {
@@ -248,21 +265,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             sellTab.targetGraphic.color = buying ? Row : SellButton; // 매도 탭 선택 강조
             orderSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 주문 방향에 맞춘 실행 버튼색
             orderSubmit.interactable = valid; // 거래 가능한 주문만 실행 허용
+            RefreshLimitOrderEntry(quantity); // D등급 장중 지정가 가격과 접수 가능 여부 표시
             submitCaption.text = reserved ? $"예약 {OrderSideText()}" : OrderSideText(); // 즉시 체결과 예약 접수 구분
             orderReceipt.text = lastFill ?? ""; // 이전 체결과 현재 주문 상태 동시 표시
             orderFeedback.color = valid ? Muted : CandlestickGraphic.Falling; // 유효한 안내와 거절 상태 구분
             orderFeedback.text = valid && reserved ? "다음 거래일 09:00 시가에 체결됩니다." : OrderFeedbackText(preview.Error); // 주문 가능 여부와 시가 안내
             if (confirmingOrder) // 이미 열린 확인창만 갱신
             {
-                var confirmation = confirmingReservation == reserved ? preview : PreviewOrderEntry(confirmingReservation, quantity); // 마감이나 개장 이후에도 원래 주문 종류 검사
+                var confirmation = PreviewOrderEntry(confirmingReservation, quantity, confirmingLimit); // 마감이나 개장 이후에도 원래 주문 종류 검사
                 var canConfirm = confirmation.Error == MarketOrderError.None; // 주문 종류가 유효한 조건인지 확인
-                var verb = confirmingReservation ? $"예약 {OrderSideText()}" : OrderSideText(); // 확인창을 열 때 선택한 종류와 방향
+                var verb = confirmingLimit ? $"지정가 {OrderSideText()}" : confirmingReservation ? $"예약 {OrderSideText()}" : OrderSideText(); // 확인창을 열 때 선택한 종류와 방향
                 confirmationTitle.text = $"{verb}하시겠습니까?"; // 현재 주문에 대한 질문
                 var quote = engine.Quotes[selectedIndex]; // 확인창과 차트가 공유하는 최신 시세
-                var amount = OrderAmountText(confirmation, confirmingReservation && buying); // 유효한 준비금 또는 미리보기 금액
-                var detail = confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 예약과 즉시 주문의 금액 차이
+                var amount = OrderAmountText(confirmation, (confirmingReservation || confirmingLimit) && buying); // 유효한 준비금 또는 미리보기 금액
+                var detail = confirmingLimit ? $"지정가 {Won(SelectedLimitPrice())}/주   {(buying ? "확보 현금" : "지정가 기준")} {amount}" : confirmingReservation ? (buying ? $"최대 준비금 {amount}" : $"종가 기준 금액 {amount}") : $"{Won(quote.Price)}/주   예상 체결액 {amount}"; // 지정가·예약·즉시 주문의 금액 차이
                 confirmationDetails.text = $"{quote.Name} ({quote.Ticker})   {quantity:N0}주\n{detail}\n{OrderCostsText(confirmation)}"; // 종목, 수량, 금액과 예상 비용 확인
-                confirmationStatus.text = canConfirm ? (confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
+                confirmationStatus.text = canConfirm ? (confirmingLimit ? "지정가 조건 충족 시 체결 · 마감까지 유효" : confirmingReservation ? "다음 거래일 09:00 시가에 체결됩니다." : "확인 시 현재 틱의 시세로 체결합니다.") : OrderFeedbackText(confirmation.Error); // 주문 유형별 체결 시각 또는 제한
                 confirmationStatus.color = canConfirm ? Muted : CandlestickGraphic.Falling; // 확인창의 현재 오류 표시
                 confirmationSubmit.targetGraphic.color = buying ? BuyButton : SellButton; // 확인 방향의 색상
                 confirmationSubmit.interactable = canConfirm; // 조건을 벗어난 주문 확인 차단
@@ -287,6 +305,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             MarketOrderError.InsufficientCash => "매수 가능한 현금이 부족합니다.", // 매수금 부족 안내
             MarketOrderError.InsufficientShares => "매도 가능한 보유 수량이 부족합니다.", // 보유량 부족 안내
             MarketOrderError.InvalidQuantity => "1주 이상의 수량을 입력하세요.", // 부적합한 수량 안내
+            MarketOrderError.LimitLocked => "지정가 주문은 D등급부터 가능합니다.", // D등급 미달 안내
+            MarketOrderError.InvalidLimitPrice => "1원 이상의 지정가를 입력하세요.", // 부적합한 지정가 안내
+            MarketOrderError.DiversifiedBuyLocked => "분산 매수는 C등급부터 가능합니다.", // 분산 매수의 등급 조건 안내
+            MarketOrderError.InvalidAllocation => "두 종목 이상을 선택하고 비중 합계를 100%로 입력하세요.", // 전체 배분 유효 조건 안내
             MarketOrderError.None => "현재 틱의 시세로 전량 체결됩니다.", // 시장가 주문 방식 안내
             _ => "현재 주문을 처리할 수 없습니다." // 그 밖의 주문 거절 안내
         };

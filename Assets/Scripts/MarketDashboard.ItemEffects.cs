@@ -64,6 +64,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             comparisonToggle.GetComponentInChildren<Text>(true).text = showingComparison ? "기본 차트" : "듀얼 차트"; // 현재 선택할 수 있는 표시 형태
             comparisonPanel.gameObject.SetActive(dual && showingComparison); // 동시에 두 종목의 그림이 보이는 영역
             chartMovingAverageLegend.gameObject.SetActive(pc && !showingComparison); // 기본 차트에서 보조지표 범례 표시
+            extendedAverageLegend.enabled = account.CanUseAdvancedChart && !showingComparison; // 기본 차트에서만 등급의 장기 보조선 범례 표시
             if (!comparisonPanel.gameObject.activeSelf) // 기본 차트에서는 비교 계산 생략
             {
                 return; // 비교 버튼 이외 추가 표시 없음
@@ -77,8 +78,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var second = engine.Quotes[comparisonStock]; // 오른쪽 차트의 실제 현재가
             comparisonFirstTitle.text = $"{first.Ticker} · {Won(first.Price)}"; // 왼쪽 종목의 최신 시세
             comparisonSecondTitle.text = $"{second.Ticker} · {Won(second.Price)}"; // 오른쪽 종목의 최신 시세
-            comparisonFirst.Show(engine.GetCandles(selectedIndex), first.Price, pc ? 5 : 0); // 첫 차트에 시장과 장비 효과 전달
-            comparisonSecond.Show(engine.GetCandles(comparisonStock), second.Price, pc ? 5 : 0); // 다른 종목의 독립적인 차트 이력
+            comparisonFirst.Show(engine.GetCandles(selectedIndex), first.Price, pc ? 5 : 0, account.CanUseAdvancedChart ? 20 : 0); // 첫 차트에 장비·등급의 독립 보조선 전달
+            comparisonSecond.Show(engine.GetCandles(comparisonStock), second.Price, pc ? 5 : 0, account.CanUseAdvancedChart ? 20 : 0); // 다른 종목의 독립적인 이력과 보조선
         }
 
         private void BuildNewsItemEffects(RectTransform panel) // 기사 본문의 정보 확인 서비스 조작 생성

@@ -11,6 +11,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly Text[] newsTiming = new Text[HeadlineCount]; // 기사마다 현재 시세 반영 상태 표시
         private RectTransform newsBar; // 하단 뉴스 배치 영역
         private Text emptyNews; // 개장 직후의 뉴스 대기 상태
+        private Text earlyNews; // A등급이 얻는 한 틱 조기 뉴스 알림
         private int renderedNewsCount; // 현재 표시까지 발행한 전체 뉴스 수
         private int renderedNewsDay; // 전 거래일과 기사 수가 같을 때도 교체하는 기준 날짜
 
@@ -20,6 +21,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             newsArchiveButton = OrderButton(newsBar, "Open news archive", "뉴스 보기", 10, 6, 103, 36, ActiveRow, OpenNewsArchive); // 전체 장중 기사와 일정 보기
             emptyNews = Label(newsBar, "Empty news", "발행된 뉴스가 없습니다.", 130, 0, 600, 48, 16, Muted); // 첫 뉴스 발행 전 안내
             renderedNewsCount = 0; // 새 뉴스 영역의 최초 표시 상태
+            earlyNews = Label(frame, "Early market news", "", 42, 143, 1356, 24, 15, Accent, bold: true); // 장중 헤더 아래의 조기 헤드라인 공간
         }
 
         private void RebuildNewsRows() // 새 뉴스가 발행되었을 때 헤드라인 교체
@@ -59,6 +61,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void RefreshNewsBar() // 현재 시장 틱까지 공개한 뉴스 표시
         {
+            var alert = campaign.GetEarlyNewsAlert(); // 현재 고객에게 허용된 다음 한 틱 기사 확인
+            earlyNews.enabled = alert.HasValue; // 기사 발행 전의 한 틱에만 표시
+            earlyNews.text = alert.HasValue ? $"선행 알림 · {TimeText(alert.Value.PublishedTime)} 공개 · {alert.Value.Headline}" : ""; // 뉴스의 공개 예정 시각과 제목
             var items = engine.PublishedNews; // 발행된 뉴스 이력만 조회
             emptyNews.enabled = items.Count == 0; // 첫 발행 전까지 대기 안내 표시
             if (renderedNewsDay != engine.TradingDay || renderedNewsCount != items.Count) // 새로운 거래일 또는 기사 발행 확인

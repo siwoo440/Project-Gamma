@@ -6,30 +6,30 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed partial class CandlestickGraphic // 장비로 해금한 이동평균 보조지표
     {
         private int averagePeriod; // 고성능 장비로 표시하는 평균 봉 수
+        private int extendedAveragePeriod; // B등급에서 표시하는 장기 평균 봉 수
 
-        private void DrawMovingAverage(VertexHelper mesh, Rect plot, float slotWidth) // 완료한 봉의 평균 종가 연결
+        private void DrawMovingAverage(VertexHelper mesh, Rect plot, float slotWidth, int period, Color32 color) // 완료한 봉의 평균 종가 연결
         {
-            if (averagePeriod < 2 || candles.Count <= averagePeriod) // 두 평균 정점을 그릴 충분한 봉 확인
+            if (period < 2 || candles.Count <= period) // 두 평균 정점을 그릴 충분한 봉 확인
             {
                 return; // 장비가 없거나 초기 틱의 보조선 생략
             }
-            var color = new Color32(252, 184, 48, 255); // 다른 봉 색상과 구분하는 이동평균선
             var previous = Vector2.zero; // 직전 평균값의 화면 좌표
             long rollingSum = 0; // 이동 구간의 종가 합계
             for (var index = 0; index < candles.Count; index++) // 오래된 봉부터 평균점 계산
             {
                 rollingSum += candles[index].Close; // 현재 봉의 종가 추가
-                if (index >= averagePeriod) // 이동 구간에서 제외하는 종가 확인
+                if (index >= period) // 이동 구간에서 제외하는 종가 확인
                 {
-                    rollingSum -= candles[index - averagePeriod].Close; // 구간에서 벗어난 종가 차감
+                    rollingSum -= candles[index - period].Close; // 구간에서 벗어난 종가 차감
                 }
-                if (index < averagePeriod - 1) // 평균값을 계산할 봉 수 확인
+                if (index < period - 1) // 평균값을 계산할 봉 수 확인
                 {
                     continue; // 충분한 종가가 모일 때까지 선 생략
                 }
-                var average = (int)(rollingSum / averagePeriod); // 원 단위의 이동평균 값
+                var average = (int)(rollingSum / period); // 원 단위의 이동평균 값
                 var current = new Vector2(plot.xMin + (index + 0.5f) * slotWidth, PriceY(average, plot)); // 해당 봉 위치와 공통 가격축 적용
-                if (index >= averagePeriod) // 이전 평균 점이 있는 경우 확인
+                if (index >= period) // 이전 평균 점이 있는 경우 확인
                 {
                     AddAverageSegment(mesh, previous, current, color); // 이전 평균과 현재 평균의 선분 추가
                 }

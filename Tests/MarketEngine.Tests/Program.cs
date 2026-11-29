@@ -25,6 +25,8 @@ internal static class Program // 검증 실행 진입점
         BankingChecks.Run(); // 금융 경로의 해금과 이자·원금 정산 검증
         ItemChecks.Run(); // 실제 아이템 구매·소비·배송과 정산 검증
         StockCatalogChecks.Run(); // 여섯 종목의 해금과 가격 규칙 검증
+        RankUnlockChecks.Run(); // E부터 S 등급의 해금 경계와 지정가 주문 검증
+        RankToolsChecks.Run(); // C등급 분산 매수와 B등급 상관 분석 검증
         ReservedOrderChecks.Run(); // 예약 주문의 자금·수량·개장 체결 검증
         PortfolioChecks.Run(); // 포트폴리오의 평가액과 거래 이력 검증
         CampaignResultChecks.Run(); // 원금 상환과 캠페인 종료를 검증

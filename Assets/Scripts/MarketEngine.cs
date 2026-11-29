@@ -184,11 +184,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         internal IReadOnlyList<MarketNews> PeekNewsSchedule(int day) => day == TradingDay ? newsSchedule : newsTimeline?.CreateSchedule(day) ?? Array.Empty<MarketNews>(); // 같은 시드의 공개 일정 조회로 발행 시각과 시장 유지
 
-        internal MarketNews? GetNextUnpublishedNews() // 신문에 공개할 아직 발행되지 않은 기사 한 건 조회
+        internal MarketNews? GetNextUnpublishedNews(int ticksAhead = int.MaxValue) // 신문과 선행 알림의 미발행 기사 조회 공유
         {
             foreach (var item in newsSchedule) // 오늘의 정해진 공개 일정 순회
             {
-                if (item.PublishedTick > TickCount && !item.IsCorrection && item.Predecessor.Id == null) // 정정과 발표 결과를 제외한 미발행 일반 기사 확인
+                if (item.PublishedTick > TickCount && item.PublishedTick - TickCount <= ticksAhead && !item.IsCorrection && item.Predecessor.Id == null) // 허용한 틱 범위의 미발행 일반 기사 확인
                 {
                     return item; // 신문용 열람만 제공하고 가격과 발행 상태 유지
                 }

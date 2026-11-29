@@ -8,7 +8,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         E, // 처음 열린 세 종목
         D, // 태림반도체 해금
         C, // 셀리언바이오 해금
-        B // 아르카코인 해금
+        B, // 아르카코인 해금과 수수료 우대
+        A, // 한 틱 선행 뉴스와 추가 수수료 우대
+        S // 최상위 투자자 칭호
     }
 
     internal readonly struct StockDefinition // 종목별 시세와 해금 데이터
@@ -46,6 +48,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         internal static StockUnlockRank EarnedRank(long profit) => profit switch // 누적 실현 손익에 대한 종목 해금 문턱
         {
+            >= 200000000L => StockUnlockRank.S, // 누적 실현 수익 2억 원
+            >= 100000000L => StockUnlockRank.A, // 누적 실현 수익 1억 원
             >= 50000000L => StockUnlockRank.B, // 누적 실현 수익 5천만 원
             >= 20000000L => StockUnlockRank.C, // 누적 실현 수익 2천만 원
             >= 5000000L => StockUnlockRank.D, // 누적 실현 수익 5백만 원

@@ -94,6 +94,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
             BuildAccountViews(frame); // 포트폴리오와 체결 내역 조회 화면 생성
             BuildDebtRepayment(frame); // 원금 상환 입구와 입력 화면 생성
+            BuildRankTools(frame); // C·B등급의 분산 매수와 산업 상관 보기 구성
             BuildNewsDetails(frame); // 기사 목록과 선행·후속 본문 화면 생성
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
@@ -148,6 +149,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return; // 마우스 기본 선택 유지
             }
+            if (rankToolsOpen) // 등급 기능 창이 열린 상태 확인
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) // 기본 화면으로 돌아갈 키 입력 확인
+                {
+                    CloseRankTools(); // 배경 투자 화면으로 복귀
+                }
+                return; // 분산 입력 중 종목 변경 단축키 방지
+            }
             if (showingReservationList) // 예약 내역이 열린 상태 확인
             {
                 if (keyboard.escapeKey.wasPressedThisFrame) // 내역의 닫기 단축키
@@ -180,7 +189,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 }
                 return; // 확인 중 배경의 종목 단축키 제한
             }
-            if (keyboard.escapeKey.wasPressedThisFrame && roomFrame != null && !orderQuantity.isFocused && quantityEndFrame != Time.frameCount) // 주문 편집 종료 프레임을 제외한 뒤로 이동 확인
+            if (keyboard.escapeKey.wasPressedThisFrame && roomFrame != null && !orderQuantity.isFocused && !limitPrice.isFocused && quantityEndFrame != Time.frameCount) // 주문 편집 종료 프레임을 제외한 뒤로 이동 확인
             {
                 ShowRoom(true); // 현재 시장을 유지하며 방으로 돌아가기
                 return; // 같은 프레임의 종목 전환 입력 건너뛰기
@@ -290,7 +299,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 stockPrices[index].text = unlocked ? Won(engine.Quotes[index].Price) : $"{StockCatalog.All[index].UnlockRank} 해금"; // 현재가 또는 필요 등급
                 stockPrices[index].color = unlocked ? Foreground : Muted; // 잠긴 종목의 안내 색상
             }
-            stockRank.text = $"{account.Rank} · {unlockedCount}/{stockRows.Length}"; // 해금 진행 표시
+            var rankProgress = $"{account.Rank} · {unlockedCount}/{stockRows.Length}"; // 현재 등급과 열린 종목 수
+            stockRank.fontSize = account.Rank == StockUnlockRank.S ? 14 : 17; // 최상위 칭호가 표시될 두 줄의 글자 크기
+            stockRank.text = account.Rank == StockUnlockRank.S ? $"{rankProgress}\n{account.RankTitle}" : rankProgress; // S등급의 로컬 칭호와 기존 진행 표시
             realizedProfit.text = $"실현 손익 {SignedWon(account.RealizedProfit)}"; // 평가액과 구분한 거래 성과
 
             var quote = engine.Quotes[selectedIndex]; // 선택한 종목의 현재 시세
@@ -299,7 +310,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             selectedTicker.text = quote.Ticker; // 선택 티커 갱신
             selectedIndustry.text = StockCatalog.All[selectedIndex].Industry; // 선택 종목 산업군 표시
             selectedPrice.text = Won(quote.Price); // 선택 현재가 갱신
-            chart.Show(history, quote.Price, campaign.HasEquipment(GameItem.HighSpecPc) ? 5 : 0); // 장비의 보조지표를 함께 전달
+            chart.Show(history, quote.Price, campaign.HasEquipment(GameItem.HighSpecPc) ? 5 : 0, account.CanUseAdvancedChart ? 20 : 0); // 장비와 등급의 각 보조지표 전달
             RefreshChartItemEffects(); // 현재 장비 상태와 유효한 종목 리포트 표시
             for (var index = 0; index < axisLabels.Length; index++) // 새 가격축의 모든 라벨 갱신
             {
@@ -315,6 +326,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
             RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
+            RefreshRankTools(); // 현재 장의 분산 매수와 상관 데이터 갱신
             RefreshNewsDetails(); // 공개된 정정 뉴스와 연속 발표를 상세 화면에 반영
             RefreshSettlement(); // 새로운 거래일과 장 마감 후 정산 반영
             RefreshDebtRepayment(); // 현재 상환 한도와 종료 상태 반영

@@ -32,11 +32,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             reservationList.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true; // 목록 창 자체에 버튼 입력 허용
             Block(reservationList, "Reserved orders border", 321, 122, 798, 566, Border); // 예약 창의 얇은 테두리
             var panel = Block(reservationList, "Reserved orders panel", 322, 123, 796, 564, Panel).rectTransform; // 예약 결과 창 본문
-            Label(panel, "Reserved orders title", "예약 주문 내역", 26, 15, 508, 42, 29, Foreground, bold: true); // 주문 내역 제목
+            Label(panel, "Reserved orders title", "예약·지정가 주문", 26, 15, 508, 42, 29, Foreground, bold: true); // 두 대기 주문의 공통 내역 제목
             reservationClose = OrderButton(panel, "Close reserved orders", "닫기", 650, 20, 120, 38, Row, CloseReservationList); // 내역에서 원래 주문으로 돌아가기
             reservationSummary = Label(panel, "Reserved orders summary", "", 26, 62, 744, 30, 18, Muted); // 대기, 개장 결과, 예약 현금 요약
             Block(panel, "Reserved orders divider", 26, 100, 744, 1, Border); // 요약과 각 주문 구분선
-            reservationEmpty = Label(panel, "Reserved orders empty", "예약 주문이 없습니다.", 26, 126, 744, 274, 20, Muted, TextAnchor.MiddleCenter); // 해당 거래일의 빈 목록 안내
+            reservationEmpty = Label(panel, "Reserved orders empty", "표시할 주문 내역이 없습니다.", 26, 126, 744, 274, 20, Muted, TextAnchor.MiddleCenter); // 해당 거래일의 빈 목록 안내
             for (var index = 0; index < ReservationPageSize; index++) // 목록의 고정 표시 영역 생성
             {
                 var slot = index; // 취소 이벤트에 연결할 행 번호
@@ -89,18 +89,20 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 RefreshReservationList(); // 이미 체결된 행의 취소 조작 제거
                 return; // 중복 반환 없이 결과 유지
             }
-            reservationNotice.text = $"#{id} 취소 · 예약한 자산을 반환했습니다."; // 선택한 예약의 취소 결과
+            reservationNotice.text = $"#{id} 취소 · 확보한 자산을 반환했습니다."; // 선택한 대기 주문의 취소 결과
             EventSystem.current?.SetSelectedGameObject(reservationClose.gameObject); // 사라지는 취소 버튼 대신 닫기 선택
         }
 
         private void RefreshReservationList() // 대기 주문과 최근 개장 결과를 페이지에 맞춰 표시
         {
             var pending = account.ReservedOrders; // 아직 취소할 수 있는 예약
+            var limits = account.LimitOrders; // 지금 취소할 수 있는 지정가 주문
             var fills = account.OpeningFills; // 시가에 처리된 최근 결과
-            var total = pending.Count + fills.Count; // 목록의 전체 주문 수
+            var pendingCount = pending.Count + limits.Count; // 취소 가능한 서로 다른 두 주문의 합계
+            var total = pendingCount + fills.Count; // 목록의 전체 주문 수
             var pages = Math.Max(1, (total + ReservationPageSize - 1) / ReservationPageSize); // 빈 목록에도 첫 페이지를 사용
             reservationPage = Mathf.Clamp(reservationPage, 0, pages - 1); // 취소 후 사라진 페이지로부터 복귀
-            reservationSummary.text = $"대기 {pending.Count:N0}건    최근 개장 {fills.Count:N0}건    예약 현금 {Won(account.ReservedCash)}"; // 가용 현금과 무관한 준비금 표시
+            reservationSummary.text = $"대기 {pendingCount:N0}건    최근 개장 {fills.Count:N0}건    확보 현금 {Won(account.ReservedCash)}"; // 두 주문이 확보한 준비금 표시
             reservationEmpty.enabled = total == 0; // 주문 내역이 없을 때만 안내
             reservationPageText.text = $"{reservationPage + 1} / {pages}"; // 페이지 상태
             previousReservationPage.interactable = reservationPage > 0; // 첫 페이지에서 뒤로 가기 차단
@@ -114,17 +116,24 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     reservationIds[slot] = 0; // 숨긴 버튼의 이전 식별자 제거
                     continue; // 실제 주문이 있는 다음 슬롯만 갱신
                 }
-                var waiting = index < pending.Count; // 취소 가능한 대기 여부
-                var order = waiting ? pending[index] : fills[index - pending.Count].Order; // 표시할 연결 주문
+                var waiting = index < pendingCount; // 이미 개장에서 끝난 주문과 취소 가능한 대기 구분
+                var order = index < pending.Count ? pending[index] : waiting ? limits[index - pending.Count] : fills[index - pendingCount].Order; // 시가 예약, 장중 지정가 또는 최근 시가 결과
                 var side = order.Side == OrderSide.Buy ? "매수" : "매도"; // 주문 방향과 수량 표기
                 reservationRows[slot].text = $"#{order.Id}  {engine.Quotes[order.StockIndex].Ticker}   {side} {order.Quantity:N0}주"; // 주문 번호와 대상
-                reservationDetails[slot].text = waiting ? PendingReservationText(order) : OpeningResultText(fills[index - pending.Count].Result); // 자산 준비 또는 실제 결과 표시
+                reservationDetails[slot].text = waiting ? PendingReservationText(order) : OpeningResultText(fills[index - pendingCount].Result); // 자산 준비 또는 실제 결과 표시
                 reservationIds[slot] = waiting ? order.Id : 0; // 대기 주문만 취소 버튼에 연결
                 reservationCancels[slot].gameObject.SetActive(waiting); // 처리 완료 주문의 취소 방지
             }
         }
 
-        private static string PendingReservationText(ReservedOrder order) => order.Side == OrderSide.Buy ? $"대기 · {Won(order.ReservedCash)} 확보" : $"대기 · {order.Quantity:N0}주 확보"; // 대기 중 잠긴 자산
+        private static string PendingReservationText(ReservedOrder order) // 지정가의 체결 조건 또는 예약한 자산 표시
+        {
+            if (order.LimitPrice > 0) // 장중에 가격 조건을 기다리는 주문 확인
+            {
+                return $"지정가 · {Won(order.LimitPrice)}"; // 장 종료 시까지 기다릴 가격 표시
+            }
+            return order.Side == OrderSide.Buy ? $"대기 · {Won(order.ReservedCash)} 확보" : $"대기 · {order.Quantity:N0}주 확보"; // 개장 전까지 확보한 현금 또는 주식
+        }
 
         private static string OpeningResultText(MarketOrderPreview result) => result.Error == MarketOrderError.None ? $"체결 · {Won(result.UnitPrice)}/주" : "미체결 · 예약 반환"; // 개장 후 처리 결과
     }
