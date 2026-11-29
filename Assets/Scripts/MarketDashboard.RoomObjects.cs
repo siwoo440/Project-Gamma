@@ -146,6 +146,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void HandleRoomInput() // 방 조작과 모달 닫기의 공통 키 입력
         {
+            if (TryHandleOutingInput()) // 외출 목록이나 방문 화면의 키 입력 우선 확인
+            {
+                return; // 외출 화면 뒤의 방 단축키 차단
+            }
             FocusRoomEntry(); // 선택이 비어 있을 때 현재 화면의 시작 버튼 적용
             var keyboard = Keyboard.current; // 연결된 현재 키보드
             if (roomPanel.gameObject.activeSelf) // 방 행동 창 표시 여부 확인
@@ -189,7 +193,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomObjectHint.text = selected != null && roomObjectHints.TryGetValue(selected, out var hint) ? hint() : string.Empty; // 선택한 오브젝트의 이름과 소요 시간
         }
 
-        private void OpenRoomDoor(Button source) => OpenRoomPanel(source, "외출", () => "외출에는 왕복 60분과 장소별 체류 시간이 듭니다."); // 외출 진입 소품과 시간 안내
+        private void OpenRoomDoor(Button source) => OpenOutingList(source); // 방의 문으로 방문할 장소 목록 열기
 
         private void OpenRoomDesk(Button source) // 방 책상에서 통계와 거래 일지 열기
         {

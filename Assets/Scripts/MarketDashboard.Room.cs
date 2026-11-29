@@ -57,6 +57,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             BuildRoomHud(); // 방 상태바의 실시간 정보 영역 구성
             BuildRoomObjects(artwork); // 모니터와 기존 방 소품의 클릭 연결
+            BuildOutings(); // 방에 연결된 장소 목록과 방문 화면 구성
         }
 
         private void BuildRoomHud() // 상단 시장 상태와 하단 이자 안내 구성
@@ -96,7 +97,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void ShowRoom(bool show, Button source = null) // 한 시장 세션 안에서 방과 투자 화면 전환
         {
-            if (roomFrame == null || showingRoom == show) // 복귀할 방과 실제 화면 전환 확인
+            if (roomFrame == null || showingRoom == show || !show && (campaign.IsAwayFromRoom || outingsOverlay.gameObject.activeSelf)) // 복귀할 방과 외출 중 투자 창 차단 확인
             {
                 return; // 현재 화면과 키보드 선택 유지
             }
@@ -164,6 +165,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             RefreshRoomSummary(); // 남은 생활 시간과 새 우편 표시
             RefreshRoomPanel(); // 열려 있는 방 행동의 실행 조건과 결과 갱신
             roomRoutine.gameObject.SetActive(campaign.Phase == TradingPhase.Evening); // 폐장 후 저녁에만 취침 표시
+            if (roomDoor != null) // 프리팹에 방문이 있는지 확인
+            {
+                roomDoor.interactable = !campaign.IsComplete; // 캠페인 최종 결산 이후 출발 제한
+            }
+            RefreshOutings(); // 실제 시각과 위치로 외출 안내 갱신
         }
     }
 }

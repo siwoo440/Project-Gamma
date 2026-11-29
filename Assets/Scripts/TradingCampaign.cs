@@ -45,7 +45,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private const long NetAssetFloor = -10000000L; // 연속 하회 시 파산 판정에 쓰는 순자산
         private const long TopInvestorNetAssets = 1000000000L; // 최고 투자자 엔딩의 순자산 기준
         private const int LateWakeMinute = 10 * 60; // 자정에 자동 취침한 다음 날의 기상
-        private const int MidnightMinute = 24 * 60; // 강제 취침 경계
+        private const int MidnightMinute = OutingCatalog.EndOfDayMinute; // 외출 일정과 공통인 강제 취침 경계
         private readonly int tradingDayLimit; // 캠페인에서 허용하는 마지막 거래일
         private int livingMinute = MarketEngine.ClosingMinute; // 장 마감 이후의 게임 시각
         private long previousClosingValue; // 전일 비용 차감 후 총평가액
@@ -131,7 +131,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public bool TrySleep() // 저녁의 수동 취침으로 다음 거래일 개장
         {
-            if (Phase != TradingPhase.Evening || Engine.IsUpdating) // 저녁 생활 시간에만 취침 허용
+            if (Phase != TradingPhase.Evening || IsAwayFromRoom || Engine.IsUpdating) // 방에서 저녁 생활 시간에만 취침 허용
             {
                 return false; // 현재 거래일 유지
             }
@@ -144,6 +144,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return false; // 기존 거래일 유지
             }
+            ClearOuting(); // 새 거래일의 시작 위치를 방으로 초기화
             LateWake = lateWake; // 당일 늦은 기상 안내 여부 기록
             if (DayOfMonth == 1) // 새 달 첫 거래일 확인
             {
@@ -307,6 +308,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void Finish(CampaignOutcome outcome, BankruptcyReason reason = BankruptcyReason.None) // 마감과 상환에서 공유하는 최종 결산
         {
             livingMinute = CurrentMinute; // 장중 종료도 실제 결산 시각으로 고정
+            ClearOuting(); // 캠페인 최종 결산에 진입할 때 외출 일정 종료
             Engine.EndCampaign(); // 종료 뒤 추가 틱과 시장가 주문 차단
             Account.ReleaseAllReservations(); // 이후 시가에 체결될 수 없는 주문의 자산 반환
             Result = new CampaignResult(outcome, reason, TradingDay, NetAssets, DebtBalance, Account.TradeHistory); // 성공·실패 종류와 자산 및 성과 확정

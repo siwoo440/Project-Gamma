@@ -16,6 +16,8 @@
     <Compile Include="../../Assets/Scripts/MarketNewsTimeline.cs" /> <!-- 거래일별 뉴스 발생 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 실제 우편함·식사·생활 시간 소스 -->
+    <Compile Include="../../Assets/Scripts/OutingCatalog.cs" /> <!-- 방문 장소와 영업시간 데이터 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.Outings.cs" /> <!-- 시장 시계에 연결한 실제 외출 소스 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 실제 캠페인의 결산 결과 소스 -->
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json;../../Assets/StreamingAssets/Data/event_chains.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스와 연속 이벤트 데이터 복사 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->

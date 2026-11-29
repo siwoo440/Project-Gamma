@@ -67,9 +67,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int TradingWeekday => (TradingDay - 1) % Weekdays; // 월요일을 0으로 하는 거래일 순번
         public int InterestDueTradingDay => TradingDay - DayOfMonth + InterestDueDay; // 캠페인 일차로 환산한 현재 월의 이자 기한
         public int MinutesUntilMidnight => MidnightMinute - CurrentMinute; // 다음 거래일까지 남은 생활 시각
-        public bool CanReadRoomMail => !IsComplete && UnreadMailCount > 0 && MailReadMinutes <= MinutesUntilMidnight; // 새 우편을 열람할 시간과 수신 조건
-        public bool CanEatMeal => !IsComplete && !MealEaten && GroceryDays > 0 && MealMinutes < MinutesUntilMidnight; // 오늘 자정 전까지 끝나는 하루 한 번의 식사
-        public bool CanReadNewspaper => !IsComplete && !NewspaperRead && NewspaperMinutes < MinutesUntilMidnight; // 오늘 자정 전까지 끝나는 한 번의 신문 열람
+        public bool CanReadRoomMail => !IsComplete && !IsAwayFromRoom && UnreadMailCount > 0 && MailReadMinutes <= MinutesUntilMidnight; // 방에 있고 새 우편을 읽을 시간 확인
+        public bool CanEatMeal => !IsComplete && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && MealMinutes < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
+        public bool CanReadNewspaper => !IsComplete && !IsAwayFromRoom && !NewspaperRead && NewspaperMinutes < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 신문 열람
         public long EffectiveLivingCost => MealEaten ? DailyLivingCost - MealSavings : DailyLivingCost; // 식사를 반영한 당일 생활비
 
         private void InitializeRoomMail() // 게임 시작 시 읽기 전용 우편함과 도입 서류 생성
