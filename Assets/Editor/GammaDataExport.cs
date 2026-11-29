@@ -190,6 +190,8 @@ namespace ProjectGamma.Editor // 프로젝트 감마 에디터 영역
             (GammaDataTable.News or GammaDataTable.Events, "impactMin" or "impactMax" or "probability") => ColumnType.Number, // 뉴스와 이벤트 충격 범위와 확률
             (GammaDataTable.News or GammaDataTable.Events, "isTrue") => ColumnType.Boolean, // 출처 확률을 덮어쓰는 선택 진위 설정
             (GammaDataTable.News or GammaDataTable.Events, "delayTicks" or "durationDays" or "maxOccurrence" or "cooldownDays" or "tradingDay" or "publishedTick") => ColumnType.Integer, // 발행·지연 시점과 기간·횟수
+            (GammaDataTable.EventChains, "delayDays" or "publishedTick") => ColumnType.Integer, // 선행과 결과 사이의 날짜와 공개 틱
+            (GammaDataTable.EventChains, "positiveProbability") => ColumnType.Number, // 연속 이벤트의 긍정 결과 확률
             (GammaDataTable.Places, "openHour" or "closeHour" or "travelMinutes" or "stayMinutes") => ColumnType.Integer, // 장소 영업 시각과 이동·체류 시간
             (GammaDataTable.Places, "functions") => ColumnType.List, // 장소 이용 기능 목록
             _ => ColumnType.Text // 자료형이 생략된 다른 열의 기본 문자열

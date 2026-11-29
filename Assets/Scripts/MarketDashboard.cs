@@ -94,6 +94,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
             BuildAccountViews(frame); // 포트폴리오와 체결 내역 조회 화면 생성
             BuildDebtRepayment(frame); // 원금 상환 입구와 입력 화면 생성
+            BuildNewsDetails(frame); // 기사 목록과 선행·후속 본문 화면 생성
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
         }
@@ -169,6 +170,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     CloseDebtRepayment(); // 투자 창을 유지한 채 상환 입력 취소
                 }
                 return; // 금액 입력 키를 종목 단축키에서 제외
+            }
+            if (showingNewsDetail) // 뉴스 상세 또는 이전 기사 목록이 열린 상태 확인
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) // 상세 화면을 닫는 키 입력 확인
+                {
+                    CloseNewsDetail(); // 뉴스 화면만 닫고 기존 투자 화면 유지
+                }
+                return; // 뉴스 창 아래의 종목 단축키 차단
             }
             if (confirmingOrder) // 주문 확인창이 열린 상태 확인
             {
@@ -311,6 +320,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             candleValues[3].text = hasCandle ? Won(latest.Close) : "—"; // 최근 봉 종료 가격
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
             RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
+            RefreshNewsDetails(); // 공개된 정정 뉴스와 연속 발표를 상세 화면에 반영
             RefreshSettlement(); // 새로운 거래일과 장 마감 후 정산 반영
             RefreshDebtRepayment(); // 현재 상환 한도와 종료 상태 반영
             RefreshAccountViews(); // 열려 있는 자산 현황과 체결 내역 갱신

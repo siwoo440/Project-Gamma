@@ -14,7 +14,8 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
         CheckMarketPublication(); // 다음 거래일의 공개와 종목별 시세 연결 검증
         CheckCorrectionAfterFalseNews(); // 거짓 보도와 확인 뉴스의 가격 역전 검증
         CheckTruthProbabilityAndLateCorrection(); // 출처별 확률과 폐장 직전 정정 검증
-        Console.WriteLine("뉴스·이벤트 데이터 및 일정 검증 7개 통과"); // 검증 실행 결과
+        CheckFollowUpPublication(); // 실제 선행 뉴스와 후속 결과의 공개 순서 검증
+        Console.WriteLine("뉴스·이벤트 데이터 및 일정 검증 8개 통과"); // 검증 실행 결과
     }
 
     private static void CheckImportedTargetsAndTimes() // 지정 시각과 대상 일치 확인
@@ -120,6 +121,38 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
         var errors = new List<string>(); // 작성 규칙 진단 수집
         var invalid = news.Replace("BreakingReport", "Disclosure", StringComparison.Ordinal).Replace("\"delayTicks\":1", "\"delayTicks\":1,\"isTrue\":false", StringComparison.Ordinal); // 출처 정책을 위반하도록 만든 공시
         Require(MarketNewsData.Parse(invalid, "[]", errors.Add).Count == 0 && errors.Count == 1, "공식 공시에 거짓 정보 설정 허용"); // 공시의 항상 참 정책 유지 확인
+    }
+
+    private static void CheckFollowUpPublication() // 15거래일 차이의 연속 기사와 과거 아카이브 검증
+    {
+        var engine = new MarketEngine(2026); // 실제 세 개의 시장 데이터 파일을 읽는 엔진
+        for (var day = 1; day < 12; day++) // 셀리언바이오의 최초 임상 공시 거래일로 이동
+        {
+            engine.AdvanceGameMinutes(390); // 현재 거래일의 나머지 뉴스와 시세 마감
+            Require(engine.TryOpenNextTradingDay(), "연속 이벤트 날짜 진행 실패"); // 일정이 유지된 다음 거래일 개장
+        }
+        engine.AdvanceGameMinutes(190); // 12일차 선행 기사 공개 틱의 바로 이전
+        Require(engine.NewsHistory.All(item => item.FollowUpDay == 0), "선행 기사 공개 전에 후속 일정 노출"); // 실제 공개 전에는 일정과 원문 숨김
+        engine.AdvanceGameMinutes(10); // 임상 3상 진입 공시 공개
+        var first = engine.NewsHistory.Single(item => item.Id == "TRIAL_START_CLBI"); // 현재 공개한 실제 선행 기사 조회
+        Require(first.TradingDay == 12 && first.PublishedTick == 20 && first.FollowUpDay == 27 && first.FollowUpTitle.Contains("결과 발표", StringComparison.Ordinal), "선행 공시의 15거래일 후 결과 날짜 오류"); // 결과 공개 전에 보여 줄 일정과 시간 확인
+        for (var day = 12; day < 27; day++) // 실제 결과 발표 예정일까지 순서대로 진행
+        {
+            engine.AdvanceGameMinutes(390); // 각 날짜의 실제 시세와 기사 공개 완료
+            Require(engine.TryOpenNextTradingDay(), "후속 결과 발표일에 이르기 전에 기준일을 잃음"); // 날짜가 바뀌어도 연속 이벤트 예약 유지
+        }
+        engine.AdvanceGameMinutes(140); // 27일차 실제 결과 공개 전 시점
+        Require(engine.NewsHistory.Count(item => item.Id.StartsWith("TRIAL_", StringComparison.Ordinal)) == 1 && engine.NewsHistory.Contains(first), "결과가 미리 공개되거나 선행 기사 이력이 누락됨"); // 날짜가 바뀐 뒤에도 원본만 아카이브 조회
+        engine.AdvanceGameMinutes(10); // 당일 15번째 틱에 실제 결과 공개
+        var result = engine.PublishedNews.Single(item => item.Predecessor.Matches(first)); // 같은 날짜의 다른 기사와 구별되는 원본 연결
+        Require(result.TradingDay == 27 && result.PublishedTick == 15 && result.Affects("CLBI") && result.GetReturnAt(15) == 0d, "후속 결과의 날짜·시각·종목 또는 공개 틱의 시세 변화 오류"); // 기사 표시가 실제 가격 반영보다 먼저인지 확인
+        var outcome = result.GetReturnAt(16); // 실제 결과의 처음 가격 충격
+        Require((outcome == 0.35d || outcome == -0.30d) && engine.NewsHistory.Count(item => item.Predecessor.Matches(first)) == 1, "성공·실패 결과의 분기 또는 중복 발행 오류"); // 두 결과 중 하나만 정확한 충격으로 발행 확인
+
+        var errors = new List<string>(); // 잘못된 연속 이벤트 시트의 진단 수집
+        var data = MarketNewsData.LoadDefault(); // 실제 이벤트 ID 목록 사용
+        var invalid = "[{\"id\":\"WRONG\",\"triggerId\":\"NO_SUCH_NEWS\",\"positiveId\":\"TRIAL_SUCCESS_CLBI\",\"negativeId\":\"TRIAL_FAILURE_CLBI\",\"delayDays\":15,\"publishedTick\":15,\"positiveProbability\":0.5,\"forecastTitle\":\"오류 행\"}]"; // 잘못된 원본 ID 테스트 데이터
+        Require(MarketNewsData.ParseChains(invalid, data, errors.Add).Count == 0 && errors.Count == 1, "없는 선행 이벤트 참조가 규칙에 추가됨"); // 데이터 편집 오류 격리 확인
     }
 
     private static void CheckMarketPublication() // 엔진의 날짜 전환과 차례별 가격 반영 확인

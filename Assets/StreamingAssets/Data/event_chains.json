@@ -1,0 +1,12 @@
+[
+  {
+    "id": "CLBI_PHASE_THREE",
+    "triggerId": "TRIAL_START_CLBI",
+    "positiveId": "TRIAL_SUCCESS_CLBI",
+    "negativeId": "TRIAL_FAILURE_CLBI",
+    "forecastTitle": "셀리언바이오 임상 3상 결과 발표",
+    "delayDays": 15,
+    "publishedTick": 15,
+    "positiveProbability": 0.5
+  }
+]

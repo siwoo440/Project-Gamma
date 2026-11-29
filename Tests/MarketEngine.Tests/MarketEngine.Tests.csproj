@@ -12,9 +12,10 @@
     <Compile Include="../../Assets/Scripts/MarketAccount.Reservations.cs" /> <!-- 실제 예약 주문 계좌 소스 -->
     <Compile Include="../../Assets/Scripts/MarketNews.cs" /> <!-- 실제 뉴스 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/MarketNewsData.cs" /> <!-- 배포용 뉴스 데이터 읽기 소스 -->
+    <Compile Include="../../Assets/Scripts/MarketNewsData.Chains.cs" /> <!-- 연속 이벤트의 CSV 변환 데이터 검증 -->
     <Compile Include="../../Assets/Scripts/MarketNewsTimeline.cs" /> <!-- 거래일별 뉴스 발생 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 실제 캠페인의 결산 결과 소스 -->
-    <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스 데이터 복사 -->
+    <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json;../../Assets/StreamingAssets/Data/event_chains.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스와 연속 이벤트 데이터 복사 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->
 </Project> <!-- 콘솔 검증 프로젝트 끝 -->

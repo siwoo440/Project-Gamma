@@ -19,7 +19,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Block, // 거래일별 대형 거래
         Scripted, // 지정 거래일과 시각의 뉴스
         Earnings, // 지정 거래일의 실적 발표
-        Macro // 지정 거래일의 시장 위기
+        Macro, // 지정 거래일의 시장 위기
+        FollowUp // 앞선 이벤트가 발생해야 발행할 후속 기사
     }
 
     internal sealed class MarketNewsDefinition // JSON에서 읽은 뉴스·이벤트 발생 조건
@@ -44,7 +45,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal int LatestTick => MarketEngine.TicksPerSession - Math.Max(ImpactTicks, Source == MarketNewsSource.Disclosure || FixedTruth == true ? 1 : 2); // 원본과 확인 충격이 마감까지 적용될 공개 한도
     }
 
-    internal static class MarketNewsData // Google Sheets 변환 JSON을 읽는 뉴스 카탈로그
+    internal static partial class MarketNewsData // Google Sheets 변환 JSON을 읽는 뉴스 카탈로그
     {
         private static readonly Dictionary<string, string> IndustryNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) // JSON 산업군 코드와 종목 데이터의 표시 이름
         {
@@ -58,6 +59,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         internal static IReadOnlyList<MarketNewsDefinition> LoadDefault() // 일반 시장 시작 시 읽는 실제 뉴스 데이터
         {
+            var (directory, warn) = GetDataLocation(); // 실행 환경의 배포 경로와 기록 방법
+            return Parse(ReadFile(directory, "news.json", warn), ReadFile(directory, "events.json", warn), warn); // 두 파일의 데이터 합치기
+        }
+
+        private static (string Directory, Action<string> Warn) GetDataLocation() // 모든 시장 데이터 파일의 공통 위치와 진단 처리
+        {
 #if UNITY_5_3_OR_NEWER // Unity의 배포 데이터 경로
             var directory = Path.Combine(UnityEngine.Application.streamingAssetsPath, "Data"); // Unity 에디터와 Windows 실행 파일의 공통 경로
             Action<string> warn = message => UnityEngine.Debug.LogWarning(message); // 디자이너가 확인할 Unity 경고
@@ -65,7 +72,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var directory = Path.Combine(AppContext.BaseDirectory, "Data"); // 실행 파일 옆 복사 데이터 경로
             Action<string> warn = Console.Error.WriteLine; // 테스트용 진단 출력
 #endif // 실행 환경별 경로 선택 끝
-            return Parse(ReadFile(directory, "news.json", warn), ReadFile(directory, "events.json", warn), warn); // 두 파일의 데이터 합치기
+            return (directory, warn); // 같은 경로를 연속 이벤트에서도 사용
         }
 
         internal static IReadOnlyList<MarketNewsDefinition> Parse(string newsJson, string eventsJson, Action<string> warn = null) // 변환기와 같은 배열 구조의 뉴스·이벤트 읽기
@@ -92,26 +99,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private static void ReadRows(string json, string fileName, List<MarketNewsDefinition> definitions, HashSet<string> ids, Action<string> warn) // 배열의 행별 데이터 검증
         {
-            if (json == null) // 파일 읽기 실패 또는 미지정 확인
+            var root = ReadArray(json, fileName, warn); // JSON 자료를 순회할 최상위 배열 읽기
+            if (root == null) // 문법 오류 또는 데이터 파일의 누락 처리
             {
-                return; // 나머지 파일 처리 유지
-            }
-
-            XElement root; // JSON 배열의 중간 구조
-            try // 배열 자체의 문법 오류 처리
-            {
-                using var reader = JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(json), XmlDictionaryReaderQuotas.Max); // 런타임 기본 JSON 리더 생성
-                root = XElement.Load(reader); // 표준 JSON 배열·객체·필드 해석
-            }
-            catch (XmlException exception) // 해석할 수 없는 JSON 문법 확인
-            {
-                warn?.Invoke($"{fileName} JSON 읽기 실패: {exception.Message}"); // 문법 오류 파일 기록
-                return; // 다른 데이터 파일 처리 허용
-            }
-            if (TypeOf(root) != "array") // 시트 변환기의 최상위 배열 확인
-            {
-                warn?.Invoke($"{fileName} 데이터는 JSON 배열이어야 합니다."); // 잘못된 데이터 구성 기록
-                return; // 배열이 없는 파일 건너뛰기
+                return; // 나머지 데이터 파일은 계속 읽기
             }
 
             var rowNumber = 0; // 배열 안에서의 데이터 행 번호
@@ -136,6 +127,29 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     warn?.Invoke($"{fileName} {rowNumber}번 항목: {exception.Message}"); // 파일과 행 번호, 오류 이유 기록
                 }
             }
+        }
+
+        private static XElement ReadArray(string json, string fileName, Action<string> warn) // 뉴스와 연속 이벤트의 공통 JSON 배열 검사
+        {
+            if (json == null) // 데이터 파일을 읽지 못한 상태 확인
+            {
+                return null; // 원본 읽기 오류가 이미 있었던 경우 건너뛰기
+            }
+            try // JSON 구조가 맞는지 확인
+            {
+                using var reader = JsonReaderWriterFactory.CreateJsonReader(Encoding.UTF8.GetBytes(json), XmlDictionaryReaderQuotas.Max); // 런타임 기본 JSON 리더 생성
+                var root = XElement.Load(reader); // 데이터 행을 순회할 최상위 구조 읽기
+                if (TypeOf(root) == "array") // 변환기의 JSON 배열 형태 확인
+                {
+                    return root; // 읽을 수 있는 데이터 행 반환
+                }
+                warn?.Invoke($"{fileName} 데이터는 JSON 배열이어야 합니다."); // 최상위 타입 오류 기록
+            }
+            catch (XmlException exception) // 올바르지 않은 JSON 구문 처리
+            {
+                warn?.Invoke($"{fileName} JSON 읽기 실패: {exception.Message}"); // 읽기 실패와 해당 파일 이름 기록
+            }
+            return null; // 해당 데이터 파일만 건너뛰기
         }
 
         private static MarketNewsDefinition ReadDefinition(XElement row, string headlineField) // 한 데이터 행의 값과 참조 확인

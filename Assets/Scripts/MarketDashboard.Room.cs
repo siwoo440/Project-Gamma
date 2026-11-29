@@ -102,6 +102,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void ShowRoom(bool show) // 한 시장 세션 안에서 방과 투자 화면 전환
         {
+            if (showingNewsDetail) // 방으로 돌아가기 전에 열린 뉴스 확인
+            {
+                CloseNewsDetail(); // 다음 투자 창을 열 때 남지 않도록 닫기
+            }
             if (showingDebtRepayment) // 투자 창을 닫기 전에 열려 있는 원금 상환 확인
             {
                 CloseDebtRepayment(); // 이전 입력을 정리한 뒤 방으로 이동

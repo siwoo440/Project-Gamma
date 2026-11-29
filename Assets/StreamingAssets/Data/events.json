@@ -1,5 +1,37 @@
 [
   {
+    "id": "TRIAL_START_CLBI",
+    "name": "셀리언바이오, 임상 3상 진입",
+    "body": "셀리언바이오가 신약 임상 3상에 들어갔다고 공시했다. 결과 발표 일정이 공개됐다.",
+    "source": "Disclosure",
+    "targets": ["CLBI"],
+    "impactMin": 0.08,
+    "impactMax": 0.08,
+    "category": "scripted",
+    "tradingDay": 12,
+    "publishedTick": 20
+  },
+  {
+    "id": "TRIAL_SUCCESS_CLBI",
+    "name": "셀리언바이오, 임상 3상 주요 지표 충족",
+    "body": "셀리언바이오가 임상 3상에서 주요 효능 지표를 충족했다고 공시했다. 회사는 허가 신청을 준비한다.",
+    "source": "Disclosure",
+    "targets": ["CLBI"],
+    "impactMin": 0.35,
+    "impactMax": 0.35,
+    "category": "followup"
+  },
+  {
+    "id": "TRIAL_FAILURE_CLBI",
+    "name": "셀리언바이오, 임상 3상 주요 지표 미달",
+    "body": "셀리언바이오가 임상 3상에서 주요 효능 지표를 충족하지 못했다고 공시했다. 후속 개발 일정은 다시 검토한다.",
+    "source": "Disclosure",
+    "targets": ["CLBI"],
+    "impactMin": -0.30,
+    "impactMax": -0.30,
+    "category": "followup"
+  },
+  {
     "id": "DAILY_FEAR",
     "name": "오늘의 시장 심리: 공포",
     "body": "거래소의 투자심리 집계가 하락했다. 단기 차익을 확보하려는 매도 주문이 시장 전반에서 늘었다.",

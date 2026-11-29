@@ -20,6 +20,22 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Finished // 마지막 가격 충격까지 반영 완료
     }
 
+    internal readonly struct MarketNewsReference // 같은 ID를 가진 기사 중 한 건의 공개 시점
+    {
+        internal string Id { get; } // 작성 데이터의 기사 ID
+        internal int Day { get; } // 실제 공개 거래일
+        internal int Tick { get; } // 날짜 안의 공개 틱
+
+        internal MarketNewsReference(string id, int day, int tick) // 선행 기사의 시간과 식별자 연결
+        {
+            Id = id; // 관련 기사 ID 저장
+            Day = day; // 공개 날짜 저장
+            Tick = tick; // 공개 틱 저장
+        }
+
+        internal bool Matches(MarketNews item) => Id == item.Id && Day == item.TradingDay && Tick == item.PublishedTick; // 실제로 공개된 원본 대조
+    }
+
     public readonly struct MarketNews : IEquatable<MarketNews> // 종목 뉴스와 분할 반영 설정
     {
         public string Id { get; } // 원본 뉴스·이벤트의 식별자
@@ -28,6 +44,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<string> TargetTickers { get; } // 실제 영향을 받는 모든 종목 코드
         public string Headline { get; } // 장중 뉴스 제목
         public string Body { get; } // 뉴스의 상세 내용
+        public int TradingDay { get; } // 기사와 일정의 실제 공개일
+        public int FollowUpDay { get; } // 예정된 결과 발표의 거래일 또는 없음
+        public string FollowUpTitle { get; } // 결과를 가린 발표 예정 일정 제목
+        internal MarketNewsReference Predecessor { get; } // 이미 공개된 선행 기사의 식별 정보
         public string CorrectionOfId { get; } // 사실무근으로 판명된 원본 기사의 식별자
         public int CorrectionOfTick { get; } // 같은 날 반복 기사와 구분하는 원본의 공개 시각
         public bool IsCorrection => CorrectionOfId != null; // 시장 참여자가 볼 수 있는 확인 뉴스 구분
@@ -52,7 +72,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
         }
 
-        internal MarketNews(string id, string targetLabel, IReadOnlyList<string> targetTickers, string headline, string body, MarketNewsSource source, int publishedTick, double shock, int impactTicks = 0, bool isMarketWide = false, bool isTrue = true, string correctionOfId = null, int correctionOfTick = 0, MarketNewsSource? impactSource = null) // 뉴스·이벤트 데이터와 실제 대상 연결
+        internal MarketNews(string id, string targetLabel, IReadOnlyList<string> targetTickers, string headline, string body, MarketNewsSource source, int publishedTick, double shock, int impactTicks = 0, bool isMarketWide = false, bool isTrue = true, string correctionOfId = null, int correctionOfTick = 0, MarketNewsSource? impactSource = null, int tradingDay = 1, int followUpDay = 0, string followUpTitle = null, MarketNewsReference predecessor = default) // 기사와 정정 및 연속 이벤트 정보 연결
         {
             Id = id; // 원본 데이터 식별자 저장
             Ticker = targetTickers.Count == 1 ? targetTickers[0] : string.Empty; // 클릭할 단일 종목 선택
@@ -61,6 +81,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             IsMarketWide = isMarketWide; // 시장 전체 범위 여부 저장
             Headline = headline; // 뉴스 제목 저장
             Body = body; // 뉴스 본문 저장
+            TradingDay = tradingDay; // 공개 거래일 저장
+            FollowUpDay = followUpDay; // 공개할 결과 발표의 예정일 저장
+            FollowUpTitle = followUpTitle; // 아직 공개하지 않을 결과 대신 일정 제목 저장
+            Predecessor = predecessor; // 구체적인 선행 기사의 공개 시점 저장
             CorrectionOfId = correctionOfId; // 확인 기사에서만 원본 ID 저장
             CorrectionOfTick = correctionOfTick; // 확인할 원본의 실제 발행 틱 저장
             Source = source; // 출처 종류 저장
@@ -98,7 +122,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
             var headline = $"사실무근 · {TargetLabel} 보도 정정"; // 시장에서 확인 뉴스임을 구분할 제목
             var body = $"앞서 공개된 ‘{Headline}’ 내용은 사실이 아닌 것으로 확인됐다."; // 원본을 알려 주는 확인 기사 본문
-            return new MarketNews($"CONFIRM_{Id}_{PublishedTick}", TargetLabel, TargetTickers, headline, body, MarketNewsSource.Disclosure, tick, -shock * multiplier, isMarketWide: IsMarketWide, correctionOfId: Id, correctionOfTick: PublishedTick, impactSource: ImpactSource); // 같은 종목에 역방향 충격을 적용할 공시 생성
+            return new MarketNews($"CONFIRM_{Id}_{PublishedTick}", TargetLabel, TargetTickers, headline, body, MarketNewsSource.Disclosure, tick, -shock * multiplier, isMarketWide: IsMarketWide, correctionOfId: Id, correctionOfTick: PublishedTick, impactSource: ImpactSource, tradingDay: TradingDay, predecessor: new MarketNewsReference(Id, TradingDay, PublishedTick)); // 같은 날짜의 원본에 연결된 역충격 공시 생성
         }
 
         public bool Equals(MarketNews other) // 데이터 파일을 별도로 읽어도 같은 뉴스인지 비교
@@ -106,6 +130,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return Id == other.Id && TargetLabel == other.TargetLabel && Headline == other.Headline && Body == other.Body // 원문과 대상 이름 비교
                 && Source == other.Source && PublishedTick == other.PublishedTick && ImpactTicks == other.ImpactTicks && shock.Equals(other.shock) // 발행 시각과 가격 반영 규칙 비교
                 && IsTrue == other.IsTrue && ImpactSource == other.ImpactSource && CorrectionOfId == other.CorrectionOfId && CorrectionOfTick == other.CorrectionOfTick // 시드별 진위와 원본 관계 비교
+                && TradingDay == other.TradingDay && FollowUpDay == other.FollowUpDay && FollowUpTitle == other.FollowUpTitle // 공개 날짜와 발표 일정 비교
+                && Predecessor.Id == other.Predecessor.Id && Predecessor.Day == other.Predecessor.Day && Predecessor.Tick == other.Predecessor.Tick // 실제 선행 기사 연결 비교
                 && IsMarketWide == other.IsMarketWide && (ReferenceEquals(TargetTickers, other.TargetTickers) // 동일한 대상 목록 참조와 시장 범위 확인
                     || (TargetTickers != null && other.TargetTickers != null && TargetTickers.SequenceEqual(other.TargetTickers))); // 별도 목록의 실제 대상 코드 순서 비교
         }

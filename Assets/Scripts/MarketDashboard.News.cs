@@ -17,7 +17,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void BuildNewsBar(RectTransform frame) // 하단 뉴스 바의 화면 구성
         {
             newsBar = Block(frame, "Market news bar", 42, 750, 1356, 48, Panel).rectTransform; // 투자 화면의 가로 뉴스 바
-            Label(newsBar, "News heading", "장중 뉴스", 16, 0, 97, 48, 17, Foreground, bold: true); // 뉴스 영역 제목
+            newsArchiveButton = OrderButton(newsBar, "Open news archive", "뉴스 보기", 10, 6, 103, 36, ActiveRow, OpenNewsArchive); // 전체 장중 기사와 일정 보기
             emptyNews = Label(newsBar, "Empty news", "발행된 뉴스가 없습니다.", 130, 0, 600, 48, 16, Muted); // 첫 뉴스 발행 전 안내
             renderedNewsCount = 0; // 새 뉴스 영역의 최초 표시 상태
         }
@@ -43,17 +43,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 var item = items[index]; // 새 기사 버튼에 연결할 고정 뉴스
                 var row = Block(newsBar, $"News row {slot}", 121 + slot * 620, 6, 609, 36, Row); // 제목과 시각을 포함하는 뉴스 버튼 영역
                 row.raycastTarget = true; // 뉴스 행 클릭 허용
-                var button = row.gameObject.AddComponent<Button>(); // 종목 선택용 뉴스 버튼
+                var button = row.gameObject.AddComponent<Button>(); // 상세 기사 열기 버튼
                 button.targetGraphic = row; // 뉴스 행 배경에 클릭 상태 표시
-                if (!string.IsNullOrEmpty(item.Ticker)) // 바로 선택할 단일 종목 기사가 있는 경우 확인
-                {
-                    button.onClick.AddListener(() => SelectNewsStock(item.Ticker)); // 눌렀던 뉴스가 가리키는 종목으로 이동
-                }
-                else // 시장 전체 또는 여러 종목을 대상으로 한 기사
-                {
-                    button.enabled = false; // 임의 종목으로 이동하지 않고 헤드라인 표시
-                    row.raycastTarget = false; // 조회 버튼이 없는 일반 행 처리
-                }
+                button.onClick.AddListener(() => OpenNewsDetail(item)); // 종목·산업·시장 기사에서 모두 상세 본문 조회
                 Label(row.rectTransform, "News time", TimeText(item.PublishedTime), 11, 0, 48, 36, 14, Muted); // 뉴스 공개 시각
                 newsSources[slot] = Label(row.rectTransform, "News source", "", 66, 0, 136, 36, 14, NewsSourceColor(item.Source), bold: true); // 출처 제목과 해금된 신뢰도
                 Label(row.rectTransform, "News market target", item.TargetLabel, 209, 0, 104, 36, 14, Accent, bold: true); // 실제 대상인 종목 또는 산업군과 시장 표시
@@ -82,24 +74,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
         }
 
-        private string NewsTimingText(MarketNews item) => item.GetImpactPhase(engine.TickCount) switch // 뉴스 공개와 시세 반영을 구분하는 상태 문구
+        private string NewsTimingText(MarketNews item) => item.GetImpactPhase(item.TradingDay == engine.TradingDay ? engine.TickCount : MarketEngine.TicksPerSession) switch // 당일과 지난 기사의 가격 반영 상태 구분
         {
             MarketNewsImpactPhase.Waiting => $"반영 대기 · {TimeText(item.FirstImpactTime)} 시작", // 첫 가격 영향 전에 볼 수 있는 안내
             MarketNewsImpactPhase.Applying => $"반영 중 · {TimeText(item.LastImpactTime)}까지", // 잔여 충격을 적용하는 마지막 시각
             _ => $"반영 완료 · {TimeText(item.LastImpactTime)}" // 지정한 마지막 틱의 가격 반영 완료
         };
-
-        private void SelectNewsStock(string ticker) // 클릭한 뉴스의 종목 선택
-        {
-            for (var index = 0; index < engine.Quotes.Count; index++) // 해금된 시세 목록에서 종목 검색
-            {
-                if (engine.Quotes[index].Ticker == ticker) // 뉴스의 대상 코드와 종목 코드 비교
-                {
-                    SelectStock(index); // 캔들과 주문 화면을 함께 해당 종목으로 전환
-                    return; // 일치하는 종목 선택 완료
-                }
-            }
-        }
 
         private static Color32 NewsSourceColor(MarketNewsSource source) => source switch // 숫자 없이도 구분되는 출처별 색상
         {

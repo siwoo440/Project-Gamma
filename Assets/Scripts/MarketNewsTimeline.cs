@@ -13,20 +13,23 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly Random random; // 가격 난수에서 분리한 뉴스 발생 난수
         private readonly Random truthRandom; // 기사 발생과 독립된 진위·정정 난수
         private readonly IReadOnlyList<MarketNewsDefinition> definitions; // 검증한 뉴스·이벤트 정의
+        private readonly IReadOnlyDictionary<string, MarketEventChain> chains; // 선행 기사와 결과 발표 사이의 규칙
+        private readonly Dictionary<int, List<(MarketNewsDefinition Definition, int Tick, MarketNewsReference Predecessor)>> pendingResults = new Dictionary<int, List<(MarketNewsDefinition, int, MarketNewsReference)>>(); // 결과 예정일별 공개 전 후속 기사
         private readonly List<IReadOnlyList<MarketNews>> schedules = new List<IReadOnlyList<MarketNews>>(); // 재생성하지 않는 거래일별 전체 공개 일정
         private readonly Dictionary<string, (int Count, int LastTradingDay)> occurrence = new Dictionary<string, (int, int)>(); // ID별 발생 횟수와 마지막 거래일
         private readonly Queue<string> recentIds = new Queue<string>(); // 최근 기사 ID와 재추첨 기록
         private int lastCrisisDay; // 이전 시장 위기가 발생한 거래일
 
-        internal MarketNewsTimeline(int seed, IReadOnlyList<MarketNewsDefinition> definitions) : this(new Random(seed ^ 0x45D2AB17), definitions, new Random(seed ^ 0x28716FC3)) // 발생과 진위에 서로 다른 시드 배정
+        internal MarketNewsTimeline(int seed, IReadOnlyList<MarketNewsDefinition> definitions, IReadOnlyDictionary<string, MarketEventChain> chains = null) : this(new Random(seed ^ 0x45D2AB17), definitions, new Random(seed ^ 0x28716FC3), chains) // 발생과 진위에 서로 다른 시드 배정
         {
         }
 
-        internal MarketNewsTimeline(Random random, IReadOnlyList<MarketNewsDefinition> definitions, Random truthRandom = null) // 시드 재현 또는 확률 테스트용 난수 연결
+        internal MarketNewsTimeline(Random random, IReadOnlyList<MarketNewsDefinition> definitions, Random truthRandom = null, IReadOnlyDictionary<string, MarketEventChain> chains = null) // 시드 재현 또는 확률 테스트용 난수 연결
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 뉴스 발생 난수 저장
             this.truthRandom = truthRandom ?? new Random(0); // 명시하지 않은 테스트에서도 진위를 동일하게 재현
             this.definitions = definitions ?? throw new ArgumentNullException(nameof(definitions)); // 본문과 발생 조건 저장
+            this.chains = chains; // 지정한 연속 이벤트의 일정과 분기 연결
         }
 
         internal IReadOnlyList<MarketNews> CreateSchedule(int tradingDay) // 해당 거래일의 시간순 뉴스·이벤트 일정 조회
@@ -45,6 +48,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private IReadOnlyList<MarketNews> BuildDay(int tradingDay) // 한 거래일의 확정 일정과 발생 추첨 처리
         {
             var day = new List<MarketNews>(); // 조건을 만족한 당일 발생 기사
+            if (pendingResults.Remove(tradingDay, out var results)) // 오늘 공개할 후속 발표 확인
+            {
+                foreach (var result in results) // 이전 거래일에 예약한 결과 순회
+                {
+                    Add(result.Definition, result.Tick, tradingDay, day, result.Predecessor); // 정확한 틱에 선행 기사와 연결된 결과 추가
+                }
+            }
             var scripted = definitions.Where(item => IsScheduledFor(item, tradingDay)).OrderBy(item => item.PublishedTick); // 날짜가 일치하는 고정 일정
             foreach (var item in scripted) // 지정된 공개 시각 순회
             {
@@ -169,17 +179,35 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return true; // 대상 종목과 시각이 유효한 공개 슬롯
         }
 
-        private void Add(MarketNewsDefinition item, int tick, int tradingDay, List<MarketNews> day) // 공개 뉴스와 캠페인 발생 기록 생성
+        private void Add(MarketNewsDefinition item, int tick, int tradingDay, List<MarketNews> day, MarketNewsReference predecessor = default) // 공개 뉴스와 캠페인 발생 기록 생성
         {
             var shock = item.ImpactMin == item.ImpactMax ? item.ImpactMin : item.ImpactMin + (item.ImpactMax - item.ImpactMin) * random.NextDouble(); // 고정 충격 또는 작성 범위 안의 난수
             var isTrue = item.Source == MarketNewsSource.Disclosure || (item.FixedTruth ?? truthRandom.NextDouble() < MarketNews.GetSourceProfile(item.Source).Reliability / 100d); // 공시·고정 진위 또는 출처별 확률을 적용
-            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide, isTrue)); // 공개 일정과 숨겨진 사실을 원본에 저장
+            var forecast = isTrue ? ReserveFollowUp(item.Id, tradingDay, tick) : default; // 실제로 발생한 이벤트에만 후속 결과 예약
+            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide, isTrue, tradingDay: tradingDay, followUpDay: forecast.Day, followUpTitle: forecast.Title, predecessor: predecessor)); // 기사 시각과 공개 가능한 예정일 저장
             occurrence.TryGetValue(item.Id, out var previous); // 해당 기사 ID의 이전 발생 횟수 조회
             occurrence[item.Id] = (previous.Count + 1, tradingDay); // 횟수와 최근 발생 날짜 저장
             if (item.Category == MarketNewsCategory.Macro) // 시장 위기 구분 확인
             {
                 lastCrisisDay = tradingDay; // 다른 시장 위기의 재발 제한 시작
             }
+        }
+
+        private (int Day, string Title) ReserveFollowUp(string id, int tradingDay, int tick) // 선행 기사의 공개일을 기준으로 결과 발표 예약
+        {
+            if (chains == null || !chains.TryGetValue(id, out var chain) || tradingDay + chain.DelayDays > TradingCampaign.TradingDayLimit) // 연속 규칙과 캠페인 종료일 검증
+            {
+                return default; // 이 기사에는 알려 줄 다음 일정이 없음
+            }
+            var dueDay = tradingDay + chain.DelayDays; // 선행 기사 이후의 실제 거래일 수 적용
+            if (!pendingResults.TryGetValue(dueDay, out var results)) // 같은 날짜의 다른 예약이 있는지 확인
+            {
+                results = new List<(MarketNewsDefinition, int, MarketNewsReference)>(); // 새로운 날짜의 결과 발표 목록 생성
+                pendingResults.Add(dueDay, results); // 공개할 다음 거래일 등록
+            }
+            var outcome = truthRandom.NextDouble() < chain.PositiveProbability ? chain.Positive : chain.Negative; // 확률에 따른 비공개 결과 결정
+            results.Add((outcome, chain.PublishedTick, new MarketNewsReference(id, tradingDay, tick))); // 예정 날짜와 시각까지 후속 발표 비공개
+            return (dueDay, chain.ForecastTitle); // 결과를 밝히지 않는 일정 제목과 날짜를 표시
         }
     }
 }
