@@ -105,6 +105,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             PrepareMusic(); // 효과음과 독립된 음악 출력과 설정 준비
             BuildDisplaySettings(full); // 양쪽 화면의 색각과 배율 설정 추가
             BuildEndingOverlay(full); // 최종 정산의 일러스트와 에필로그 카드 구성
+            BuildFirstLaunchNotice(full); // 처음 실행하는 사용자의 게임 안내 표시
         }
 
         private void OnEnable() // 대시보드 표시와 실시간 시세 연결
@@ -157,7 +158,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void Update() // 방 이동과 종목의 키보드 조작
         {
-            if (HandleEndingInput() || HandleDisplayInput() || HandleSaveInput()) // 엔딩과 전역 설정 및 저장 모달의 입력 우선 처리
+            if (HandleFirstLaunchInput() || HandleEndingInput() || HandleDisplayInput() || HandleSaveInput()) // 첫 안내·엔딩과 전역 창의 모달 입력 우선 처리
             {
                 return; // 숨겨진 방과 투자 화면의 키 입력 중복 방지
             }
