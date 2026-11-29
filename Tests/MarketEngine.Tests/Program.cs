@@ -20,6 +20,7 @@ internal static class Program // 검증 실행 진입점
         MarketNewsTimelineChecks.Run(); // 전체 거래일의 뉴스 데이터와 대상·공개 시각 검증
         TradingCampaignChecks.Run(); // 거래일 반복과 일일 정산 검증
         CampaignClockChecks.Run(); // 생활 시각과 시장 틱 연결 검증
+        RoomRoutineChecks.Run(); // 우편·식사·신문과 당일 생활비 재정산 검증
         StockCatalogChecks.Run(); // 여섯 종목의 해금과 가격 규칙 검증
         ReservedOrderChecks.Run(); // 예약 주문의 자금·수량·개장 체결 검증
         PortfolioChecks.Run(); // 포트폴리오의 평가액과 거래 이력 검증

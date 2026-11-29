@@ -13,20 +13,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public MarketAccount Account => Campaign.Account; // 날짜 변경 후에도 유지되는 플레이어 계좌 조회
         internal bool ShowNewsReliability => Account.CanSeeNewsReliability; // 캠페인 C등급부터 뉴스 신뢰도 수치 제공
 
-        internal void WaitMinutes(int minutes) // 행동 시간과 같은 프레임의 중복 경과 방지
-        {
-            if (Campaign.AdvanceMinutes(minutes)) // 실제로 행동 시간이 흘렀는지 확인
-            {
-                previousFrameTime = Time.unscaledTimeAsDouble; // 행동 직전의 실제 프레임 시간 제외
-            }
-        }
+        internal void WaitMinutes(int minutes) => RunRoomAction(() => Campaign.AdvanceMinutes(minutes)); // 대기로 생활 및 장중 시각 진행
 
-        internal void Sleep() // 정상 취침의 다음 날 개장 시각 설정
+        internal void Sleep() => RunRoomAction(Campaign.TrySleep); // 정상 취침 후 다음 거래일 09:00
+
+        internal bool RunRoomAction(System.Func<bool> action) // 행동 시간과 같은 프레임의 중복 경과 방지
         {
-            if (Campaign.TrySleep()) // 실제로 다음 거래일이 열렸는지 확인
+            if (!action()) // 실제로 성공한 행동인지 확인
             {
-                previousFrameTime = Time.unscaledTimeAsDouble; // 저녁에 흐른 실시간을 새 장중 틱에서 제외
+                return false; // 실패한 조작의 프레임 기준 유지
             }
+            previousFrameTime = Time.unscaledTimeAsDouble; // 행동 이전의 현실 시간을 다음 시장 틱에서 제외
+            return true; // 행동과 시계 진행 성공
         }
 
         private void OnEnable() // 씬 활성화 시 시간 기준 설정

@@ -32,7 +32,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Complete // 마지막 거래일 정산 완료
     }
 
-    public sealed class TradingCampaign // 캠페인의 생활 시간과 시장 및 상환 진행
+    public sealed partial class TradingCampaign // 캠페인의 생활 시간과 시장 및 상환 진행
     {
         public const int TradingDayLimit = 252; // 시작 채무 상환까지 허용하는 최대 거래일
         public const int TradingDaysPerMonth = 21; // 이자 회계에 사용하는 한 달의 거래일 수
@@ -90,6 +90,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             DebtBalance = startingDebt > 0L ? startingDebt : throw new ArgumentOutOfRangeException(nameof(startingDebt)); // 양수인 시작 채무 원금 설정
             Account = new MarketAccount(Engine, startingCash); // 첫 거래일의 설정 현금으로 계좌 생성
             previousClosingValue = Account.GetAccountValue(); // 첫 정산의 기준 자산 저장
+            InitializeRoomMail(); // 시작 서류와 첫 달 이자 고지서 배달
             Engine.Ticked += OnMarketTick; // 마지막 틱의 정산과 화면 갱신 연결
         }
 
@@ -154,6 +155,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 RegisterOverdueInterest(); // 같은 달 연체를 한 번 기록
             }
+            BeginRoomDay(); // 방 행동 초기화와 해당 날짜의 일정 우편 배달
             Account.FillOpeningReservations(); // 첫 틱이나 늦잠 시세보다 먼저 시가로 예약 체결
             if (lateWake) // 자정 강제 취침 이후의 늦잠 확인
             {
@@ -262,6 +264,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 interestMissed = true; // 이번 고지서의 연체 처리 표시
                 ConsecutiveOverdue++; // 다음 달 이자 가산에 쓸 연속 연체 수
+                roomMail.Add(new RoomMail(RoomMailKind.OverdueNotice, TradingDay, InterestDueTradingDay, MonthlyInterest)); // 해당 이자와 기한을 담은 독촉장 배달
             }
         }
 
@@ -271,11 +274,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 livingMinute = MarketEngine.ClosingMinute; // 마지막 10분봉에서 저녁 시각으로 연결
                 var marketChange = Account.TotalValue - previousClosingValue + principalDuringTrading; // 장중 상환 영향을 제외한 순수 시장 손익
-                var livingCost = Account.TryDebit(DailyLivingCost) ? DailyLivingCost : 0L; // 보유 현금으로 생활비 차감 시도
+                var amountDue = EffectiveLivingCost; // 해당 날짜의 식사 효과를 반영한 생활비
+                var livingCost = Account.TryDebit(amountDue) ? amountDue : 0L; // 보유 현금으로 생활비 차감 시도
                 LivingCostMissedStreak = livingCost == 0 ? LivingCostMissedStreak + 1 : 0; // 생활비의 연속 미납 여부 갱신
                 previousClosingValue = Account.GetAccountValue(); // 비용 차감 이후 종가 기준 자산 저장
                 LastSettlement = new DailySettlement(TradingDay, marketChange, livingCost, 0L, previousClosingValue, principalPaid: principalDuringTrading); // 장중 원금 상환과 당일 정산 기록
                 principalDuringTrading = 0L; // 다음 거래일의 분리된 원금 상환 기록 시작
+                CaptureRoomMarketSummary(); // 다음 신문을 위한 종목별 시가와 종가 집계
                 EvaluateClosingOutcome(); // 보호 기간과 실패 상태를 마지막 평가액으로 검사
             }
             Changed?.Invoke(); // 시세와 정산이 반영된 화면 상태 알림

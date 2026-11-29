@@ -23,6 +23,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private Button roomPanelSource; // 닫은 뒤 돌아갈 원래 소품
         private Func<string> roomPanelText; // 공통 시계에 맞춘 행동 설명
         private Action roomPanelConfirm; // 현재 선택한 확인 동작
+        private Func<bool> roomPanelCanConfirm; // 현재 시각과 소지품을 기준으로 확인할 실행 조건
         private Text roomObjectHint; // 포인터 또는 키보드의 소품 이름과 시간
 
         private void BuildRoomObjects(RectTransform artwork) // 원본 스프라이트에 방 행동 연결
@@ -30,10 +31,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomMonitor = BindRoomObject(artwork, "Workstation/desk-monitor", () => "모니터 · 투자 화면 · 0분", source => ShowRoom(false, source)); // 모니터에서 투자 화면 진입
             BindRoomObject(artwork, "Bed/bed-bed-frame", () => "침대 · 취침 · 15:30 이후", OpenRoomBed); // 침대에서 취침 안내
             roomDoor = BindRoomObject(artwork, "Entry/entry-door", () => "방문 · 외출 · 왕복 60분 + 장소별 시간", OpenRoomDoor); // 현관에서 외출 정보 표시
-            BindRoomObject(artwork, "Entry/entry-mailbox", () => "우편함 · 우편 확인 · 10분", OpenRoomMailbox); // 현관 우편함 클릭 연결
-            BindRoomObject(artwork, "Workstation/desk-newspaper", () => "신문 · 시장 정보 · 20분", OpenRoomNewspaper); // 책상 위 신문 클릭 연결
-            BindRoomObject(artwork, "Entry/entry-fridge", () => "냉장고 · 식사 · 20분", OpenRoomFridge); // 냉장고의 식사 안내 연결
-            BindRoomObject(artwork, "Bed/details-phone", () => "휴대폰 · 알림 확인 · 10분", OpenRoomPhone); // 휴대폰의 주요 알림 연결
+            BindRoomObject(artwork, "Entry/entry-mailbox", () => "우편함 · " + RoomActionTiming(TradingCampaign.MailReadMinutes), OpenRoomMailbox); // 현관 우편함 클릭 연결
+            BindRoomObject(artwork, "Workstation/desk-newspaper", () => "신문 · " + RoomActionTiming(TradingCampaign.NewspaperMinutes), OpenRoomNewspaper); // 책상 위 신문 클릭 연결
+            BindRoomObject(artwork, "Entry/entry-fridge", () => "냉장고 · " + RoomActionTiming(TradingCampaign.MealMinutes), OpenRoomFridge); // 냉장고의 식사 안내 연결
+            BindRoomObject(artwork, "Bed/details-phone", () => "휴대폰 · " + RoomActionTiming(TradingCampaign.PhoneMinutes), OpenRoomPhone); // 휴대폰의 주요 알림 연결
             BindRoomObject(artwork, "Workstation/desk-desk", () => "책상 · 거래 일지와 통계 · 0분", OpenRoomDesk); // 책상에서 거래 기록 조회
             BindRoomObject(artwork, "Wall/bed-window", () => "창문 · 현재 시각 · 0분", OpenRoomWindow); // 창문에서 현재 시각 확인
             BindRoomObject(artwork, "Wall/wall-calendar", () => "달력 · 일정 확인 · 0분", OpenRoomCalendar); // 달력에서 거래 일정 확인
@@ -92,14 +93,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelClose = OrderButton(card, "Close room action", "닫기", 30, 337, 150, 45, Row, CloseRoomPanel); // 이전 방 위치에 돌아가는 버튼
             roomPanelAction = OrderButton(card, "Confirm room action", "", 362, 337, 268, 45, ActiveRow, () => roomPanelConfirm?.Invoke()); // 소품에 연결한 행동 실행
             roomPanelActionLabel = roomPanelAction.GetComponentInChildren<Text>(); // 행동에 맞춰 바뀌는 확인 문구
+            BuildRoomMailPaging(card); // 이전과 다음 문서 버튼 배치
             roomPanel.gameObject.SetActive(false); // 오브젝트가 선택되기 전 대화창 숨김
         }
 
-        private void OpenRoomPanel(Button source, string title, Func<string> body, string actionLabel = null, Action action = null) // 클릭한 위치와 함께 방 행동 패널 열기
+        private void OpenRoomPanel(Button source, string title, Func<string> body, string actionLabel = null, Action action = null, Func<bool> canConfirm = null) // 클릭한 위치와 함께 방 행동 패널 열기
         {
             roomPanelSource = source; // 닫을 때 되돌릴 방 소품 저장
             roomPanelText = body; // 패널 본문의 실시간 계산 함수 저장
             roomPanelConfirm = action; // 확인 버튼의 현재 행동 연결
+            roomPanelCanConfirm = canConfirm; // 게임 진행과 함께 갱신할 실행 조건
+            roomMailPanelOpen = false; // 새 패널은 우편 탐색 조작 초기화
             roomPanelTitle.text = title; // 선택한 방 행동 제목 적용
             roomPanelActionLabel.text = actionLabel ?? string.Empty; // 행동 버튼의 표시 문구 적용
             roomPanelAction.gameObject.SetActive(action != null); // 정보만 제공하는 패널의 확인 버튼 숨김
@@ -107,7 +111,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomControlsInput.interactable = false; // 배경 소품의 키보드 조작 제한
             roomControlsInput.blocksRaycasts = false; // 패널 아래 방 입력 잠금
             roomPanel.gameObject.SetActive(true); // 설명과 닫기 버튼 표시
-            roomPanelBody.text = body(); // 열리는 시점의 실제 행동 상태 표시
+            RefreshRoomPanel(); // 열리는 시점의 실제 행동 상태 표시
             EventSystem.current?.SetSelectedGameObject(roomPanelClose.gameObject); // 시간 소모 행동의 안전한 시작 위치
         }
 
@@ -120,6 +124,24 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomPanelSource = null; // 닫힌 패널의 원래 선택 해제
             roomPanelText = null; // 닫힌 패널의 본문 계산 정지
             roomPanelConfirm = null; // 숨겨진 패널의 행동 연결 정리
+            roomPanelCanConfirm = null; // 종료된 방 행동의 검증 조건 제거
+            roomMailPanelOpen = false; // 우편 이전과 다음 버튼의 표시 상태 해제
+        }
+
+        private void RefreshRoomPanel() // 화면의 행동 안내와 현재 조건 갱신
+        {
+            if (roomPanelText == null) // 열려 있는 방 패널이 없는 상태 확인
+            {
+                return; // 대화창이 닫힌 동안 갱신 생략
+            }
+            roomPanelBody.text = roomPanelText(); // 최신 거래 시각과 현재 상태로 행동 안내 갱신
+            roomPanelAction.interactable = roomPanelCanConfirm?.Invoke() ?? true; // 지금 할 수 있는 행동에만 확인 입력 허용
+            var input = EventSystem.current; // 행동 결과 화면의 현재 선택 위치
+            if (!roomPanelAction.IsInteractable() && input?.currentSelectedGameObject == roomPanelAction.gameObject) // 행동이 끝나 비활성화된 선택 버튼 확인
+            {
+                input.SetSelectedGameObject(roomPanelClose.gameObject); // 다시 조작할 수 있는 닫기 버튼 선택
+            }
+            RefreshRoomMailPaging(); // 현재 열린 화면에 맞는 우편 탐색 조작 갱신
         }
 
         private void HandleRoomInput() // 방 조작과 모달 닫기의 공통 키 입력
@@ -167,27 +189,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomObjectHint.text = selected != null && roomObjectHints.TryGetValue(selected, out var hint) ? hint() : string.Empty; // 선택한 오브젝트의 이름과 소요 시간
         }
 
-        private void OpenRoomBed(Button source) // 폐장 후에만 가능한 취침 확인
-        {
-            var canSleep = campaign.Phase == TradingPhase.Evening; // 현재 저녁 생활 상태 검사
-            OpenRoomPanel(source, "침대", () => canSleep ? "하루를 마치고 다음 거래일 09:00에 일어납니다." : "취침 가능 시각은 15:30 이후입니다.", "취침", canSleep ? SleepFromRoomPanel : (Action)null); // 취침 확인과 다음 거래일 개장 연결
-        }
-
-        private void SleepFromRoomPanel() // 확인 창을 닫고 수동 취침
-        {
-            CloseRoomPanel(); // 방에 키보드 포커스 복귀
-            marketSession.Sleep(); // 다음 거래일 09시 개장
-        }
-
         private void OpenRoomDoor(Button source) => OpenRoomPanel(source, "외출", () => "외출에는 왕복 60분과 장소별 체류 시간이 듭니다."); // 외출 진입 소품과 시간 안내
-
-        private void OpenRoomMailbox(Button source) => OpenRoomPanel(source, "우편함", () => "이자 고지서와 독촉장을 확인하는 곳입니다.\n우편 확인 · 10분"); // 우편함 진입 위치와 예상 소요 시간
-
-        private void OpenRoomNewspaper(Button source) => OpenRoomPanel(source, "신문", () => "전일 시장 요약과 오늘의 예정 정보를 확인하는 곳입니다.\n신문 열람 · 20분"); // 신문 진입 위치와 예상 소요 시간
-
-        private void OpenRoomFridge(Button source) => OpenRoomPanel(source, "냉장고", () => "식료품으로 식사하면 당일 생활비가 5,000원 줄어듭니다.\n식사 · 20분"); // 식사 진입 위치와 예상 소요 시간
-
-        private void OpenRoomPhone(Button source) => OpenRoomPanel(source, "휴대폰", SettlementInterestText); // 휴대폰에서 현재 이자 알림 확인
 
         private void OpenRoomDesk(Button source) // 방 책상에서 통계와 거래 일지 열기
         {
@@ -203,6 +205,5 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void OpenRoomWindow(Button source) => OpenRoomPanel(source, "창문", () => $"{campaign.TradingDay}거래일 · {TimeText(campaign.TimeOfDay)} · {PhaseText(campaign.Phase)}"); // 현재 날짜와 시간대 표시
 
-        private void OpenRoomCalendar(Button source) => OpenRoomPanel(source, "달력", () => $"{campaign.Month}개월차 · {campaign.DayOfMonth}거래일\n{SettlementInterestText()}"); // 월별 진행과 이자 상태 표시
     }
 }

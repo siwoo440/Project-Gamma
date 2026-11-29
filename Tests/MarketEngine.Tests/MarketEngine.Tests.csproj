@@ -15,6 +15,7 @@
     <Compile Include="../../Assets/Scripts/MarketNewsData.Chains.cs" /> <!-- 연속 이벤트의 CSV 변환 데이터 검증 -->
     <Compile Include="../../Assets/Scripts/MarketNewsTimeline.cs" /> <!-- 거래일별 뉴스 발생 규칙 소스 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 실제 거래일·정산 소스 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 실제 우편함·식사·생활 시간 소스 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 실제 캠페인의 결산 결과 소스 -->
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json;../../Assets/StreamingAssets/Data/event_chains.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스와 연속 이벤트 데이터 복사 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->

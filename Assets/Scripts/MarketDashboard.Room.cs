@@ -74,8 +74,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomDebt = RoomBalance("Room debt", "채무 잔액", 968, 458, CandlestickGraphic.Falling); // 채무 잔액 표시
             Block(roomContent, "Room footer", 0, 752, 1440, 58, RoomBar); // 방의 하단 상태바
             Block(roomContent, "Room footer line", 0, 752, 1440, 2, Border); // 방과 상태바 사이 경계선
-            roomInterest = Label(roomContent, "Room interest", "", 24, 758, 636, 42, 19, Foreground); // 실제 월 이자와 납부 상태 표시
-            roomWakeNotice = Label(roomContent, "Room wake notice", "", 663, 758, 340, 42, 17, RoomAmber); // 늦게 기상한 날의 시장 경과 안내
+            roomInterest = Label(roomContent, "Room interest", "", 24, 758, 565, 42, 19, Foreground); // 실제 월 이자와 납부 상태 표시
+            roomSummary = Label(roomContent, "Room day summary", "", 610, 758, 393, 25, 16, Foreground); // 자정까지 남은 시간과 우편 수
+            roomWakeNotice = Label(roomContent, "Room wake notice", "", 610, 780, 393, 23, 16, RoomAmber); // 늦게 기상한 날의 시장 경과 안내
             roomWait = OrderButton(roomContent, "Room wait", "30분 대기", 1015, 760, 175, 40, Row, () => marketSession.WaitMinutes(30)); // 방에서 행동 시간 진행
             roomRoutine = OrderButton(roomContent, "Room routine", "취침", 1204, 760, 222, 40, ActiveRow, () => OpenRoomBed(roomRoutine)); // 저녁 취침 후 다음 날 개장
         }
@@ -157,13 +158,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             roomMarketState.color = engine.IsOpen ? RoomBar : Foreground; // 상태 배경과 글자 대비 유지
             roomCash.text = Won(account.Cash); // 최신 계좌 현금 표시
             roomDebt.text = Won(campaign.DebtBalance); // 같은 캠페인의 채무 원금 표시
-            roomInterest.text = SettlementInterestText(); // 정산 화면과 일치하는 납부 안내
+            roomInterest.text = RoomInterestSummary(); // 정산 화면과 일치하는 납부 안내
             roomWakeNotice.text = campaign.LateWake ? "늦잠 · 개장 후 1시간 경과" : ""; // 자정 이후 늦게 기상한 안내
             roomWait.gameObject.SetActive(!campaign.IsComplete); // 마지막 정산 이후 행동 제한
-            if (roomPanelText != null) // 방 행동 창이 열린 상태 확인
-            {
-                roomPanelBody.text = roomPanelText(); // 최신 게임 시각과 계좌로 안내 갱신
-            }
+            RefreshRoomSummary(); // 남은 생활 시간과 새 우편 표시
+            RefreshRoomPanel(); // 열려 있는 방 행동의 실행 조건과 결과 갱신
             roomRoutine.gameObject.SetActive(campaign.Phase == TradingPhase.Evening); // 폐장 후 저녁에만 취침 표시
         }
     }

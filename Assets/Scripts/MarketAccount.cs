@@ -202,6 +202,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return true; // 현금 차감 성공
         }
 
+        internal void RefundLivingCost(long amount) // 당일 생활비의 식사 할인 차액 반환
+        {
+            Cash += amount; // 정산에서 이미 차감된 현금 일부 회복
+        }
+
         internal long GetAccountValue() // 주문과 정산에 사용하는 총평가액 계산
         {
             var value = Cash + ReservedCash; // 가용 현금과 예약 준비금의 합계

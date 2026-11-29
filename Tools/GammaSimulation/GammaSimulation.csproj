@@ -10,6 +10,7 @@
     <Compile Include="../../Assets/Scripts/MarketAccount*.cs" /> <!-- 주문과 계좌 및 강제 매도 -->
     <Compile Include="../../Assets/Scripts/MarketNews*.cs" /> <!-- 뉴스 규칙과 데이터 및 일정 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.cs" /> <!-- 거래일과 부채 정산 -->
+    <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 캠페인에 연결된 방과 생활비 기록 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 게임과 동일한 결산 -->
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 실행 파일의 게임 데이터 사본 -->
     <None Include="../../Assets/StreamingAssets/Data/event_chains.json" Condition="Exists('../../Assets/StreamingAssets/Data/event_chains.json')" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 배포 데이터가 있는 경우 연속 이벤트 연결 -->
