@@ -11,19 +11,21 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private const int RecentHistoryLimit = 20; // 재추첨 가중치에 반영하는 최근 기사 수
         private const int CrisisCooldownDays = 20; // 캠페인 시장 위기의 공통 재발 제한
         private readonly Random random; // 가격 난수에서 분리한 뉴스 발생 난수
+        private readonly Random truthRandom; // 기사 발생과 독립된 진위·정정 난수
         private readonly IReadOnlyList<MarketNewsDefinition> definitions; // 검증한 뉴스·이벤트 정의
         private readonly List<IReadOnlyList<MarketNews>> schedules = new List<IReadOnlyList<MarketNews>>(); // 재생성하지 않는 거래일별 전체 공개 일정
         private readonly Dictionary<string, (int Count, int LastTradingDay)> occurrence = new Dictionary<string, (int, int)>(); // ID별 발생 횟수와 마지막 거래일
         private readonly Queue<string> recentIds = new Queue<string>(); // 최근 기사 ID와 재추첨 기록
         private int lastCrisisDay; // 이전 시장 위기가 발생한 거래일
 
-        internal MarketNewsTimeline(int seed, IReadOnlyList<MarketNewsDefinition> definitions) : this(new Random(seed ^ 0x45D2AB17), definitions) // 시장 시드에서 뉴스 전용 난수 생성
+        internal MarketNewsTimeline(int seed, IReadOnlyList<MarketNewsDefinition> definitions) : this(new Random(seed ^ 0x45D2AB17), definitions, new Random(seed ^ 0x28716FC3)) // 발생과 진위에 서로 다른 시드 배정
         {
         }
 
-        internal MarketNewsTimeline(Random random, IReadOnlyList<MarketNewsDefinition> definitions) // 시드 재현 또는 확률 테스트용 난수 연결
+        internal MarketNewsTimeline(Random random, IReadOnlyList<MarketNewsDefinition> definitions, Random truthRandom = null) // 시드 재현 또는 확률 테스트용 난수 연결
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 뉴스 발생 난수 저장
+            this.truthRandom = truthRandom ?? new Random(0); // 명시하지 않은 테스트에서도 진위를 동일하게 재현
             this.definitions = definitions ?? throw new ArgumentNullException(nameof(definitions)); // 본문과 발생 조건 저장
         }
 
@@ -67,7 +69,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 }
             }
 
-            var ordered = day.OrderBy(item => item.PublishedTick).ToArray(); // 실제 공개 순서로 일정 정렬
+            var ordered = day.OrderBy(item => item.PublishedTick).ToArray(); // 일반 뉴스의 발생 이력에 사용할 순서
             foreach (var item in ordered) // 시간순으로 최근 기록 갱신
             {
                 recentIds.Enqueue(item.Id); // 당일 공개 기사 ID를 최신 기록에 추가
@@ -76,7 +78,17 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     recentIds.Dequeue(); // 가장 오래된 기사 기록 제외
                 }
             }
-            return Array.AsReadOnly(ordered); // 실제 시장 엔진에 건넬 변경 불가 일정
+            foreach (var item in ordered) // 원본 발생 제한과 별도로 거짓 정보의 확인 기사 처리
+            {
+                if (!item.IsTrue) // 실제로 거짓인 원본 한 건마다 확인
+                {
+                    var latestDelay = Math.Min(6, MarketEngine.TicksPerSession - 1 - item.PublishedTick); // 확인 기사 충격을 폐장 전까지 적용할 가용 시간
+                    var delay = truthRandom.Next(latestDelay) + 1; // 공개 이후 1~6틱 중 확인할 시점
+                    var multiplier = 1.2d + truthRandom.NextDouble() * 0.3d; // 원충격에 적용할 역방향 120~150% 배율
+                    day.Add(item.CreateCorrection(item.PublishedTick + delay, multiplier)); // 일반 기사 다음에 공개할 정정 일정 추가
+                }
+            }
+            return Array.AsReadOnly(day.OrderBy(item => item.PublishedTick).ToArray()); // 원본과 정정을 함께 시간순 공개
         }
 
         private static bool IsScheduledFor(MarketNewsDefinition item, int tradingDay) // 고정 이벤트와 월별 실적 발표 날짜 확인
@@ -160,7 +172,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void Add(MarketNewsDefinition item, int tick, int tradingDay, List<MarketNews> day) // 공개 뉴스와 캠페인 발생 기록 생성
         {
             var shock = item.ImpactMin == item.ImpactMax ? item.ImpactMin : item.ImpactMin + (item.ImpactMax - item.ImpactMin) * random.NextDouble(); // 고정 충격 또는 작성 범위 안의 난수
-            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide)); // 대상과 시각이 확정된 뉴스 발행 예약
+            var isTrue = item.Source == MarketNewsSource.Disclosure || (item.FixedTruth ?? truthRandom.NextDouble() < MarketNews.GetSourceProfile(item.Source).Reliability / 100d); // 공시·고정 진위 또는 출처별 확률을 적용
+            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide, isTrue)); // 공개 일정과 숨겨진 사실을 원본에 저장
             occurrence.TryGetValue(item.Id, out var previous); // 해당 기사 ID의 이전 발생 횟수 조회
             occurrence[item.Id] = (previous.Count + 1, tradingDay); // 횟수와 최근 발생 날짜 저장
             if (item.Category == MarketNewsCategory.Macro) // 시장 위기 구분 확인

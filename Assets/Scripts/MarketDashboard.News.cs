@@ -76,7 +76,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             for (var slot = 0; slot < Mathf.Min(items.Count, HeadlineCount); slot++) // 표시된 뉴스의 신뢰도 갱신
             {
                 var item = items[items.Count - 1 - slot]; // 기사 버튼에 연결된 뉴스
-                newsSources[slot].text = marketSession.ShowNewsReliability ? $"{item.SourceName} · {item.ReliabilityPercent}%" : item.SourceName; // 해금 정책에 따른 신뢰도 표시
+                var source = item.IsCorrection ? "확인 공시" : item.SourceName; // 사실무근으로 확인한 공식 기사의 출처 구분
+                newsSources[slot].text = marketSession.ShowNewsReliability ? $"{source} · {item.ReliabilityPercent}%" : source; // 해금 정책에 따른 신뢰도 표시
                 newsTiming[slot].text = NewsTimingText(item); // 최신 시장 틱에 맞춘 공개 이후 가격 반영 상태
             }
         }

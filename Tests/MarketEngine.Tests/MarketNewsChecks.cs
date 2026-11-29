@@ -1,4 +1,5 @@
 using System; // 뉴스 시나리오와 검증 실패 예외
+using System.Linq; // 일반 기사와 확인 기사 공개를 따로 비교
 using ProjectGamma.Market; // 시장 엔진과 뉴스 모델
 
 internal static class MarketNewsChecks // 뉴스 기능 검증 묶음
@@ -124,9 +125,10 @@ internal static class MarketNewsChecks // 뉴스 기능 검증 묶음
             if (published < expected.Length && tick == expected[published]) // 예정된 뉴스의 발행 시점 확인
             {
                 published++; // 현재까지 발행된 뉴스 수 갱신
-                Require(market.PublishedNews.Count == published && market.PublishedNews[published - 1].PublishedTime == market.MarketTime, "프로토타입 뉴스 발행 시각 불일치"); // 뉴스 시각과 시장 틱의 일치 확인
+                var original = market.PublishedNews.Where(item => !item.IsCorrection).ToArray(); // 튜토리얼 고정 기사만 확인
+                Require(original.Length == published && original[published - 1].PublishedTime == market.MarketTime, "프로토타입 뉴스 발행 시각 불일치"); // 뉴스 시각과 시장 틱의 일치 확인
             }
-            Require(market.PublishedNews.Count == published, "프로토타입 뉴스 발행 누락 또는 중복"); // 예정된 시각에만 뉴스 추가 확인
+            Require(market.PublishedNews.Count(item => !item.IsCorrection) == published, "프로토타입 뉴스 발행 누락 또는 중복"); // 예정 시각의 원본 기사는 확인 뉴스와 분리
         }
     }
 

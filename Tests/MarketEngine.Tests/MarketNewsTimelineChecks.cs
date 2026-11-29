@@ -12,13 +12,15 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
         CheckProbabilityAndRecurrenceLimits(); // 확률 경계와 중복 제한 검증
         CheckCampaignSchedule(); // 실제 데이터의 거래일별 일정 검증
         CheckMarketPublication(); // 다음 거래일의 공개와 종목별 시세 연결 검증
-        Console.WriteLine("뉴스·이벤트 데이터 및 일정 검증 5개 통과"); // 검증 실행 결과
+        CheckCorrectionAfterFalseNews(); // 거짓 보도와 확인 뉴스의 가격 역전 검증
+        CheckTruthProbabilityAndLateCorrection(); // 출처별 확률과 폐장 직전 정정 검증
+        Console.WriteLine("뉴스·이벤트 데이터 및 일정 검증 7개 통과"); // 검증 실행 결과
     }
 
     private static void CheckImportedTargetsAndTimes() // 지정 시각과 대상 일치 확인
     {
         const string news = "[{\"id\":\"N1\",\"headline\":\"공급 계약\",\"body\":\"계약 체결. 공급 시작.\",\"source\":\"Disclosure\",\"targets\":[\"DBEN\"],\"impactMin\":0.05,\"impactMax\":0.05,\"category\":\"scripted\",\"tradingDay\":2,\"publishedTick\":3}]"; // 동보에너지 09시 30분 공시
-        const string events = "[{\"id\":\"E1\",\"name\":\"업종 발표\",\"source\":\"EconomyArticle\",\"targets\":[\"semiconductor\"],\"impactMin\":-0.08,\"impactMax\":-0.08,\"category\":\"scripted\",\"tradingDay\":2,\"publishedTick\":9,\"delayTicks\":3},{\"id\":\"E2\",\"name\":\"시장 발표\",\"source\":\"Disclosure\",\"targets\":[\"ALL\"],\"impactMin\":-0.05,\"impactMax\":-0.05,\"category\":\"scripted\",\"tradingDay\":2,\"publishedTick\":15}]"; // 반도체 10시 30분과 시장 11시 30분
+        const string events = "[{\"id\":\"E1\",\"name\":\"업종 발표\",\"source\":\"EconomyArticle\",\"isTrue\":true,\"targets\":[\"semiconductor\"],\"impactMin\":-0.08,\"impactMax\":-0.08,\"category\":\"scripted\",\"tradingDay\":2,\"publishedTick\":9,\"delayTicks\":3},{\"id\":\"E2\",\"name\":\"시장 발표\",\"source\":\"Disclosure\",\"targets\":[\"ALL\"],\"impactMin\":-0.05,\"impactMax\":-0.05,\"category\":\"scripted\",\"tradingDay\":2,\"publishedTick\":15}]"; // 반도체 10시 30분과 시장 11시 30분
         var timeline = new MarketNewsTimeline(42, MarketNewsData.Parse(news, events)); // 근무일별 검증 일정
         Require(timeline.CreateSchedule(1).Count == 0, "다른 거래일의 지정 일정 노출"); // 날짜가 일치할 때만 후보 추가 확인
         var day = timeline.CreateSchedule(2); // 지정 기사 세 건의 공개일
@@ -61,16 +63,17 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
         var data = MarketNewsData.LoadDefault(); // 빌드에서 복사한 뉴스와 이벤트 JSON
         var first = new MarketNewsTimeline(42, data); // 기준 뉴스 전용 시드
         var second = new MarketNewsTimeline(42, MarketNewsData.LoadDefault()); // 별도로 불러온 데이터와 같은 시드의 대조 캠페인
-        Require(first.CreateSchedule(1).Select(item => item.PublishedTick).SequenceEqual(new[] { 3, 9, 15, 22, 28 }), "첫날 다섯 기사 시각 변경"); // 기존 프로토타입 시각 보존 확인
+        Require(first.CreateSchedule(1).Where(item => !item.IsCorrection).Select(item => item.PublishedTick).SequenceEqual(new[] { 3, 9, 15, 22, 28 }), "첫날 다섯 기사 시각 변경"); // 확인 뉴스와 기존 원본의 시각 구분
         var fixedEvents = 0; // 캠페인에 예약된 성과 발표 횟수
         var crisisDays = new List<int>(); // 지정한 위기 거래일 목록
         for (var tradingDay = 2; tradingDay <= TradingCampaign.TradingDayLimit; tradingDay++) // 첫날 이후 모든 거래일 확인
         {
-            var day = first.CreateSchedule(tradingDay); // 해당 거래일의 전체 일정
+            var schedule = first.CreateSchedule(tradingDay); // 해당 거래일의 정정을 포함한 전체 일정
             var other = second.CreateSchedule(tradingDay); // 독립 난수로 생성한 같은 날짜 일정
-            Require(day.SequenceEqual(other), "시드별 데이터 일정 재현 실패"); // 개별 제목과 공개 시각, 대상, 충격 재현 확인
+            Require(schedule.SequenceEqual(other), "시드별 데이터 일정 재현 실패"); // 원본과 정정의 진위 및 영향까지 재현 확인
+            var day = schedule.Where(item => !item.IsCorrection).ToArray(); // 일반 뉴스에만 적용되는 발생 규칙 검사
             Require(day.Count(item => item.Id.StartsWith("DAILY_", StringComparison.Ordinal)) is >= 1 and <= 2, $"{tradingDay}거래일 시장 이벤트 수 불일치"); // 일별 예정 이벤트 수 확인
-            for (var index = 0; index < day.Count; index++) // 각 일정의 시각과 적용 대상 확인
+            for (var index = 0; index < day.Length; index++) // 각 일정의 시각과 적용 대상 확인
             {
                 var item = day[index]; // 현재 검사할 뉴스 항목
                 Require(item.PublishedTick + item.ImpactTicks <= MarketEngine.TicksPerSession, "폐장 뒤까지 남는 충격"); // 당일 가격에 반영 가능한 기간 확인
@@ -89,6 +92,34 @@ internal static class MarketNewsTimelineChecks // 뉴스와 이벤트 데이터�
         }
         Require(fixedEvents == TradingCampaign.TradingDayLimit / TradingCampaign.TradingDaysPerMonth, "캠페인 월별 성과 발표 누락 또는 중복"); // 캠페인의 모든 달별 성과 발표 보장
         Require(crisisDays.SequenceEqual(new[] { 48, 133 }), "3개월차·7개월차 위기 일정 누락"); // 계획된 시장 위기 발생일 확인
+    }
+
+    private static void CheckCorrectionAfterFalseNews() // 확인 뉴스가 실제 시세 방향을 뒤집는지 확인
+    {
+        const string news = "[{\"id\":\"TEST_FALSE\",\"headline\":\"생산 설비 중단 소문\",\"source\":\"Community\",\"isTrue\":false,\"targets\":[\"DBEN\"],\"impactMin\":-0.10,\"impactMax\":-0.10,\"category\":\"scripted\",\"tradingDay\":1,\"publishedTick\":3}]"; // 실제 하락 충격을 갖는 거짓 원본
+        var timeline = new MarketNewsTimeline(new FixedRandom(0d), MarketNewsData.Parse(news, "[]"), new FixedRandom(0.5d)); // 확인을 한 틱 뒤 고정하고 역충격을 135%로 재현
+        var market = new MarketEngine(new FixedRandom(0d), newsTimeline: timeline); // 기본 주가 변동을 없앤 정정 실험
+        market.AdvanceGameMinutes(30); // 09시 30분 최초 보도 공개
+        var original = market.PublishedNews.Single(); // 아직 확인되지 않은 단일 기사
+        Require(!original.IsCorrection && !original.IsTrue && original.ReportedDirection == -1 && market.Quotes[0].Price == 35000, "원본 보도 시점의 가격 또는 진위 구분 불일치"); // 공개와 최초 하락의 분리 확인
+        market.AdvanceGameMinutes(10); // 첫 하락과 확인 공시 공개
+        var corrected = market.PublishedNews.Last(); // 원본을 가리키는 정정 결과
+        Require(corrected.IsCorrection && corrected.IsTrue && corrected.CorrectionOfId == original.Id && corrected.CorrectionOfTick == 3 && corrected.Source == MarketNewsSource.Disclosure && corrected.ImpactSource == MarketNewsSource.Community, "정정 뉴스의 원본·공식 출처·민감도 불일치"); // 같은 대상과 원본의 민감도로 반전 확인
+        Require(corrected.PublishedTick == 4 && corrected.GetReturnAt(4) == 0d && Math.Abs(corrected.GetReturnAt(5) - 0.135d) < 1e-10d && market.Quotes[0].Price == 33600, "정정 공개와 실제 역방향 충격의 시각 또는 배율 오류"); // 첫 시장 하락과 정확한 135% 역방향 충격 비교
+        market.AdvanceGameMinutes(10); // 정정 기사의 실제 반전 적용
+        Require(market.Quotes[0].Price > 35000 && market.Quotes[1].Price == 25000, "확인 기사로 대상 종목의 가격이 반전되지 않음"); // 실제 가격이 대상 종목에서만 반등하는지 확인
+    }
+
+    private static void CheckTruthProbabilityAndLateCorrection() // 출처별 진위 확률과 장 마감 직전 반전 슬롯 검증
+    {
+        const string news = "[{\"id\":\"LAST_RUMOR\",\"headline\":\"폐장 직전 보도\",\"source\":\"BreakingReport\",\"targets\":[\"DBEN\"],\"impactMin\":0.10,\"impactMax\":0.10,\"category\":\"scripted\",\"tradingDay\":1,\"publishedTick\":37,\"delayTicks\":1}]"; // 확인을 위해 1틱이 남은 뉴스
+        var data = MarketNewsData.Parse(news, "[]"); // 동일 보도 내용으로 진위 난수만 비교
+        var confirmed = new MarketNewsTimeline(new FixedRandom(0d), data, new FixedRandom(0.6499d)).CreateSchedule(1); // 속보 65% 기준의 바로 아래 값
+        var corrected = new MarketNewsTimeline(new FixedRandom(0d), data, new FixedRandom(0.65d)).CreateSchedule(1); // 속보 65% 기준과 일치하는 값
+        Require(confirmed.Count == 1 && confirmed[0].IsTrue && corrected.Count == 2 && !corrected[0].IsTrue && corrected[1].LastImpactTick == MarketEngine.TicksPerSession && corrected[1].ReportedDirection == -1, "출처 확률의 경계 또는 마지막 정정 충격 시각 오류"); // 참은 확인 기사 없음, 거짓은 폐장까지 반영되는지 검사
+        var errors = new List<string>(); // 작성 규칙 진단 수집
+        var invalid = news.Replace("BreakingReport", "Disclosure", StringComparison.Ordinal).Replace("\"delayTicks\":1", "\"delayTicks\":1,\"isTrue\":false", StringComparison.Ordinal); // 출처 정책을 위반하도록 만든 공시
+        Require(MarketNewsData.Parse(invalid, "[]", errors.Add).Count == 0 && errors.Count == 1, "공식 공시에 거짓 정보 설정 허용"); // 공시의 항상 참 정책 유지 확인
     }
 
     private static void CheckMarketPublication() // 엔진의 날짜 전환과 차례별 가격 반영 확인

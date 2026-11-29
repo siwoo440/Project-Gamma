@@ -219,7 +219,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 if (item.Affects(definition.OpeningQuote.Ticker)) // 현재 종목이 뉴스·이벤트의 실제 대상에 포함되는지 확인
                 {
-                    var isRumor = item.Source == MarketNewsSource.Community || item.Source == MarketNewsSource.Unknown; // 루머 성격의 출처 구분
+                    var isRumor = item.ImpactSource == MarketNewsSource.Community || item.ImpactSource == MarketNewsSource.Unknown; // 확인 뉴스도 원본의 가격 민감도로 계산
                     var sensitivity = isRumor ? definition.RumorSensitivity : definition.EventSensitivity; // 출처에 맞는 종목별 민감도
                     total += item.GetReturnAt(tick) * sensitivity; // 기간과 민감도에 따른 개별 충격 합산
                 }

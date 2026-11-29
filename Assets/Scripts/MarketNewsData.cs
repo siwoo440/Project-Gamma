@@ -32,6 +32,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal bool IsMarketWide { get; set; } // 시장 전체 대상 구분
         internal MarketNewsSource Source { get; set; } // 기사 출처
         internal MarketNewsCategory Category { get; set; } // 발생 방식
+        internal bool? FixedTruth { get; set; } // 확정된 튜토리얼 진위 또는 출처별 추첨 사용
         internal double ImpactMin { get; set; } // 가격 충격의 최솟값
         internal double ImpactMax { get; set; } // 가격 충격의 최댓값
         internal double Probability { get; set; } // 발생 판정 확률
@@ -40,7 +41,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal int PublishedTick { get; set; } // 고정 일정의 장중 공개 틱
         internal int MaxOccurrence { get; set; } // 캠페인 내 최대 발생 횟수
         internal int CooldownDays { get; set; } // 같은 기사 재발 전 제한 거래일 수
-        internal int LatestTick => MarketEngine.TicksPerSession - ImpactTicks; // 마감까지 충격을 적용할 수 있는 마지막 공개 틱
+        internal int LatestTick => MarketEngine.TicksPerSession - Math.Max(ImpactTicks, Source == MarketNewsSource.Disclosure || FixedTruth == true ? 1 : 2); // 원본과 확인 충격이 마감까지 적용될 공개 한도
     }
 
     internal static class MarketNewsData // Google Sheets 변환 JSON을 읽는 뉴스 카탈로그
@@ -120,6 +121,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 try // 오류가 난 행만 제외
                 {
                     var definition = ReadDefinition(row, fileName == "news.json" ? "headline" : "name"); // 파일별 제목 열과 공통 조건 해석
+                    if (definition.Id.StartsWith("CONFIRM_", StringComparison.OrdinalIgnoreCase)) // 시스템의 확인 기사 접두어 확인
+                    {
+                        throw new FormatException("CONFIRM_ 접두어는 자동 확인 기사 전용"); // 작성 기사와 확인 기사 ID 충돌 방지
+                    }
                     if (!ids.Add(definition.Id)) // 이미 등록한 식별자 사용 여부 확인
                     {
                         throw new FormatException($"중복 ID {definition.Id}"); // 같은 ID의 뒤쪽 행 거절
@@ -153,6 +158,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 IsMarketWide = targets.IsMarketWide, // 시장 전체 이벤트 여부
                 Source = source, // 가격 반영 규칙에 쓸 출처
                 Category = category, // 일정 생성 규칙에 쓸 발생 분류
+                FixedTruth = ReadOptionalBoolean(row, "isTrue"), // 명시한 진위 또는 출처별 확률 판정
                 ImpactMin = ReadNumber(row, "impactMin"), // 최저 가격 변동률
                 ImpactMax = ReadNumber(row, "impactMax"), // 최고 가격 변동률
                 Probability = ReadNumber(row, "probability", DefaultProbability(category)), // 시트 또는 기획서 기본 확률
@@ -162,6 +168,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 MaxOccurrence = ReadInteger(row, "maxOccurrence", 1), // 캠페인 기본 한 번 발생
                 CooldownDays = ReadInteger(row, "cooldownDays", 0) // 명시한 재발 제한만 적용
             };
+            if (source == MarketNewsSource.Disclosure && definition.FixedTruth == false) // 항상 참인 공시의 데이터 규칙 확인
+            {
+                throw new FormatException("공시는 거짓 정보로 지정할 수 없음"); // 출처와 충돌하는 데이터 격리
+            }
             if (definition.ImpactMin < -1d || definition.ImpactMax > 1d || definition.ImpactMin > definition.ImpactMax || definition.Probability < 0d || definition.Probability > 1d) // 변동률 순서와 확률 범위 확인
             {
                 throw new FormatException("충격 범위 또는 발생 확률 오류"); // 수치 범위가 맞지 않는 행 거절
@@ -218,6 +228,20 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         }
 
         private static string TypeOf(XElement element) => (string)element?.Attribute("type") ?? "string"; // 런타임 JSON 리더의 타입 표기 해석
+
+        private static bool? ReadOptionalBoolean(XElement row, string field) // 작성된 진위 선택 컬럼의 JSON 불리언 읽기
+        {
+            var element = row.Element(field); // 선택 컬럼 조회
+            if (element == null || TypeOf(element) == "null") // 값이 없는 CSV 내보내기 행 확인
+            {
+                return null; // 출처별 확률을 사용하도록 표시
+            }
+            if (TypeOf(element) != "boolean" || !bool.TryParse(element.Value, out var value)) // 실제 불리언 자료형 확인
+            {
+                throw new FormatException($"'{field}' 불리언 필요"); // 문자열과 잘못된 숫자 값 제외
+            }
+            return value; // 원본 행에서 정한 진위 값 반환
+        }
 
         private static string ReadText(XElement row, string field, string missing = null) // 형식을 확인한 제목·식별자·본문 읽기
         {

@@ -28,7 +28,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<string> TargetTickers { get; } // 실제 영향을 받는 모든 종목 코드
         public string Headline { get; } // 장중 뉴스 제목
         public string Body { get; } // 뉴스의 상세 내용
+        public string CorrectionOfId { get; } // 사실무근으로 판명된 원본 기사의 식별자
+        public int CorrectionOfTick { get; } // 같은 날 반복 기사와 구분하는 원본의 공개 시각
+        public bool IsCorrection => CorrectionOfId != null; // 시장 참여자가 볼 수 있는 확인 뉴스 구분
         public MarketNewsSource Source { get; } // 뉴스의 출처 종류
+        internal MarketNewsSource ImpactSource { get; } // 원본 충격과 같은 종목별 민감도를 적용할 출처
+        internal bool IsTrue { get; } // 확인 뉴스가 나오기 전에는 공개하지 않는 진위
         public string SourceName { get; } // 화면에 표시할 출처 이름
         public int ReliabilityPercent { get; } // 출처 정책의 신뢰도 수치
         public int PublishedTick { get; } // 뉴스 공개 틱 번호
@@ -47,7 +52,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         {
         }
 
-        internal MarketNews(string id, string targetLabel, IReadOnlyList<string> targetTickers, string headline, string body, MarketNewsSource source, int publishedTick, double shock, int impactTicks = 0, bool isMarketWide = false) // 뉴스·이벤트 데이터와 실제 대상 연결
+        internal MarketNews(string id, string targetLabel, IReadOnlyList<string> targetTickers, string headline, string body, MarketNewsSource source, int publishedTick, double shock, int impactTicks = 0, bool isMarketWide = false, bool isTrue = true, string correctionOfId = null, int correctionOfTick = 0, MarketNewsSource? impactSource = null) // 뉴스·이벤트 데이터와 실제 대상 연결
         {
             Id = id; // 원본 데이터 식별자 저장
             Ticker = targetTickers.Count == 1 ? targetTickers[0] : string.Empty; // 클릭할 단일 종목 선택
@@ -56,7 +61,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             IsMarketWide = isMarketWide; // 시장 전체 범위 여부 저장
             Headline = headline; // 뉴스 제목 저장
             Body = body; // 뉴스 본문 저장
+            CorrectionOfId = correctionOfId; // 확인 기사에서만 원본 ID 저장
+            CorrectionOfTick = correctionOfTick; // 확인할 원본의 실제 발행 틱 저장
             Source = source; // 출처 종류 저장
+            ImpactSource = impactSource ?? source; // 확인 뉴스는 원본과 같은 가격 민감도 적용
+            IsTrue = isTrue; // 발표 시점에 감춰진 사실 여부 저장
             PublishedTick = publishedTick; // 발행 틱 저장
             this.shock = shock; // 뉴스의 전체 충격 저장
             var profile = GetSourceProfile(source); // 출처별 신뢰도와 반영 기간 조회
@@ -85,10 +94,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private static TimeSpan SessionTime(int tick) => MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(tick * MarketEngine.MinutesPerTick)); // 틱 번호를 장중 분으로 환산
 
+        internal MarketNews CreateCorrection(int tick, double multiplier) // 잘못된 정보의 원충격을 되돌리는 공식 확인 기사 작성
+        {
+            var headline = $"사실무근 · {TargetLabel} 보도 정정"; // 시장에서 확인 뉴스임을 구분할 제목
+            var body = $"앞서 공개된 ‘{Headline}’ 내용은 사실이 아닌 것으로 확인됐다."; // 원본을 알려 주는 확인 기사 본문
+            return new MarketNews($"CONFIRM_{Id}_{PublishedTick}", TargetLabel, TargetTickers, headline, body, MarketNewsSource.Disclosure, tick, -shock * multiplier, isMarketWide: IsMarketWide, correctionOfId: Id, correctionOfTick: PublishedTick, impactSource: ImpactSource); // 같은 종목에 역방향 충격을 적용할 공시 생성
+        }
+
         public bool Equals(MarketNews other) // 데이터 파일을 별도로 읽어도 같은 뉴스인지 비교
         {
             return Id == other.Id && TargetLabel == other.TargetLabel && Headline == other.Headline && Body == other.Body // 원문과 대상 이름 비교
                 && Source == other.Source && PublishedTick == other.PublishedTick && ImpactTicks == other.ImpactTicks && shock.Equals(other.shock) // 발행 시각과 가격 반영 규칙 비교
+                && IsTrue == other.IsTrue && ImpactSource == other.ImpactSource && CorrectionOfId == other.CorrectionOfId && CorrectionOfTick == other.CorrectionOfTick // 시드별 진위와 원본 관계 비교
                 && IsMarketWide == other.IsMarketWide && (ReferenceEquals(TargetTickers, other.TargetTickers) // 동일한 대상 목록 참조와 시장 범위 확인
                     || (TargetTickers != null && other.TargetTickers != null && TargetTickers.SequenceEqual(other.TargetTickers))); // 별도 목록의 실제 대상 코드 순서 비교
         }

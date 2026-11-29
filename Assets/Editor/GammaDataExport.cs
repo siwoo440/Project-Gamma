@@ -188,6 +188,7 @@ namespace ProjectGamma.Editor // 프로젝트 감마 에디터 영역
             (GammaDataTable.Stocks, "sigmaDaily" or "eventSensitivity" or "rumorSensitivity" or "dividendYield") => ColumnType.Number, // 종목 변동성과 민감도, 배당 수익률
             (GammaDataTable.News or GammaDataTable.Events, "targets") => ColumnType.List, // 뉴스와 이벤트 대상 목록
             (GammaDataTable.News or GammaDataTable.Events, "impactMin" or "impactMax" or "probability") => ColumnType.Number, // 뉴스와 이벤트 충격 범위와 확률
+            (GammaDataTable.News or GammaDataTable.Events, "isTrue") => ColumnType.Boolean, // 출처 확률을 덮어쓰는 선택 진위 설정
             (GammaDataTable.News or GammaDataTable.Events, "delayTicks" or "durationDays" or "maxOccurrence" or "cooldownDays" or "tradingDay" or "publishedTick") => ColumnType.Integer, // 발행·지연 시점과 기간·횟수
             (GammaDataTable.Places, "openHour" or "closeHour" or "travelMinutes" or "stayMinutes") => ColumnType.Integer, // 장소 영업 시각과 이동·체류 시간
             (GammaDataTable.Places, "functions") => ColumnType.List, // 장소 이용 기능 목록
