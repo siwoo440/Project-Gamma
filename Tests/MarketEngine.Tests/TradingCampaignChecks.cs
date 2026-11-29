@@ -11,6 +11,7 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
         CheckInterestPayment(); // 첫 달 이자 납부와 중복 차감 방지 검증
         CheckInsufficientCashAndOverdue(); // 현금 부족과 미납 기한 검증
         CheckLiquidationAndSettlement(); // 강제 매도의 가격과 자산 정산 검증
+        CheckPendingOrdersAtLiquidation(); // 매수 준비금과 잠긴 주식의 최소 취소 검증
         CheckInterestAcrossMonths(); // 다음 달 이자 가산과 연체 초기화 검증
         Console.WriteLine("거래일·정산 검증 6개 통과"); // 거래일 검증 결과 출력
     }
@@ -105,6 +106,25 @@ internal static class TradingCampaignChecks // 프로토타입 거래일 검증 
             campaign.TrySleep(); // 다음 날짜까지 진행
         }
         Require(campaign.TradingDay == 6 && campaign.InterestOverdue && campaign.ConsecutiveOverdue == 1 && !campaign.TryPayInterest(), "5거래일 이후 미납 판정 실패"); // 미납 기한 경계 확인
+    }
+
+    private static void CheckPendingOrdersAtLiquidation() // 이자 지급 시 대기 주문과 체결 자산의 처리 순서
+    {
+        var campaign = new TradingCampaign(new MarketEngine(new FlatRandom(), Array.Empty<MarketNews>()), startingCash: 900000L, startingRank: StockUnlockRank.D); // 정액 시세와 인터넷뱅킹을 갖춘 계좌
+        var account = campaign.Account; // 대기 가격과 기존 보유 주식을 입력할 계좌
+        Require(account.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true).Error == MarketOrderError.None, "준비금 우선 처리용 주식 매수 실패"); // 강제 매도 여부를 확인할 보유 주식 생성
+        Require(account.PlaceLimitOrder(OrderSide.Buy, 0, 3, 30000, out var first).Error == MarketOrderError.None, "앞선 매수 준비금 접수 실패"); // 나중 주문만 취소해도 보존 가능한 선행 준비금 확보
+        Require(account.PlaceLimitOrder(OrderSide.Buy, 0, 20, 30000, out var second).Error == MarketOrderError.None, "나중 매수 준비금 접수 실패"); // 이자 부족 시 먼저 반환할 충분한 준비금 확보
+        Require(account.PlaceLimitOrder(OrderSide.Sell, 0, 1, 100000, out var sell).Error == MarketOrderError.None, "보유 주식 매도 예약 실패"); // 이자 지급에 필요하지 않은 주식 잠금
+        Require(campaign.TryPayInterest(BankingChannel.Internet) && account.GetShares(0) == 1 && account.TradeHistory.Count == 1, "매수 준비금으로 이자를 충당할 수 있는데 강제 매도 발생"); // 투자 주식 손실 없이 매수 준비금으로 이자 전액 납부
+        Require(account.CancelReservedOrder(first) && !account.CancelReservedOrder(second) && account.CancelReservedOrder(sell), "이자와 무관한 주문 또는 최근 매수 준비금 처리 오류"); // 부족액을 충당한 가장 최근 매수만 취소된 상태
+
+        var locked = new TradingCampaign(new MarketEngine(new FlatRandom(), Array.Empty<MarketNews>()), startingCash: 800000L, startingRank: StockUnlockRank.D); // 보유 주식 전부가 매도 주문으로 잠긴 경우
+        var lockedAccount = locked.Account; // 인터넷 이자 지급에 주식 처분이 필요한 계좌
+        Require(lockedAccount.ExecuteMarketOrder(OrderSide.Buy, 1, 31, confirmed: true).Error == MarketOrderError.None, "강제 매도에 쓸 주식 확보 실패"); // 이자 부족액을 충당할 주식 구매
+        Require(lockedAccount.PlaceLimitOrder(OrderSide.Sell, 1, 31, 100000, out var lockedSell).Error == MarketOrderError.None, "매도 수량 잠금 실패"); // 그 주식 전량을 높은 지정가로 예약
+        Require(locked.TryPayInterest(BankingChannel.Internet) && !lockedAccount.CancelReservedOrder(lockedSell), "잠긴 수량 풀기 또는 이자 납부 실패"); // 잠금만 풀어 필요한 수량의 강제 매도 진행
+        Require(lockedAccount.TradeHistory.Count == 2 && lockedAccount.TradeHistory[1].Kind == MarketTradeKind.ForcedSale && lockedAccount.TradeHistory[1].UnitPrice == 24250, "기존 3% 강제 매도 단가 또는 체결 출처 변경"); // 실제 판매 때만 불리한 단가 적용 검증
     }
 
     private static void CheckLiquidationAndSettlement() // 납부 부족분만 정확히 매도하고 정산하는지 확인

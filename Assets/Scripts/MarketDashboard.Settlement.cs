@@ -172,7 +172,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (account.Cash < campaign.MonthlyInterest) // 이자 납부에 필요한 현금 확인
             {
-                return $"월 이자 {Won(campaign.MonthlyInterest)} · 현금 부족 시 주식을 시세보다 3% 낮게 매도"; // 강제 매도의 페널티와 납부액 안내
+                return $"월 이자 {Won(campaign.MonthlyInterest)} · 매수 준비금 반환 후 부족분은 {MarketAccount.ForcedSaleDiscount * 100m:0}% 낮게 매도"; // 실제 충당 순서와 가격 페널티 안내
             }
 
             return $"월 이자 {Won(campaign.MonthlyInterest)} · {campaign.InterestDueTradingDay}거래일까지 납부"; // 지출할 이자와 납부할 수 있는 마지막 날 안내

@@ -245,12 +245,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var interest = MonthlyInterest; // 이번 고지서의 납부 금액
             var before = Account.TotalValue; // 이자와 강제 매도를 차감하기 전 평가액
             var timestamp = new TradeTimestamp(TradingDay, CurrentMinute); // 은행 업무에 걸린 시각을 포함한 강제 체결 기록
-            Account.RaiseCashByLiquidation(interest, timestamp); // 가용 주식 중 평가액이 큰 종목부터 부족액 충당
-            if (Account.Cash < interest && Account.ReservedOrders.Count > 0) // 가용 주식으로도 부족하고 묶인 자산이 있는 경우 확인
-            {
-                Account.ReleaseAllReservations(); // 더 이상 유지할 수 없는 예약을 취소하고 자산 반환
-                Account.RaiseCashByLiquidation(interest, timestamp); // 새로 풀린 주식을 필요한 만큼 강제 매도
-            }
+            Account.RaiseCashByLiquidation(interest, timestamp); // 매수 준비금을 먼저 반환하고 필요한 부족액만 강제 매도
             var forcedSaleLoss = before - Account.TotalValue; // 이자 차감 전 강제 매도만의 평가액 감소
             var paid = Account.TryDebit(interest); // 마련한 현금으로 고지서 전액 납부 시도
             if (paid) // 고지서 전액을 납부한 상태 확인
