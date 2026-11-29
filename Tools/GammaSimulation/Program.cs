@@ -24,7 +24,8 @@ internal static class Program // 헤드리스 실행기 진입점
     {
         var verify = args.Length == 1 && args[0] == "--verify"; // 자동 재현 검사를 실행할 옵션
         var compareDifficulties = args.Length > 0 && args[0] == "--difficulties"; // 네 난이도에서 같은 전략과 시드 사용
-        var offset = compareDifficulties ? 1 : 0; // 기존 전략 실행 인자 순서 유지
+        var auditMarket = args.Length > 0 && args[0] == "--audit-market"; // 캠페인 종료와 독립된 전체 시장 검증 옵션
+        var offset = compareDifficulties || auditMarket ? 1 : 0; // 기존 전략 실행 인자 순서 유지
         var runCount = 0; // 전략마다 시행할 횟수
         var firstSeed = 0; // 모든 전략이 공유할 첫 시장 시드
         if (!verify && (args.Length != offset + 3 // 검증 옵션 또는 시행 인자 세 개 확인
@@ -32,7 +33,7 @@ internal static class Program // 헤드리스 실행기 진입점
             || !int.TryParse(args[offset + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out firstSeed) // 정수형 최초 시장 시드 검증
             || (long)firstSeed + runCount - 1 > int.MaxValue)) // 마지막 시드에서 정수 범위 초과 검사
         {
-            Console.Error.WriteLine("사용법  GammaSimulation --verify  또는  GammaSimulation [--difficulties] <전략별 횟수> <첫 시드> <출력 폴더>"); // 올바른 명령 형식 안내
+            Console.Error.WriteLine("사용법  GammaSimulation --verify  또는  GammaSimulation [--difficulties | --audit-market] <횟수> <첫 시드> <출력 폴더>"); // 올바른 명령 형식 안내
             return 2; // 명령 인자 오류 종료 코드
         }
 
@@ -52,6 +53,11 @@ internal static class Program // 헤드리스 실행기 진입점
         }
 
         var directory = Path.GetFullPath(args[offset + 2]); // 결과 폴더의 명시적인 절대 경로
+        if (auditMarket) // 시세만 끝까지 직접 실행할 독립 진입점 확인
+        {
+            MarketAudit.Run(directory, runCount, firstSeed, definitions, chains, news.Hash, events.Hash, chainData.Hash); // 실제 시세, 공개 비율과 일정 검증 자료 저장
+            return 0; // 시장 검증 자료 작성 성공
+        }
         var kinds = Enum.GetValues<BotKind>(); // 보고서에 사용할 기획서 순서
         if (compareDifficulties) // 기존 실험은 같은 출력 규칙을 유지
         {
