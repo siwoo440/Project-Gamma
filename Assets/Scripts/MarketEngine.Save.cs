@@ -48,11 +48,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private readonly int? replaySeed; // 데이터가 고정된 실제 캠페인의 마스터 시드
         private readonly MarketReplayData replayData; // 시장을 재현할 게임 시작 당시 데이터
 
-        private MarketEngine(int seed, (MarketReplayData Source, Action<string> Warn) bundle) : this(seed, bundle.Source, bundle.Warn) // 처음 열 때 실제 파일과 데이터 진단을 함께 연결
+        private MarketEngine(int seed, (MarketReplayData Source, Action<string> Warn) bundle, CampaignDifficulty difficulty) : this(seed, bundle.Source, difficulty, bundle.Warn) // 처음 열 때 실제 파일과 데이터 진단을 함께 연결
         {
         }
 
-        private MarketEngine(int seed, MarketReplayData source, Action<string> warn = null) : this(new Random(seed), newsTimeline: source.CreateTimeline(seed, warn)) // 저장 시드와 변경 전 시장으로 초기화
+        private MarketEngine(int seed, MarketReplayData source, CampaignDifficulty difficulty, Action<string> warn = null) : this(new Random(seed), newsTimeline: source.CreateTimeline(seed, warn), difficulty: difficulty) // 저장 시드와 변경 전 시장으로 초기화
         {
             replaySeed = seed; // 신규 캠페인에 배정한 원래 시장 시드
             replayData = source; // 모든 미래 거래일에 사용할 경제 기사 원본
@@ -67,7 +67,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             writer.Write(remainingSeconds); // 다음 틱에 걸린 중간 프레임 경과량
         }
 
-        internal static MarketEngine ReadMarketSave(BinaryReader reader) // 저장 시드에서 현재 거래일과 틱까지 재현
+        internal static MarketEngine ReadMarketSave(BinaryReader reader, CampaignDifficulty difficulty = CampaignDifficulty.Normal) // 저장 시드에서 현재 거래일과 틱까지 재현
         {
             var seed = reader.ReadInt32(); // 최초로 사용한 캠페인 난수 시드 복구
             var source = MarketReplayData.Read(reader); // 시작 시점의 동일한 시장 데이터 복구
@@ -78,7 +78,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 throw new InvalidDataException("저장한 거래일이나 시장 시각을 읽을 수 없습니다."); // 잘못된 입력이 현재 시장을 변경하지 않도록 보호
             }
-            var engine = new MarketEngine(seed, source); // 최초 가격과 같은 뉴스 일정의 시장 새로 구성
+            var engine = new MarketEngine(seed, source, difficulty); // 최초 가격과 같은 뉴스 일정의 시장 새로 구성
             while (engine.TradingDay < day) // 아직 저장된 날짜까지 도달하지 않은 경우
             {
                 engine.AdvanceGameMinutes(ClosingMinute - OpeningMinute); // 실제 가격·캔들·발행 기사를 동일한 시장으로 계산

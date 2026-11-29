@@ -16,10 +16,10 @@ internal sealed record SimulationResult( // 캠페인별 확정 통계
 
 internal static class MarketSimulation // 게임 규칙으로 완주하는 헤드리스 실행
 {
-    internal static SimulationResult Run(BotKind kind, int seed, IReadOnlyList<MarketNewsDefinition> definitions, IReadOnlyDictionary<string, MarketEventChain> chains) // 단일 전략과 시드에 대한 캠페인 실행
+    internal static SimulationResult Run(BotKind kind, int seed, IReadOnlyList<MarketNewsDefinition> definitions, IReadOnlyDictionary<string, MarketEventChain> chains, CampaignDifficulty difficulty = CampaignDifficulty.Normal, MarketNewsTimeline sharedTimeline = null) // 단일 전략과 시드에 대한 캠페인 실행
     {
-        var engine = CreateEngine(seed, definitions, chains); // 재사용하는 게임 데이터로 현재 시드의 시장 생성
-        var campaign = new TradingCampaign(engine); // 보통 난이도의 초기 게임 규칙 사용
+        var engine = CreateEngine(seed, definitions, chains, difficulty, sharedTimeline); // 재사용하는 게임 데이터로 현재 시드의 시장 생성
+        var campaign = new TradingCampaign(engine); // 시세와 동일한 난이도의 초기 경제 규칙 사용
         var bot = new TradingBot(kind, seed, engine.Quotes.Count); // 시세 시드와 분리한 봇 상태 초기화
         var trace = 14695981039346656037UL; // FNV-1a 방식 추적값의 초기값
         while (!campaign.IsComplete) // 실제 상환·파산·만기까지 거래일 진행
@@ -50,9 +50,9 @@ internal static class MarketSimulation // 게임 규칙으로 완주하는 헤�
         return new SimulationResult(kind, seed, result.Outcome, result.Reason, result.Day, result.NetAssets, result.DebtBalance, campaign.TotalInterestPaid, result.TradeCount, TraceStep(trace, campaign)); // 원본 결산과 재현 지표 반환
     }
 
-    internal static MarketEngine CreateEngine(int seed, IReadOnlyList<MarketNewsDefinition> definitions, IReadOnlyDictionary<string, MarketEventChain> chains) // 게임과 같은 초기화에 이미 읽은 입력 사용
+    internal static MarketEngine CreateEngine(int seed, IReadOnlyList<MarketNewsDefinition> definitions, IReadOnlyDictionary<string, MarketEventChain> chains, CampaignDifficulty difficulty = CampaignDifficulty.Normal, MarketNewsTimeline sharedTimeline = null) // 게임과 같은 초기화에 이미 읽은 입력 사용
     {
-        return new MarketEngine(new Random(seed), newsTimeline: new MarketNewsTimeline(seed, definitions, chains)); // 동일한 가격·뉴스·연속 이벤트 난수 연결
+        return new MarketEngine(new Random(seed), newsTimeline: sharedTimeline ?? new MarketNewsTimeline(seed, definitions, chains), difficulty: difficulty); // 동일한 가격·뉴스·연속 이벤트 난수 연결
     }
 
     private static bool TryClear(TradingCampaign campaign) // 거래 비용까지 감당할 수 있을 때 원금 전액 상환

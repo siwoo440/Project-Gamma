@@ -34,6 +34,7 @@ internal static class Program // 검증 실행 진입점
         GameSaveChecks.Run(); // 캠페인 전체 복원·수동 슬롯·손상 백업 검증
         SaveBoundaryChecks.Run(); // 외출·취침 복원 후 시세와 뉴스 100틱 재현 검증
         ContentDataChecks.Run(); // 개발용 데이터 시트와 게임이 읽는 콘텐츠 검사
+        DifficultyChecks.Run(); // 난이도별 시작과 저장 재현 검증
         Console.WriteLine("가격 엔진 검증 7개 통과"); // 검증 결과 표시
         Console.WriteLine("캔들 이력 검증 2개 통과"); // 캔들 검증 결과 표시
     }

@@ -5,6 +5,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 {
     public sealed partial class TradingCampaign // 거래일과 모든 생활 진행의 저장·복원
     {
+        private const int DifficultyPayloadMarker = -1; // 기본 저장에서 양수인 거래일 영역의 확장 식별자
+
         public Guid SaveRunId { get; private set; } = Guid.NewGuid(); // 새 캠페인마다 분리한 월초 스냅샷 폴더 ID
         public event Action MonthStarted; // 정규 시가와 예약 체결 이후의 월초 스냅샷 알림
 
@@ -17,6 +19,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             using var output = new MemoryStream(); // 계산이 완료된 상태의 독립 사본
             using var writer = new BinaryWriter(output); // 필드 순서와 숫자 형식의 고정 기록
             writer.Write(SaveRunId.ToByteArray()); // 수동 저장을 불러와도 같은 월초 스냅샷 ID 사용
+            if (Difficulty != CampaignDifficulty.Normal) // 기존 보통 저장의 바이트 배치 유지
+            {
+                writer.Write(DifficultyPayloadMarker); // 양수 거래일과 구분할 음수 확장 표시
+                writer.Write((int)Difficulty); // 복구할 시세 난이도를 시장 데이터보다 앞에 저장
+            }
             writer.Write(tradingDayLimit); // 캠페인에서 확정한 마지막 거래일
             Engine.WriteMarketSave(writer); // 처음 시드와 현재까지의 시장 및 데이터 상태 기록
             Account.WriteAccountSave(writer); // 체결 내역과 잔고 및 준비금·보유 수량 기록
@@ -49,8 +56,11 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             using var input = new MemoryStream(payload, writable: false); // 기존 라이브 상태를 건드리지 않는 읽기 범위
             using var reader = new BinaryReader(input); // 저장 당시 순서에 맞춘 필드 해석
             var runId = new Guid(reader.ReadBytes(16)); // 이 저장 진행의 월별 스냅샷 구분자
-            var dayLimit = reader.ReadInt32(); // 처음 선택한 캠페인의 거래일 한도
-            var engine = MarketEngine.ReadMarketSave(reader); // 원래 시드와 데이터로 가격 및 뉴스 복구
+            var firstValue = reader.ReadInt32(); // 기존 거래일 한도 또는 난이도 확장 표시
+            var expanded = firstValue == DifficultyPayloadMarker; // 이전 버전과 새 비보통 저장 형식 구분
+            var difficulty = expanded ? MarketAccount.ReadEnum<CampaignDifficulty>(reader) : CampaignDifficulty.Normal; // 기존 세이브는 보통으로 복구
+            var dayLimit = expanded ? reader.ReadInt32() : firstValue; // 난이도 이후 실제 한도 또는 기존의 같은 슬롯
+            var engine = MarketEngine.ReadMarketSave(reader, difficulty); // 원래 시드와 데이터로 가격 및 뉴스 복구
             if (dayLimit < engine.TradingDay || dayLimit > TradingDayLimit) // 복원 시점의 날짜가 설정된 한도 안에 있는지 확인
             {
                 throw new InvalidDataException("저장된 캠페인 만기일이 맞지 않습니다."); // 게임이 지원하지 않는 기간을 가진 저장 파일 거절

@@ -74,7 +74,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var mail = campaign.RoomMail[roomMailIndex]; // 확인한 우편 중 선택한 문서 조회
             var details = mail.Kind switch // 문서 종류에 따른 발송 내용 선택
             {
-                RoomMailKind.GuaranteeContract => $"보증 계약서\n보증 채무 {Won(mail.Amount)} · 월 이자율 1.5%\n상환 기한 {mail.DueDay}거래일", // 시작 채무와 계약 기한 표시
+                RoomMailKind.GuaranteeContract => $"보증 계약서\n보증 채무 {Won(mail.Amount)} · 월 이자율 {campaign.DifficultySettings.MonthlyInterestRate * 100m:0.0}%\n상환 기한 {mail.DueDay}거래일", // 시작 채무와 계약 기한 표시
                 RoomMailKind.DebtDemand => $"강민호 명의 상환 독촉장\n채무 원금 {Won(mail.Amount)}\n상환 기한 {mail.DueDay}거래일", // 채권자의 도입부 독촉장
                 RoomMailKind.InterestNotice => $"이자 고지서\n납부액 {Won(mail.Amount)} · {mail.DueDay}거래일까지", // 해당 거래월의 공식 이자 금액과 기한
                 RoomMailKind.InterestReminder => $"납부 기간 시작 이틀 전 안내\n예상 이자 {Won(mail.Amount)} · {mail.DueDay}거래일까지", // 다음 거래월의 예상 금액과 기한

@@ -5,6 +5,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed partial class MarketSession : MonoBehaviour // 씬 시작과 시장 시간 연결
     {
         [SerializeField] private int seed = 42; // 프로토타입 재현용 시드
+        [SerializeField] private CampaignDifficulty startingDifficulty = CampaignDifficulty.Normal; // 새 캠페인 시작에 적용할 씬의 난이도
         private TradingCampaign campaign; // 거래일과 계좌를 연결한 프로토타입 캠페인
         private double previousFrameTime; // 직전 프레임의 배속과 무관한 시각
 

@@ -71,7 +71,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public bool CanReadRoomMail => !IsComplete && !IsAwayFromRoom && UnreadMailCount > 0 && GetRoomActionDuration(MailReadMinutes) <= MinutesUntilMidnight; // 할인된 시간과 새 우편 및 방 상태 확인
         public bool CanEatMeal => !IsComplete && !IsAwayFromRoom && !MealEaten && GroceryDays > 0 && GetRoomActionDuration(MealMinutes) < MinutesUntilMidnight; // 방에서 자정 전까지 끝나는 하루 한 번의 식사
         public bool CanReadNewspaper => !IsComplete && !IsAwayFromRoom && !NewspaperRead && GetRoomActionDuration(NewspaperMinutes) < MinutesUntilMidnight; // 방에서 자정 전에 끝나는 신문 열람
-        public long EffectiveLivingCost => MealEaten ? DailyLivingCost - MealSavings : DailyLivingCost; // 식사를 반영한 당일 생활비
+        public long EffectiveLivingCost => MealEaten ? BaseLivingCost - MealSavings : BaseLivingCost; // 식사를 반영한 당일 생활비
 
         private void InitializeRoomMail() // 게임 시작 시 읽기 전용 우편함과 도입 서류 생성
         {
@@ -98,8 +98,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (DayOfMonth == TradingDaysPerMonth - 1 && TradingDay + 2 <= LastTradingDay) // 다음 거래월 시작까지 이틀 남은 경우 확인
             {
-                var surcharge = 1m + ConsecutiveOverdue * 0.10m; // 현재까지 연체를 반영한 다음 달 예고 가산율
-                var estimate = (long)Math.Round(DebtBalance * 0.015m * surcharge, MidpointRounding.AwayFromZero) + deferredInterestNextMonth; // 다음 달 원금 이자와 이월 대상 예상액
+                var estimate = CalculateInterest(ConsecutiveOverdue) + deferredInterestNextMonth; // 다음 달 원금 이자와 이월 대상 예상액
                 roomMail.Add(new RoomMail(RoomMailKind.InterestReminder, TradingDay, TradingDay + 1 + InterestDueDay, estimate)); // 다음 월의 시작 시점과 납부 마감 예고
             }
         }

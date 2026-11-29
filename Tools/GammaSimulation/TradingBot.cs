@@ -102,7 +102,7 @@ internal sealed class TradingBot // 현재 거래일에 적용할 전략
 
     private static long TradingFunds(TradingCampaign campaign) // 생활비와 현재 고지서를 제외한 주식 예산
     {
-        var reserve = TradingCampaign.DailyLivingCost * TradingCampaign.TradingDaysPerMonth; // 한 달 생활비 유보
+        var reserve = campaign.BaseLivingCost * TradingCampaign.TradingDaysPerMonth; // 한 달 생활비 유보
         var interest = campaign.InterestPaid ? 0L : campaign.MonthlyInterest; // 이번 달의 미납 이자 유보
         return Math.Max(0L, campaign.Account.Cash - reserve - interest); // 현재 보유 현금의 투자 가능분
     }

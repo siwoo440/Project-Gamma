@@ -23,14 +23,16 @@ internal static class Program // 헤드리스 실행기 진입점
     private static int Run(string[] args) // 파일 입력과 전략별 반복 캠페인 시작
     {
         var verify = args.Length == 1 && args[0] == "--verify"; // 자동 재현 검사를 실행할 옵션
+        var compareDifficulties = args.Length > 0 && args[0] == "--difficulties"; // 네 난이도에서 같은 전략과 시드 사용
+        var offset = compareDifficulties ? 1 : 0; // 기존 전략 실행 인자 순서 유지
         var runCount = 0; // 전략마다 시행할 횟수
         var firstSeed = 0; // 모든 전략이 공유할 첫 시장 시드
-        if (!verify && (args.Length != 3 // 검증 옵션 또는 세 인자 사용 여부
-            || !int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out runCount) || runCount < 1 // 양수 반복 횟수 검증
-            || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out firstSeed) // 정수형 최초 시장 시드 검증
+        if (!verify && (args.Length != offset + 3 // 검증 옵션 또는 시행 인자 세 개 확인
+            || !int.TryParse(args[offset], NumberStyles.Integer, CultureInfo.InvariantCulture, out runCount) || runCount < 1 // 양수 반복 횟수 검증
+            || !int.TryParse(args[offset + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out firstSeed) // 정수형 최초 시장 시드 검증
             || (long)firstSeed + runCount - 1 > int.MaxValue)) // 마지막 시드에서 정수 범위 초과 검사
         {
-            Console.Error.WriteLine("사용법  GammaSimulation --verify  또는  GammaSimulation <전략별 횟수> <첫 시드> <출력 폴더>"); // 올바른 명령 형식 안내
+            Console.Error.WriteLine("사용법  GammaSimulation --verify  또는  GammaSimulation [--difficulties] <전략별 횟수> <첫 시드> <출력 폴더>"); // 올바른 명령 형식 안내
             return 2; // 명령 인자 오류 종료 코드
         }
 
@@ -49,8 +51,13 @@ internal static class Program // 헤드리스 실행기 진입점
             return 0; // 검증 성공 종료 코드
         }
 
-        var directory = Path.GetFullPath(args[2]); // 결과 폴더의 명시적인 절대 경로
+        var directory = Path.GetFullPath(args[offset + 2]); // 결과 폴더의 명시적인 절대 경로
         var kinds = Enum.GetValues<BotKind>(); // 보고서에 사용할 기획서 순서
+        if (compareDifficulties) // 기존 실험은 같은 출력 규칙을 유지
+        {
+            DifficultySimulation.Run(directory, kinds, runCount, firstSeed, definitions, chains, news.Hash, events.Hash, chainData.Hash); // 네 난이도의 별도 결산 결과 생성
+            return 0; // 비교 실행 결과 코드
+        }
         var results = new SimulationResult[kinds.Length, runCount]; // 전략과 시드 순서를 유지하는 결과 슬롯
         Parallel.For(0, runCount, index => // 서로 독립인 시장 시드별로 실행
         {

@@ -5,6 +5,7 @@
   </PropertyGroup> <!-- 검증 실행 설정 끝 -->
   <ItemGroup> <!-- Unity 소스 연결 -->
     <Compile Include="../../Assets/Scripts/MarketEngine.cs" /> <!-- 실제 가격 엔진 소스 -->
+    <Compile Include="../../Assets/Scripts/CampaignDifficulty.cs" /> <!-- 게임과 같은 난이도 규칙 -->
     <Compile Include="../../Assets/Scripts/MarketEngine.Save.cs" /> <!-- 시장 시드와 데이터 재현 소스 -->
     <Compile Include="../../Assets/Scripts/StockCatalog.cs" /> <!-- 실제 여섯 종목과 해금 데이터 -->
     <Compile Include="../../Assets/Scripts/MarketAccount.cs" /> <!-- 실제 거래 계좌 소스 -->

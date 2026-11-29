@@ -59,6 +59,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private bool advancing; // 틱 처리 중 재진입 감시
         private bool campaignEnded; // 최종 결산 이후 추가 틱과 개장 차단
 
+        public CampaignDifficulty Difficulty { get; } // 저장과 캠페인이 공유하는 난이도
+        public CampaignDifficultySettings DifficultySettings { get; } // 가격·부채·생활비의 선택 난이도 수치
         public IReadOnlyList<StockQuote> Quotes { get; private set; } // 현재 틱의 전체 종목 시세
         public IReadOnlyList<MarketNews> PublishedNews { get; } // 공개 이후에만 조회하는 시간순 뉴스 목록
         public IReadOnlyList<MarketNews> NewsHistory { get; } // 이전 거래일에도 실제로 공개됐던 뉴스
@@ -73,12 +75,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<MarketCandle> GetCandles(int stockIndex) => candleViews[stockIndex]; // 시세 목록 순서에 따른 종목의 캔들 조회
         internal int MaximumOpeningPrice(int stockIndex) => (int)Math.Min(int.MaxValue, Quotes[stockIndex].Price * 103L / 100L); // 현재 종가에서 가능한 다음 시가 상한
 
-        public MarketEngine(int seed) : this(seed, MarketNewsData.LoadReplayBundle()) // 최초 시장 시드와 시작 당시의 실제 데이터로 개장
+        public MarketEngine(int seed) : this(seed, CampaignDifficulty.Normal) // 기존 보통 난이도의 개장
         {
         }
 
-        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null, MarketNewsTimeline newsTimeline = null) // 가격 난수와 뉴스 일정 초기화
+        public MarketEngine(int seed, CampaignDifficulty difficulty) : this(seed, MarketNewsData.LoadReplayBundle(), difficulty) // 선택한 난이도와 시작 데이터로 개장
         {
+        }
+
+        internal MarketEngine(Random random, IEnumerable<MarketNews> news = null, MarketNewsTimeline newsTimeline = null, CampaignDifficulty difficulty = CampaignDifficulty.Normal) // 가격 난수와 뉴스 일정 초기화
+        {
+            Difficulty = difficulty; // 시장에서 유지할 선택 난이도
+            DifficultySettings = CampaignDifficultySettings.For(difficulty); // 시작 값과 가격 배율의 공통 기준
             this.random = random ?? throw new ArgumentNullException(nameof(random)); // 난수 공급원 저장
             this.newsTimeline = newsTimeline; // 날짜 전환에 사용할 뉴스 발생 규칙 저장
             newsSchedule = (news ?? newsTimeline?.CreateSchedule(TradingDay))?.OrderBy(item => item.PublishedTick).ToArray() ?? Array.Empty<MarketNews>(); // 첫날의 시간순 발행 일정 보관
@@ -213,7 +221,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var previous = Quotes[index]; // 직전 틱의 시세
                 var definition = StockCatalog.All[index]; // 종목의 변동성과 하한 설정
-                var baseReturn = NextNormal() * definition.DailyVolatility * VolatilityScale; // 제한가 여부와 무관한 종목별 기본 난수 배정
+                var baseReturn = NextNormal() * definition.DailyVolatility * VolatilityScale * DifficultySettings.VolatilityMultiplier; // 제한가 여부와 무관한 종목별 기본 난수 배정
                 var sessionLower = (openingPrices[index] * 7L + 9L) / 10L; // 당일 시가 기준 30% 하한
                 var upper = Math.Min(int.MaxValue, openingPrices[index] * 13L / 10L); // 당일 시가 기준 상승 제한가
                 if (previous.Price == sessionLower || previous.Price == upper) // 일간 제한가 도달 확인

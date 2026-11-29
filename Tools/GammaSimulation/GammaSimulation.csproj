@@ -20,6 +20,7 @@
     <Compile Include="../../Assets/Scripts/TradingCampaign.Room.cs" /> <!-- 캠페인에 연결된 방과 생활비 기록 -->
     <Compile Include="../../Assets/Scripts/OutingCatalog.cs" /> <!-- 게임과 동일한 외출 장소와 영업시간 -->
     <Compile Include="../../Assets/Scripts/TradingCampaign.Outings.cs" /> <!-- 시장과 연결된 외출 상태 -->
+    <Compile Include="../../Assets/Scripts/CampaignDifficulty.cs" /> <!-- 게임과 같은 난이도 규칙 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 게임과 동일한 결산 -->
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 실행 파일의 게임 데이터 사본 -->
     <None Include="../../Assets/StreamingAssets/Data/event_chains.json" Condition="Exists('../../Assets/StreamingAssets/Data/event_chains.json')" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="Always" /> <!-- 배포 데이터가 있는 경우 연속 이벤트 연결 -->

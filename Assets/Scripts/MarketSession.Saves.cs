@@ -48,7 +48,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private TradingCampaign StartCampaign() // 새 게임의 첫 거래일과 월초 저장 초기화
         {
-            AttachCampaign(new TradingCampaign(seed)); // 첫 시세와 이자 상태로 완성된 캠페인 연결
+            AttachCampaign(new TradingCampaign(seed, startingDifficulty)); // 첫 시세와 이자 상태로 완성된 캠페인 연결
             SaveMonthStart(); // 첫 거래일 09시의 독립된 월초 스냅샷 생성
             return campaign; // 기존 화면이 조회할 바로 시작한 상태
         }

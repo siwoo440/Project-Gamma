@@ -55,6 +55,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private int lowNetAssetsStreak; // 순자산이 위험 기준 이하인 연속 마감 횟수
         private bool interestMissed; // 이번 달 연체가 이미 기록된 상태
 
+        public CampaignDifficulty Difficulty => Engine.Difficulty; // 저장과 시세가 유지하는 선택 난이도
+        public CampaignDifficultySettings DifficultySettings => Engine.DifficultySettings; // 이자와 시작 자산의 공통 설정
+        public long BaseLivingCost => DifficultySettings.DailyLivingCost; // 난이도별 식사 할인 전 기본 생활비
         public MarketEngine Engine { get; } // 거래일이 바뀌어도 유지되는 시장 엔진
         public MarketAccount Account { get; } // 현금과 보유 주식을 유지하는 계좌
         public int TradingDay => Engine.TradingDay; // 시세와 체결이 공유하는 현재 거래일
@@ -69,7 +72,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public int ConsecutiveOverdue { get; private set; } // 미납한 연속 월수
         public int LivingCostMissedStreak { get; private set; } // 생활비를 차감하지 못한 연속 거래일 수
         public long TotalInterestPaid { get; private set; } // 시작부터 실제로 납부한 이자 합계
-        public long MonthlyInterest => (long)Math.Round(DebtBalance * 0.015m * (1m + InterestSurchargeCount * 0.10m), MidpointRounding.AwayFromZero) + CarriedDeferredInterest; // 현재 원금 이자와 연체 및 지난달 이월분 합산
+        public long MonthlyInterest => CalculateInterest(InterestSurchargeCount) + CarriedDeferredInterest; // 현재 원금 이자와 연체 및 지난달 이월분 합산
         public int InterestSurchargeCount { get; private set; } // 이번 달 이자에 적용하는 이전 연체 월수
         public long NetAssets => Account.GetAccountValue() - DebtBalance; // 현재 총평가액에서 채무 원금을 뺀 값
         public bool InterestPaid { get; private set; } // 이번 달 이자 고지서 완납 상태
@@ -81,21 +84,28 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private int CurrentMinute => Engine.IsOpen ? Engine.TradingMinute : livingMinute; // 장중에는 시장 시각, 생활 중에는 행동 시각 사용
 
-        public TradingCampaign(int seed) : this(new MarketEngine(seed)) // 첫날 09시 개장 상태로 캠페인 시작
+        public TradingCampaign(int seed) : this(seed, CampaignDifficulty.Normal) // 기존 보통 난이도 캠페인 시작
         {
         }
 
-        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit, long startingCash = 5000000L, long startingDebt = 50000000L, StockUnlockRank startingRank = StockUnlockRank.E) // 시장 엔진과 기간 및 초기 자산 연결
+        public TradingCampaign(int seed, CampaignDifficulty difficulty) : this(new MarketEngine(seed, difficulty)) // 경제와 시장에 같은 난이도 적용
+        {
+        }
+
+        internal TradingCampaign(MarketEngine engine, int dayLimit = TradingDayLimit, long? startingCash = null, long? startingDebt = null, StockUnlockRank startingRank = StockUnlockRank.E) // 시장 엔진과 기간 및 초기 자산 연결
         {
             Engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 사용
             tradingDayLimit = dayLimit > 0 ? dayLimit : throw new ArgumentOutOfRangeException(nameof(dayLimit)); // 양수인 최대 거래일만 사용
-            DebtBalance = startingDebt > 0L ? startingDebt : throw new ArgumentOutOfRangeException(nameof(startingDebt)); // 양수인 시작 채무 원금 설정
-            Account = new MarketAccount(Engine, startingCash, startingRank); // 첫 거래일의 설정 현금과 등급으로 계좌 생성
+            var debt = startingDebt ?? DifficultySettings.StartingDebt; // 난이도 기준 원금 또는 검증용 초기값
+            DebtBalance = debt > 0L ? debt : throw new ArgumentOutOfRangeException(nameof(startingDebt)); // 양수인 시작 채무 원금 설정
+            Account = new MarketAccount(Engine, startingCash ?? DifficultySettings.StartingCash, startingRank); // 첫 거래일의 설정 현금과 등급으로 계좌 생성
             previousClosingValue = Account.GetAccountValue(); // 첫 정산의 기준 자산 저장
             InitializeRoomMail(); // 시작 서류와 첫 달 이자 고지서 배달
             TryAutoTransferMonthlyInterest(); // 첫 거래일부터 해금된 자동이체 적용
             Engine.Ticked += OnMarketTick; // 마지막 틱의 정산과 화면 갱신 연결
         }
+
+        private long CalculateInterest(int surchargeCount) => (long)Math.Round(DebtBalance * DifficultySettings.MonthlyInterestRate * (1m + surchargeCount * 0.10m), MidpointRounding.AwayFromZero); // 현재 원금과 선택 난이도의 이자·가산 계산
 
         public void AdvanceRealTime(double elapsedSeconds) // 장중의 실시간 프레임을 공통 시계에 반영
         {
