@@ -71,6 +71,8 @@ internal static class ReservedOrderChecks // 예약 주문 접수·취소·체�
         var openingBuy = campaign.Engine.Quotes[1].Price; // 실제 매수 체결 단가
         var fills = account.OpeningFills; // 이번 개장에 기록된 체결 결과
         Require(fills.Count == 2 && fills[0].Order.Id == sellId && fills[1].Order.Id == buyId && fills[0].Result.UnitPrice == openingSell && fills[1].Result.UnitPrice == openingBuy, "체결 순서 또는 시가 불일치"); // 같은 시가에서 차례대로 체결
+        var logged = account.TradeHistory[account.TradeHistory.Count - 1]; // 예약 매수의 실제 체결 원장
+        Require(logged.Kind == MarketTradeKind.OpeningReservation && logged.Timestamp.Day == campaign.TradingDay && logged.Timestamp.Minute == 540 && logged.UnitPrice == openingBuy, "시가 예약 원장의 체결 시간 또는 단가 불일치"); // 접수 시각과 개장 체결 시각 구분
         Require(account.Cash == cash + 2L * openingSell - 3L * openingBuy - fills[0].Result.Fee - fills[0].Result.Tax - fills[1].Result.Fee && buy.Amount > 3L * openingBuy && account.ReservedCash == 0, "실제 매수 대금과 예약 차액 반환 불일치"); // 실제 비용과 준비금 차액 반환 확인
         Require(account.GetShares(0) == 1 && account.GetShares(1) == 3 && account.ReservedOrders.Count == 0 && !campaign.CancelReservedOrder(buyId), "체결 뒤 보유량, 대기열 또는 취소 상태 오류"); // 중복 체결·취소 방지
         campaign.AdvanceMinutes(10); // 첫 장중 틱

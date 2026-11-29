@@ -59,6 +59,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public IReadOnlyList<StockQuote> Quotes { get; private set; } // 현재 틱의 전체 종목 시세
         public IReadOnlyList<MarketNews> PublishedNews { get; } // 공개 이후에만 조회하는 시간순 뉴스 목록
         public int TickCount { get; private set; } // 처리한 거래 틱 수
+        public int TradingDay { get; private set; } = 1; // 실제 체결 날짜의 기준 거래일
         internal static TimeSpan SessionOpeningTime => TimeSpan.FromMinutes(OpeningMinute); // 거래일의 개장 시각
         public TimeSpan MarketTime => SessionOpeningTime.Add(TimeSpan.FromMinutes(TickCount * MinutesPerTick)); // 현재 장중 시각
         internal int TradingMinute => OpeningMinute + TickCount * MinutesPerTick + (IsOpen ? (int)Math.Floor((remainingSeconds + TickBoundaryTolerance) * MinutesPerTick / SecondsPerTick) : 0); // 마지막 틱 이후의 분까지 포함한 시각
@@ -113,6 +114,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
 
             Quotes = Array.AsReadOnly(open); // 새로 계산한 전체 시가 공개
+            TradingDay++; // 이번 개장과 같은 날짜로 체결 기록 갱신
             TickCount = 0; // 거래 시각을 09시 개장으로 이동
             remainingSeconds = 0d; // 이전 날의 미처리 프레임 시간 제거
             newsSchedule = Array.Empty<MarketNews>(); // 첫날에 공개하는 뉴스 예시의 재발행 방지

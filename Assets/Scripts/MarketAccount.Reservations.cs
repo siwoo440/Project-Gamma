@@ -100,7 +100,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             foreach (var order in pendingReservations) // 이전 날의 접수 순서대로 처리
             {
                 ReleaseReservation(order); // 현재 주문의 준비금만 체결에 사용
-                var result = ExecuteMarketOrder(order.Side, order.StockIndex, order.Quantity, confirmed: true); // 시가 전량 체결과 원가·보유량 반영
+                var result = ExecuteOrder(order.Side, order.StockIndex, order.Quantity, confirmed: true, kind: MarketTradeKind.OpeningReservation); // 시가 체결과 예약 출처 기록
                 openingFills.Add(new OpeningOrderFill(order, result)); // 실제 체결 금액 또는 거절 결과 기록
             }
             pendingReservations.Clear(); // 다음 틱과 거래일의 중복 처리 방지

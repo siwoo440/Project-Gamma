@@ -8,6 +8,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed partial class MarketDashboard // 시장 화면의 거래일과 정산 영역
     {
         private Text tradingDay; // 현재 거래일과 데모 한도
+        private Text totalAssets; // 가용 현금과 예약금 및 주식을 합친 총평가액
         private Text debtBalance; // 현재 채무 원금
         private Text netAssets; // 채무를 반영한 순자산
         private RectTransform settlementPanel; // 마감 후에만 표시하는 정산 화면
@@ -27,12 +28,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         private void BuildCampaignHeader(RectTransform frame) // 거래일·채무·순자산 헤더 배치
         {
-            Label(frame, "Trading day caption", "거래일", 487, 40, 155, 24, 15, Muted); // 거래일 값 설명
-            tradingDay = Label(frame, "Trading day", "", 487, 67, 155, 38, 25, Foreground, bold: true); // 프로토타입의 현재 거래일
-            Label(frame, "Debt balance caption", "채무 잔액", 667, 40, 205, 24, 15, Muted); // 상환 대상 원금 설명
-            debtBalance = Label(frame, "Debt balance", "", 667, 67, 205, 38, 25, Foreground, bold: true); // 시작 채무 원금 표시
-            Label(frame, "Net assets caption", "순자산", 894, 40, 220, 24, 15, Muted); // 채무 차감 후 자산 설명
-            netAssets = Label(frame, "Net assets", "", 894, 67, 220, 38, 25, Foreground, bold: true); // 장중 시가에 따른 순자산
+            Label(frame, "Trading day caption", "거래일", 478, 40, 110, 24, 15, Muted); // 거래일 값 설명
+            tradingDay = Label(frame, "Trading day", "", 478, 67, 110, 38, 23, Foreground, bold: true); // 프로토타입의 현재 거래일
+            Label(frame, "Total assets caption", "총평가액", 600, 40, 177, 24, 15, Muted); // 계좌 전체의 시가 합계 설명
+            totalAssets = Label(frame, "Total assets", "", 600, 67, 177, 38, 23, Foreground, bold: true); // 실시간 총평가액 표시
+            Label(frame, "Debt balance caption", "채무 잔액", 789, 40, 174, 24, 15, Muted); // 상환 대상 원금 설명
+            debtBalance = Label(frame, "Debt balance", "", 789, 67, 174, 38, 23, Foreground, bold: true); // 시작 채무 원금 표시
+            Label(frame, "Net assets caption", "순자산", 975, 40, 187, 24, 15, Muted); // 채무 차감 후 자산 설명
+            netAssets = Label(frame, "Net assets", "", 975, 67, 187, 38, 23, Foreground, bold: true); // 장중 시가에 따른 순자산
         }
 
         private void BuildSettlementPanel(RectTransform frame) // 장 마감 정산 화면 구성
@@ -81,6 +84,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private void RefreshSettlement() // 거래일 상태와 마감 결과 갱신
         {
             tradingDay.text = $"{campaign.TradingDay:D2} / {TradingCampaign.TradingDayLimit}"; // 거래일 진행 정도 표시
+            totalAssets.text = Won(account.TotalValue); // 포트폴리오·정산과 일치하는 현재 총평가액
             debtBalance.text = Won(campaign.DebtBalance); // 현재 채무 원금 표시
             netAssets.text = SignedWon(campaign.NetAssets); // 종가 또는 현재가 기준 순자산 표시
             var input = EventSystem.current; // 현재 화면의 클릭과 키보드 선택 관리자

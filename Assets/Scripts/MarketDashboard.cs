@@ -85,13 +85,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             Label(frame, "Project Gamma", "PROJECT GAMMA", 42, 33, 500, 48, 36, Foreground, bold: true); // 프로젝트 로고 텍스트
             Label(frame, "Market subtitle", "모의 주식 시장", 44, 84, 500, 33, 20, Muted); // 화면의 역할 표시
             BuildCampaignHeader(frame); // 거래일·채무·순자산 상태 표시
-            marketClock = Label(frame, "Market clock", "", 1154, 47, 244, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
+            marketClock = Label(frame, "Market clock", "", 1170, 47, 228, 57, 26, Accent, TextAnchor.MiddleRight, true); // 거래 시각과 장 상태 배치
             Block(frame, "Header divider", 42, 139, 1356, 1, Border); // 헤더 구분선
             BuildStockList(frame); // 왼쪽 종목 목록 생성
             BuildStockChart(frame); // 선택 종목의 가운데 차트 생성
             BuildOrderPanel(frame); // 현재 종목의 오른쪽 주문 패널 생성
             BuildNewsBar(frame); // 거래 화면 아래의 장중 뉴스 바 생성
             BuildSettlementPanel(frame); // 마감 후 중앙에 표시할 정산 화면 생성
+            BuildAccountViews(frame); // 포트폴리오와 체결 내역 조회 화면 생성
             BuildPlayerRoom(full, frame); // 시작 화면의 방과 투자 화면 이동 연결
             BuildInvestmentWindow(full, frame); // 기존 시장을 브라우저형 투자 창에 배치
         }
@@ -151,6 +152,14 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                     CloseReservationList(); // 투자 창을 유지하고 내역만 닫기
                 }
                 return; // 목록 뒤의 종목 단축키 제한
+            }
+            if (showingAccount) // 포트폴리오 또는 체결 내역이 열린 상태 확인
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) // 조회 화면의 닫기 단축키
+                {
+                    CloseAccountView(); // 투자 창은 유지하고 조회 화면만 닫기
+                }
+                return; // 조회 화면 뒤로 종목 키 입력 전달 차단
             }
             if (confirmingOrder) // 주문 확인창이 열린 상태 확인
             {
@@ -294,6 +303,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             RefreshOrderPanel(); // 선택 종목의 주문 미리보기와 현금 갱신
             RefreshNewsBar(); // 이번 틱까지 공개된 장중 뉴스 표시
             RefreshSettlement(); // 새로운 거래일과 장 마감 후 정산 반영
+            RefreshAccountViews(); // 열려 있는 자산 현황과 체결 내역 갱신
             RefreshRoomHud(); // 방에서 공유하는 거래일과 계좌 정보 갱신
         }
 

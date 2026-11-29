@@ -40,7 +40,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
 
         public MarketEngine Engine { get; } // 거래일이 바뀌어도 유지되는 시장 엔진
         public MarketAccount Account { get; } // 현금과 보유 주식을 유지하는 계좌
-        public int TradingDay { get; private set; } = 1; // 현재 거래일 번호
+        public int TradingDay => Engine.TradingDay; // 시세와 체결이 공유하는 현재 거래일
         public TimeSpan TimeOfDay => TimeSpan.FromMinutes(CurrentMinute); // 방과 투자 창의 공통 시각
         public bool LateWake { get; private set; } // 강제 취침 다음 날의 늦은 기상
         public TradingPhase Phase => IsComplete ? TradingPhase.Complete : Engine.IsOpen ? TradingPhase.Trading : TradingPhase.Evening; // 현재 생활 또는 시장 구간
@@ -118,7 +118,6 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 return false; // 기존 거래일 유지
             }
-            TradingDay++; // 다음 거래일 번호 적용
             LateWake = lateWake; // 당일 늦은 기상 안내 여부 기록
             Account.FillOpeningReservations(); // 첫 틱이나 늦잠 시세보다 먼저 시가로 예약 체결
             if (lateWake) // 자정 강제 취침 이후의 늦잠 확인

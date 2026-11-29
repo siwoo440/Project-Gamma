@@ -66,6 +66,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             this.engine = engine ?? throw new ArgumentNullException(nameof(engine)); // 유효한 시장 엔진 저장
             holdings = new long[engine.Quotes.Count]; // 잠긴 종목을 포함한 초기 보유량
             positionCost = new long[holdings.Length]; // 종목별 원가 계산 영역
+            firstPurchases = new TradeTimestamp[holdings.Length]; // 종목별 최초 매수 시각 저장 영역
+            TradeHistory = trades.AsReadOnly(); // 소유 계좌만 변경할 수 있는 체결 원장
             reservedShares = new long[holdings.Length]; // 예약 매도로 묶일 수량의 영역
             ReservedOrders = pendingReservations.AsReadOnly(); // 읽기 전용 대기 주문 목록
             OpeningFills = openingFills.AsReadOnly(); // 읽기 전용 최근 개장 결과
@@ -126,7 +128,9 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return new MarketOrderPreview(MarketOrderError.None, price, amount, cashAfter, needsConfirmation, fee, tax, buying ? 0L : gain - fee - tax, cost); // 수수료와 세금 및 원가를 포함한 미리보기
         }
 
-        public MarketOrderPreview ExecuteMarketOrder(OrderSide side, int stockIndex, int quantity, bool confirmed = false) // 현재 틱 가격으로 주문 즉시 전량 체결
+        public MarketOrderPreview ExecuteMarketOrder(OrderSide side, int stockIndex, int quantity, bool confirmed = false) => ExecuteOrder(side, stockIndex, quantity, confirmed, MarketTradeKind.Market); // 현재가로 장중 시장가 체결
+
+        private MarketOrderPreview ExecuteOrder(OrderSide side, int stockIndex, int quantity, bool confirmed, MarketTradeKind kind) // 장중 주문과 개장 예약의 공통 체결 경로
         {
             var order = PreviewMarketOrder(side, stockIndex, quantity); // 최신 시세와 한도 재검사
             if (order.Error != MarketOrderError.None) // 체결할 수 있는 주문인지 확인
@@ -138,8 +142,20 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 return new MarketOrderPreview(MarketOrderError.ConfirmationRequired, order.UnitPrice, order.Amount, order.CashAfter, true, order.Fee, order.Tax, order.RealizedProfit, order.CostBasis); // 계산한 비용을 유지하면서 확인 요청
             }
 
+            ApplyExecution(side, stockIndex, quantity, order, kind); // 성공한 주문의 계좌와 원장을 함께 갱신
+            return order; // 실제 체결 가격과 잔고 반환
+        }
+
+        private void ApplyExecution(OrderSide side, int stockIndex, int quantity, MarketOrderPreview order, MarketTradeKind kind) // 체결 후 보유량과 잔고 및 원장 반영
+        {
+            var timestamp = new TradeTimestamp(engine.TradingDay, engine.TradingMinute); // 체결 시점의 분과 거래일
+            var holdingMinutes = 0; // 매수 기록에는 보유 기간 미적용
             if (side == OrderSide.Buy) // 매입 원가와 수량 추가
             {
+                if (holdings[stockIndex] == 0) // 기존 수량이 없는 최초 진입 확인
+                {
+                    firstPurchases[stockIndex] = timestamp; // 현재 포지션의 최초 매수 기록
+                }
                 positionCost[stockIndex] += order.CostBasis; // 체결액과 매수 수수료를 원가에 누적
                 holdings[stockIndex] += quantity; // 체결한 주식의 수량 추가
             }
@@ -147,13 +163,18 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 positionCost[stockIndex] -= order.CostBasis; // 체결한 매도 수량의 매입 원가 제거
                 holdings[stockIndex] -= quantity; // 매도 수량만큼 보유량 감소
+                holdingMinutes = timestamp.MinutesAfter(firstPurchases[stockIndex]); // 최초 매수부터 매도까지 보유 시간 계산
+                if (holdings[stockIndex] == 0) // 전량 매도로 보유가 끝난 경우 확인
+                {
+                    firstPurchases[stockIndex] = default; // 다음 재매수 시 새 보유 기간 시작
+                }
                 RealizedProfit += order.RealizedProfit; // 비용까지 포함한 실현 손익 누적
                 var earned = StockCatalog.EarnedRank(RealizedProfit); // 실현 손익으로 달성한 해금 등급
                 Rank = earned > Rank ? earned : Rank; // 해금된 종목을 캠페인 동안 유지
             }
             Cash = order.CashAfter; // 매수 또는 매도 후 현금 저장
             filledOrderCount++; // 체결 수 누적
-            return order; // 실제 체결 가격과 잔고 반환
+            trades.Add(new MarketTrade(timestamp, kind, side, stockIndex, quantity, order, holdingMinutes)); // 실제 체결만 영구 거래 순서에 추가
         }
 
         private static long RoundWon(decimal amount) => (long)Math.Round(amount, MidpointRounding.AwayFromZero); // 원 단위 반올림 공통 처리
