@@ -28,6 +28,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         internal string Id { get; set; } // 두 파일에 걸쳐 유일한 데이터 코드
         internal string Headline { get; set; } // 공개할 제목
         internal string Body { get; set; } // 상세 본문
+        internal string ConfirmationHeadline { get; set; } // 확인 공시용 선택 제목
+        internal string ConfirmationBody { get; set; } // 확인 공시용 선택 본문
         internal string TargetLabel { get; set; } // 종목·산업군·시장의 표시 이름
         internal IReadOnlyList<string> Tickers { get; set; } // 해석한 실제 종목 코드 목록
         internal bool IsMarketWide { get; set; } // 시장 전체 대상 구분
@@ -167,6 +169,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 Id = ReadText(row, "id"), // 고유한 발생 식별자
                 Headline = ReadText(row, headlineField), // 스프레드시트에서 지정한 제목
                 Body = ReadText(row, "body", string.Empty), // 상세 본문 또는 빈 설명
+                ConfirmationHeadline = ReadText(row, "confirmationHeadline", string.Empty), // 허위 판정 뒤만 사용할 정정 제목
+                ConfirmationBody = ReadText(row, "confirmationBody", string.Empty), // 허위 판정 뒤만 사용할 정정 본문
                 TargetLabel = targets.Label, // 화면에 표시할 대상
                 Tickers = targets.Tickers, // 실제 적용할 종목 집합
                 IsMarketWide = targets.IsMarketWide, // 시장 전체 이벤트 여부
@@ -185,6 +189,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             if (source == MarketNewsSource.Disclosure && definition.FixedTruth == false) // 항상 참인 공시의 데이터 규칙 확인
             {
                 throw new FormatException("공시는 거짓 정보로 지정할 수 없음"); // 출처와 충돌하는 데이터 격리
+            }
+            if (string.IsNullOrEmpty(definition.ConfirmationHeadline) != string.IsNullOrEmpty(definition.ConfirmationBody)) // 작성한 확인 공시의 제목과 본문 짝 검사
+            {
+                throw new FormatException("확인 공시의 제목과 본문을 함께 입력해야 합니다."); // 불완전한 작성 데이터 격리
             }
             if (definition.ImpactMin < -1d || definition.ImpactMax > 1d || definition.ImpactMin > definition.ImpactMax || definition.Probability < 0d || definition.Probability > 1d) // 변동률 순서와 확률 범위 확인
             {

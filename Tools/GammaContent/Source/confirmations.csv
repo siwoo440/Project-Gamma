@@ -1,0 +1,61 @@
+﻿id,rumorId,source,headline,body
+CHECK_OPEN_DBEN_OUTAGE,OPEN_DBEN_OUTAGE,Disclosure,사실무근 · DBEN 보도 정정,"앞서 공개된 ‘동보에너지, 설비 중단설’ 내용은 사실이 아닌 것으로 확인됐다."
+CHECK_RUMOR_ARCA_BREACH,RUMOR_ARCA_BREACH,Disclosure,"아르카 거래소, 고객 자산 유출설 정정",거래소는 공지된 일시의 출금 장부와 외부 보관 내역을 대조했다. 확인 결과 고객 자산이 유출된 기록은 없었다.
+CHECK_RUMOR_NXGM_LICENSE,RUMOR_NXGM_LICENSE,Disclosure,"넥시스게임즈, 해외 판권 협의 사실무근",해외 유통사와 진행한 것은 공동 행사 문의였다. 신작에 관한 독점 판권 계약이나 합의는 없었다.
+CHECK_RUMOR_D32_DBEN_01,RUMOR_D32_DBEN_01,Disclosure,"동보에너지, 시험선 방문은 급유 계약과 무관",항만 기록상 해당 배는 안전 점검 때문에 기항했다. 동보는 공급 계약서가 접수되지 않았다고 정정했다.
+CHECK_RUMOR_D32_DBEN_02,RUMOR_D32_DBEN_02,Disclosure,"항만, 동보에너지 원료선 하역 완료 확인",공식 전산에는 전체 물량이 정상 하역된 것으로 나왔다. 캡처에 등장한 반송 항목은 빈 컨테이너 회수 처리였다.
+CHECK_RUMOR_D32_DBEN_03,RUMOR_D32_DBEN_03,Disclosure,전기 페리 실증 명단에 동보에너지 없어,주관사가 게시한 최종 참여사 명단에 동보는 없다. 유통사 설명회 참석 목록이 참가사 목록으로 잘못 퍼졌다.
+CHECK_RUMOR_D32_DBEN_04,RUMOR_D32_DBEN_04,Disclosure,"당국, 동보에너지 창고 부담금 처분 없다고 밝혀",공개된 징수 부과 대상에 해당 창고는 포함되지 않았다. 공유된 문서는 증축 사전 검토용이었다.
+CHECK_RUMOR_D32_DBEN_05,RUMOR_D32_DBEN_05,Disclosure,"교통조합, 주유소 전용 카드 제휴 부인",공유된 사진의 카드는 조합 내부 복지 포인트 카드로 확인됐다. 주유 계약이나 동보 제휴 사실은 없다.
+CHECK_RUMOR_D32_DBEN_06,RUMOR_D32_DBEN_06,Disclosure,"동보에너지, 원료 결제 환헤지 약정 유지",은행은 유포된 내용이 소매 외화 계좌 안내라고 밝혔다. 동보의 기존 원료 결제 약정에는 변동이 없다.
+CHECK_RUMOR_D32_DBEN_07,RUMOR_D32_DBEN_07,Disclosure,"동보에너지, 저장소 지분 매입 협의 사실 없어",관리직은 창고 경비를 맡던 별도 업체의 채용으로 확인됐다. 동보가 저장소 자산을 넘겨받은 기록은 없다.
+CHECK_RUMOR_D32_DBEN_08,RUMOR_D32_DBEN_08,Disclosure,"동보에너지 배정표 공란, 교대 일정의 임시 표시",협력 운송사가 실제 배차 수는 지난달과 같다고 밝혔다. 공란은 휴무일 승인 전까지만 표시된다.
+CHECK_RUMOR_D32_DBEN_09,RUMOR_D32_DBEN_09,Disclosure,"동보에너지, 추가 원료 매입 주문 사실무근",회사는 해당 주간의 구매 건을 공개했다. 유포된 시점에 제출한 신규 매입 주문은 없다.
+CHECK_RUMOR_D32_GAON_01,RUMOR_D32_GAON_01,Disclosure,가온리츠 옥상 표지판은 안전 점검용,관리사가 사진 속 구조물은 임시 공사 안내판이라고 확인했다. 신규 광고 수익 계약은 체결되지 않았다.
+CHECK_RUMOR_D32_GAON_02,RUMOR_D32_GAON_02,Disclosure,"가온리츠 공유창고, 문 교체 기간에만 우회 운영",관리 기록에는 출입문 교체 일정이 등록돼 있었다. 세입자들은 옆 출입구를 이용했고 계약도 유지됐다.
+CHECK_RUMOR_D32_GAON_03,RUMOR_D32_GAON_03,Disclosure,"가온리츠, 관리비의 배당 전환 계획 없어",공개된 회계 주석은 관리비 적립금을 시설 유지에만 쓰도록 한다. 배당 재원 항목은 달라지지 않았다.
+CHECK_RUMOR_D32_GAON_04,RUMOR_D32_GAON_04,Disclosure,침수 사진은 가온리츠 보유 건물이 아니었다,관할 기관이 사진의 주소를 다른 구역으로 확인했다. 가온의 임차 매장은 당시 정상 운영 중이었다.
+CHECK_RUMOR_D32_GAON_05,RUMOR_D32_GAON_05,Disclosure,"의료재단 외래센터, 가온리츠 자산과 계약 없어",재단은 새 센터의 후보지를 다른 지역에 두고 있다고 밝혔다. 가온의 임대계약 내역에는 변동이 없다.
+CHECK_RUMOR_D32_GAON_06,RUMOR_D32_GAON_06,Disclosure,가온리츠 임대차 양식의 숫자는 보증 한도 예시,보증기관이 공유된 표는 새 양식 사용 설명서라고 밝혔다. 실제 임대료나 계약률과 연동되지 않는다.
+CHECK_RUMOR_D32_GAON_07,RUMOR_D32_GAON_07,Disclosure,"가온리츠, 경매 창고 낙찰자 명단에 없어",법원 공고에 기재된 낙찰자는 독립 창고업체였다. 가온은 현지 비교 가격을 확인하기 위해 공개 현장을 둘러봤다.
+CHECK_RUMOR_D32_GAON_08,RUMOR_D32_GAON_08,Disclosure,"가온리츠, 원화 배당 지급 방식 유지",이사회가 공시한 지급 방법은 기존 현금 계좌 이체다. 사진의 상품권 항목은 사내 행사 추첨 화면에서 가져온 것으로 확인됐다.
+CHECK_RUMOR_D32_GAON_09,RUMOR_D32_GAON_09,Disclosure,"철도 운영사, 가온 건물로 보낸 우편은 정기점검 통지",건물 공용부를 검사한다는 안내만 전달됐다. 시설 이전과 관련한 임대차 심사는 시작되지 않았다.
+CHECK_RUMOR_D32_GAON_10,RUMOR_D32_GAON_10,Disclosure,"가온리츠, 물류 자산 세금 기한 내 납부 확인",납세 증빙에서 기존 재산세가 예정일에 결제된 것으로 확인됐다. 가산세 처분이나 추징 고지는 없다.
+CHECK_RUMOR_D32_NXGM_01,RUMOR_D32_NXGM_01,Disclosure,"격투 리그, 넥시스 로고는 과거 협찬 영상의 재사용",공식 중계권 사업자는 이전과 같다. 사진은 로고가 남아 있던 지난 시즌 하이라이트에서 나온 것이다.
+CHECK_RUMOR_D32_NXGM_02,RUMOR_D32_NXGM_02,Disclosure,"넥시스게임즈, 기존 캐릭터 열람 및 선택 조건 유지",화면 아이콘은 새 의상 교환에만 적용된다. 사용할 수 있는 기본 캐릭터에는 요금이 없다.
+CHECK_RUMOR_D32_NXGM_03,RUMOR_D32_NXGM_03,Disclosure,"놀이공원, 체험 부스는 독립 설계사의 일시 전시",현장 시설물에는 넥시스와 관련한 개발 계약이 없다. 기간 한정 전시가 끝나면 부스를 철거한다.
+CHECK_RUMOR_D32_NXGM_04,RUMOR_D32_NXGM_04,Disclosure,"넥시스게임즈, 구형 기기 대상 서비스 종료 공지 없다",유포된 날짜는 오래된 시험 버전의 만료일과 일치했다. 정식 이용자의 접속과 저장 정책은 유지된다.
+CHECK_RUMOR_D32_NXGM_05,RUMOR_D32_NXGM_05,Disclosure,사운드트랙 주문표의 숫자는 출고 가능한 포장 수량,제조사가 실제 결제 주문 수량과 포장 예약은 다르다고 밝혔다. 선주문이 두 배 늘었다는 발표는 없었다.
+CHECK_RUMOR_D32_NXGM_06,RUMOR_D32_NXGM_06,Disclosure,"넥시스게임즈, 동시 장시간 점검 일정 사실무근",문서의 시간대는 내부 시험 서버의 재기동 예시로 밝혀졌다. 일반 서비스의 지역별 점검 일정은 따로 공개한다.
+CHECK_RUMOR_D32_NXGM_07,RUMOR_D32_NXGM_07,Disclosure,"넥시스게임즈, 유포된 그림은 배경 조명 시험용",제작진은 공동 콘텐츠 발표나 라이선스 협상이 없다고 밝혔다. 공유된 그림에는 테스트 도형만 들어 있었다.
+CHECK_RUMOR_D32_NXGM_08,RUMOR_D32_NXGM_08,Disclosure,"넥시스게임즈, 계정 취소 사진은 시험 구매 화면",일련번호는 자체 테스트 계정의 결제 사례였다. 일반 계정에 대한 일괄 환불 예약은 확인되지 않았다.
+CHECK_RUMOR_D32_NXGM_09,RUMOR_D32_NXGM_09,Disclosure,"넥시스게임즈, 대학 행사는 하루짜리 공동 체험",주최 학교의 계약 담당자가 라이선스 구매 계획은 없다고 밝혔다. 하루 무료 체험용으로만 계정을 발급했다.
+CHECK_RUMOR_D32_TRSC_01,RUMOR_D32_TRSC_01,Disclosure,해외 버스용 태림 샘플은 내구성 비교 시험 중,완성차 회사는 복수 부품을 함께 시험하고 있다고 밝혔다. 유일 공급사나 합격 부품은 결정하지 않았다.
+CHECK_RUMOR_D32_TRSC_02,RUMOR_D32_TRSC_02,Disclosure,태림반도체 품질표의 붉은 칸은 시험 항목 표식,운영팀이 공유된 문서는 점검 순서를 기록한 것이라고 설명했다. 표시 칸의 색은 실제 불량률과 관계없다.
+CHECK_RUMOR_D32_TRSC_03,RUMOR_D32_TRSC_03,Disclosure,태림반도체 공장 울타리 안내는 임시 도로 공사 공지,담당 지자체가 인근 보행로 작업 안내라고 밝혔다. 태림 소유 부지의 보상 기록은 없다.
+CHECK_RUMOR_D32_TRSC_04,RUMOR_D32_TRSC_04,Disclosure,"세관, 태림반도체 전체 수출 보류한 내역 없다",운송 기록에는 같은 주간에 정상 통관한 선적분이 확인됐다. 유포된 파일은 예전 보관 일정의 편집본이었다.
+CHECK_RUMOR_D32_TRSC_05,RUMOR_D32_TRSC_05,Disclosure,태림반도체 야간 교대는 장비 검교정 일정,공시된 공장 교대표를 확인한 결과 일반 생산량은 변하지 않았다. 주문이 두 배 늘었다는 수치는 근거가 없다.
+CHECK_RUMOR_D32_TRSC_06,RUMOR_D32_TRSC_06,Disclosure,협력 공장 소등은 비상 전원 점검 기록과 일치,운영사는 공정 중단 없이 전력 설비를 시험했다고 설명했다. 태림의 실제 납기 변동은 없었다.
+CHECK_RUMOR_D32_TRSC_07,RUMOR_D32_TRSC_07,Disclosure,태림반도체 센서의 유럽 단독 표준 지정 사실 없다,표준 기구의 자료는 공개 시험 참가 설명서로 확인됐다. 특정 업체 제품의 독점 사용 지정을 포함하지 않았다.
+CHECK_RUMOR_D32_TRSC_08,RUMOR_D32_TRSC_08,Disclosure,태림반도체 설계권 분쟁 자료는 다른 업체의 과거 문건,공개된 법원 기록에서 해당 번호의 피고는 태림이 아니다. 태림의 제품 출고에 내려진 금지 명령은 없다.
+CHECK_RUMOR_D32_TRSC_09,RUMOR_D32_TRSC_09,Disclosure,공동 장비 테스트는 보조금 결정과 별개,기관 운영자가 참가 업체 이름은 공개 예약 양식의 기록이라고 밝혔다. 정부 지원 대상은 따로 발표한다.
+CHECK_RUMOR_D32_TRSC_10,RUMOR_D32_TRSC_10,Disclosure,태림반도체 작업표 약자는 포장 규격 코드,회사 공시는 공급 계약 및 생산권이 유지된다고 확인했다. 새 약자는 고객사가 아닌 시험 포장재를 뜻한다.
+CHECK_RUMOR_D32_CLBI_01,RUMOR_D32_CLBI_01,Disclosure,셀리언바이오 포장 사진은 물류 규격 시험품,병원은 공급 계약이 아니라 운송 요건을 점검했다고 밝혔다. 구매량과 지급 단가는 정해지지 않았다.
+CHECK_RUMOR_D32_CLBI_02,RUMOR_D32_CLBI_02,Disclosure,셀리언바이오 관찰 연구 병원은 기존대로 참여,연락처가 하나의 안내 창구로 정리됐다. 접수 시험에 참여하는 의료 기관과 관찰 일정은 달라지지 않았다.
+CHECK_RUMOR_D32_CLBI_03,RUMOR_D32_CLBI_03,Disclosure,"셀리언바이오, 진단 사용권 재매각 계약 없어",대조한 공고는 과거 사용권의 갱신 기재일 알림이었다. 사용권 매각액이나 계약 상대방 정보는 없다.
+CHECK_RUMOR_D32_CLBI_04,RUMOR_D32_CLBI_04,Disclosure,셀리언바이오 임상 보고는 기존 일정으로 검토 중,기관은 문서명 약자가 보완 안내 양식 이름이라고 밝혔다. 실제 심사 중단이나 반송 통보는 없었다.
+CHECK_RUMOR_D32_CLBI_05,RUMOR_D32_CLBI_05,Disclosure,진단권 가격표는 셀리언바이오 유통 시험의 견본,제약사는 모의 정산 자료가 노출됐다고 확인했다. 표기 금액대로 전국 판매할 계획은 없다.
+CHECK_RUMOR_D32_CLBI_06,RUMOR_D32_CLBI_06,Disclosure,셀리언바이오 수출 물량의 창고 출입 제한 사실무근,표시는 한 통로의 지게차 운행로를 정리한다는 알림이었다. 다른 출고장과 제품 보관 구역에는 영향을 주지 않았다.
+CHECK_RUMOR_D32_CLBI_07,RUMOR_D32_CLBI_07,Disclosure,보건 행사 셀리언 로고는 장소 안내 협력 표기,행사 주최측이 셀리언의 역할은 자원봉사 접수 지원이라고 밝혔다. 의약품 구매 계약은 체결한 적 없다.
+CHECK_RUMOR_D32_CLBI_08,RUMOR_D32_CLBI_08,Disclosure,셀리언바이오 연구 정산 판정에 환수 결정 없어,노란 표는 환수액을 표시하는 본표가 아니라 향후 제출 항목이다. 해당 과제의 지원금은 지정 요건으로 집행됐다.
+CHECK_RUMOR_D32_CLBI_09,RUMOR_D32_CLBI_09,Disclosure,셀리언바이오의 재단 면담은 공개 행사 인사 자리,회사는 연구 자금 조정을 의논하는 일정 자체가 없었다고 밝혔다. 해당 재단의 지원금 집행 공지에도 변경은 없다.
+CHECK_RUMOR_D32_CLBI_10,RUMOR_D32_CLBI_10,Disclosure,셀리언바이오 의료기기 자료 로고 변경은 서식 개정,최신 권리 문서에서 제휴 조건은 그대로였다. 공급 업체 확인란이 뒤쪽 부록으로 옮겨진 것이 사진 오해의 원인이다.
+CHECK_RUMOR_D32_ARCA_01,RUMOR_D32_ARCA_01,Disclosure,"교통카드 운영사, 아르카 기본 결제 선정설 부인",단말기 사진의 기호는 화면 검사용 표시로 확인됐다. 실제 교통 결제 지원 대상은 기존 선불 카드다.
+CHECK_RUMOR_D32_ARCA_02,RUMOR_D32_ARCA_02,Disclosure,아르카 제휴 수탁사의 출금은 정상 처리 중,확인된 지연 송금에는 잘못된 승인 번호가 붙어 있었다. 같은 시간 다른 고객의 정상 출금은 처리됐다.
+CHECK_RUMOR_D32_ARCA_03,RUMOR_D32_ARCA_03,Disclosure,아르카 판매몰 통합 단가 보장 조건 없어,담당 쇼핑몰은 해당 영수증이 개별 시험 결제 한 건이라고 밝혔다. 모든 상품권에 적용하는 고정 환율은 없다.
+CHECK_RUMOR_D32_ARCA_04,RUMOR_D32_ARCA_04,Disclosure,"아르카 재단, 유포된 잔액 누계는 보상 방출 아냐",공식 로그에서 숫자가 늘어난 이유는 시험 계정 간 합산이었다. 실제 유통 물량에 추가한 보상은 없었다.
+CHECK_RUMOR_D32_ARCA_05,RUMOR_D32_ARCA_05,Disclosure,아르카 국제 송금은 제한 검수 단계 유지,"파트너 담당자는 원문이 ""점검 완료, 제한 운용""이라고 확인했다. 상설 출시 지역은 아직 정해지지 않았다."
+CHECK_RUMOR_D32_ARCA_06,RUMOR_D32_ARCA_06,Disclosure,아르카 모바일 지갑 제휴 유지,제휴사는 소개문에 포함된 예전 이벤트 기간만 삭제했다고 설명했다. 평상시 결제·송금 기능의 종료는 없다.
+CHECK_RUMOR_D32_ARCA_07,RUMOR_D32_ARCA_07,Disclosure,"교육 포인트 신청서, 결제 협약 아닌 화면 개편",운영사는 새 항목이 접수 오류를 구분하기 위한 선택지라고 밝혔다. 학교별 포인트 환전 계약을 추가하지 않았다.
+CHECK_RUMOR_D32_ARCA_08,RUMOR_D32_ARCA_08,Disclosure,"기관 보관 약정, 아르카 계약 취소 사실 없어",수탁사는 과거 약정의 변경 이력을 공개했다. 유포된 조항은 계약 종료가 아니라 서명 기한 연장을 다룬다.
+CHECK_RUMOR_D32_ARCA_09,RUMOR_D32_ARCA_09,Disclosure,휴대폰 전시장 배너는 정기 광고물,제품 제조사는 해당 배너가 신제품 소개라고 설명했다. 제휴 매장에 아르카 결제 방식을 추가하지는 않았다.

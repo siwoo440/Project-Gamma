@@ -31,5 +31,6 @@
     <Compile Include="../../Assets/Scripts/TradingCampaign.Items.cs" /> <!-- 실제 입고·소비·구매 정산 -->
     <Compile Include="../../Assets/Scripts/CampaignResult.cs" /> <!-- 실제 캠페인의 결산 결과 소스 -->
     <None Include="../../Assets/StreamingAssets/Data/news.json;../../Assets/StreamingAssets/Data/events.json;../../Assets/StreamingAssets/Data/event_chains.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /> <!-- 게임과 동일한 뉴스와 연속 이벤트 데이터 복사 -->
+    <None Include="../../Assets/StreamingAssets/Data/stocks.json" Link="Data/stocks.json" CopyToOutputDirectory="PreserveNewest" /> <!-- 원본 종목 시트와 게임의 규칙 대조 -->
   </ItemGroup> <!-- Unity 소스 연결 끝 -->
 </Project> <!-- 콘솔 검증 프로젝트 끝 -->

@@ -184,7 +184,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             var shock = item.ImpactMin == item.ImpactMax ? item.ImpactMin : item.ImpactMin + (item.ImpactMax - item.ImpactMin) * random.NextDouble(); // 고정 충격 또는 작성 범위 안의 난수
             var isTrue = item.Source == MarketNewsSource.Disclosure || (item.FixedTruth ?? truthRandom.NextDouble() < MarketNews.GetSourceProfile(item.Source).Reliability / 100d); // 공시·고정 진위 또는 출처별 확률을 적용
             var forecast = isTrue ? ReserveFollowUp(item.Id, tradingDay, tick) : default; // 실제로 발생한 이벤트에만 후속 결과 예약
-            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide, isTrue, tradingDay: tradingDay, followUpDay: forecast.Day, followUpTitle: forecast.Title, predecessor: predecessor)); // 기사 시각과 공개 가능한 예정일 저장
+            day.Add(new MarketNews(item.Id, item.TargetLabel, item.Tickers, item.Headline, item.Body, item.Source, tick, shock, item.ImpactTicks, item.IsMarketWide, isTrue, tradingDay: tradingDay, followUpDay: forecast.Day, followUpTitle: forecast.Title, predecessor: predecessor, confirmationHeadline: item.ConfirmationHeadline, confirmationBody: item.ConfirmationBody)); // 원문과 아직 비공개인 정정문을 같은 일정에 연결
             occurrence.TryGetValue(item.Id, out var previous); // 해당 기사 ID의 이전 발생 횟수 조회
             occurrence[item.Id] = (previous.Count + 1, tradingDay); // 횟수와 최근 발생 날짜 저장
             if (item.Category == MarketNewsCategory.Macro) // 시장 위기 구분 확인

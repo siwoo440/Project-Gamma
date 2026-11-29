@@ -1,0 +1,68 @@
+[
+  {
+    "id": "DBEN",
+    "ticker": "DBEN",
+    "name": "동보에너지",
+    "industry": "정유·에너지",
+    "basePrice": 35000,
+    "sigmaDaily": 0.03,
+    "eventSensitivity": 1,
+    "rumorSensitivity": 1,
+    "unlockRank": "E"
+  },
+  {
+    "id": "GAON",
+    "ticker": "GAON",
+    "name": "가온리츠",
+    "industry": "부동산",
+    "basePrice": 25000,
+    "sigmaDaily": 0.015,
+    "eventSensitivity": 1,
+    "rumorSensitivity": 0.65,
+    "unlockRank": "E"
+  },
+  {
+    "id": "NXGM",
+    "ticker": "NXGM",
+    "name": "넥시스게임즈",
+    "industry": "게임·엔터",
+    "basePrice": 45000,
+    "sigmaDaily": 0.03,
+    "eventSensitivity": 1.15,
+    "rumorSensitivity": 1.10,
+    "unlockRank": "E"
+  },
+  {
+    "id": "TRSC",
+    "ticker": "TRSC",
+    "name": "태림반도체",
+    "industry": "반도체",
+    "basePrice": 80000,
+    "sigmaDaily": 0.05,
+    "eventSensitivity": 1.25,
+    "rumorSensitivity": 1.05,
+    "unlockRank": "D"
+  },
+  {
+    "id": "CLBI",
+    "ticker": "CLBI",
+    "name": "셀리언바이오",
+    "industry": "제약·바이오",
+    "basePrice": 120000,
+    "sigmaDaily": 0.05,
+    "eventSensitivity": 1.60,
+    "rumorSensitivity": 1.25,
+    "unlockRank": "C"
+  },
+  {
+    "id": "ARCA",
+    "ticker": "ARCA",
+    "name": "아르카코인",
+    "industry": "암호화폐",
+    "basePrice": 50000,
+    "sigmaDaily": 0.08,
+    "eventSensitivity": 1.45,
+    "rumorSensitivity": 2,
+    "unlockRank": "B"
+  }
+]

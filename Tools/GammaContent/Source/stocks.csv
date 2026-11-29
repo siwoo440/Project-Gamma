@@ -1,0 +1,7 @@
+﻿id,ticker,name,industry,basePrice,sigmaDaily,eventSensitivity,rumorSensitivity,unlockRank
+DBEN,DBEN,동보에너지,정유·에너지,35000,0.03,1,1,E
+GAON,GAON,가온리츠,부동산,25000,0.015,1,0.65,E
+NXGM,NXGM,넥시스게임즈,게임·엔터,45000,0.03,1.15,1.10,E
+TRSC,TRSC,태림반도체,반도체,80000,0.05,1.25,1.05,D
+CLBI,CLBI,셀리언바이오,제약·바이오,120000,0.05,1.60,1.25,C
+ARCA,ARCA,아르카코인,암호화폐,50000,0.08,1.45,2,B
