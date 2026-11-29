@@ -60,6 +60,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public long Cash { get; private set; } // 캠페인에서 사용할 수 있는 현재 현금
         public long RealizedProfit { get; private set; } // 확정 매도로 누적된 실현 손익
         public StockUnlockRank Rank { get; private set; } // 캠페인에서 달성한 최고 종목 해금 등급
+        public bool CanSeeNewsReliability => Rank >= StockUnlockRank.C; // 출처별 수치가 표시되는 C등급 조건
 
         public MarketAccount(MarketEngine engine) : this(engine, 5000000L) // 보통 난이도 시장의 시작 계좌 생성
         {

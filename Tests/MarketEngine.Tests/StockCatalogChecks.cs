@@ -66,6 +66,7 @@ internal static class StockCatalogChecks // 여섯 종목의 가격과 거래 �
             if (account.Rank != previousRank) // 실현 손익으로 문턱 통과 확인
             {
                 Require(account.Rank == ranks[unlocked] && account.RealizedProfit >= thresholds[unlocked] && account.IsStockUnlocked(unlocked + 3), "실제 매도 후 종목 해금 순서 오류"); // 단계별 새 종목의 거래 허용 확인
+                Require(account.CanSeeNewsReliability == (ranks[unlocked] >= StockUnlockRank.C), "뉴스 신뢰도 수치의 해금 등급 불일치"); // 실제 매도에 따른 D·C·B등급의 수치 표시 확인
                 Require(account.PreviewMarketOrder(OrderSide.Buy, unlocked + 3, 1).Error == MarketOrderError.None && market.GetCandles(unlocked + 3).Count == 38, "해금 즉시 가격, 이력 또는 주문 누락"); // 기존 이력과 현재가로 새 종목 거래 가능 확인
                 unlocked++; // 다음 해금 단계 확인
             }

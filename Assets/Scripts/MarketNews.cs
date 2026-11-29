@@ -13,6 +13,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         Unknown // 확인되지 않은 출처
     }
 
+    public enum MarketNewsImpactPhase // 공개한 뉴스의 시세 반영 단계
+    {
+        Waiting, // 발행 틱에서 가격 반영 대기
+        Applying, // 여러 구간에 걸친 가격 반영 중
+        Finished // 마지막 가격 충격까지 반영 완료
+    }
+
     public readonly struct MarketNews : IEquatable<MarketNews> // 종목 뉴스와 분할 반영 설정
     {
         public string Id { get; } // 원본 뉴스·이벤트의 식별자
@@ -25,7 +32,12 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         public string SourceName { get; } // 화면에 표시할 출처 이름
         public int ReliabilityPercent { get; } // 출처 정책의 신뢰도 수치
         public int PublishedTick { get; } // 뉴스 공개 틱 번호
-        public TimeSpan PublishedTime => MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(PublishedTick * MarketEngine.MinutesPerTick)); // 장중 뉴스 공개 시각
+        public int FirstImpactTick => PublishedTick + 1; // 헤드라인 발행 뒤 가격이 처음 바뀌는 틱
+        public int LastImpactTick => PublishedTick + ImpactTicks; // 분할한 충격이 모두 반영되는 마지막 틱
+        public TimeSpan PublishedTime => SessionTime(PublishedTick); // 장중 뉴스 공개 시각
+        public TimeSpan FirstImpactTime => SessionTime(FirstImpactTick); // 최초 반영 틱의 장중 시각
+        public TimeSpan LastImpactTime => SessionTime(LastImpactTick); // 마지막 반영 틱의 장중 시각
+        internal int ReportedDirection => Math.Sign(shock); // 뉴스가 공개한 가격 충격의 방향
         internal int ImpactTicks { get; } // 다음 틱부터 분할 반영하는 기간
         internal bool IsMarketWide { get; } // 개별 종목의 발생 상한에서 제외할 시장 이벤트
         private readonly double shock; // 모든 반영 틱의 수익률 충격 합계
@@ -69,6 +81,10 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             return false; // 가격에 영향을 주지 않는 종목
         }
 
+        public MarketNewsImpactPhase GetImpactPhase(int tick) => tick < FirstImpactTick ? MarketNewsImpactPhase.Waiting : tick < LastImpactTick ? MarketNewsImpactPhase.Applying : MarketNewsImpactPhase.Finished; // UI와 가격 이동이 공유하는 반영 단계
+
+        private static TimeSpan SessionTime(int tick) => MarketEngine.SessionOpeningTime.Add(TimeSpan.FromMinutes(tick * MarketEngine.MinutesPerTick)); // 틱 번호를 장중 분으로 환산
+
         public bool Equals(MarketNews other) // 데이터 파일을 별도로 읽어도 같은 뉴스인지 비교
         {
             return Id == other.Id && TargetLabel == other.TargetLabel && Headline == other.Headline && Body == other.Body // 원문과 대상 이름 비교
@@ -104,7 +120,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             }
             if (ImpactTicks == 2) // 두 틱의 충격이 감쇠하도록 분배
             {
-                return shock * (step == 1 ? 0.6d : 0.4d); // 첫 틱 60%와 다음 틱 40%
+                return shock * (step == 1 ? 0.6d : 0.4d); // 두 틱에서 앞선 충격을 더 크게 유지할 60%와 40%
             }
             if (step == 1) // 긴 반영 기간의 첫 틱 확인
             {

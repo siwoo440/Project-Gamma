@@ -5,14 +5,13 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
     public sealed class MarketSession : MonoBehaviour // 씬 시작과 시장 시간 연결
     {
         [SerializeField] private int seed = 42; // 프로토타입 재현용 시드
-        [SerializeField] private bool showNewsReliability; // 신뢰도 수치의 에디터 검증용 해금 상태
         private TradingCampaign campaign; // 거래일과 계좌를 연결한 프로토타입 캠페인
         private double previousFrameTime; // 직전 프레임의 배속과 무관한 시각
 
         public TradingCampaign Campaign => campaign ??= new TradingCampaign(seed); // 씬에서 공유하는 거래일 상태
         public MarketEngine Engine => Campaign.Engine; // 캠페인에 연결된 시장 엔진 조회
         public MarketAccount Account => Campaign.Account; // 날짜 변경 후에도 유지되는 플레이어 계좌 조회
-        internal bool ShowNewsReliability => showNewsReliability; // 뉴스 바의 신뢰도 수치 표시 조건
+        internal bool ShowNewsReliability => Account.CanSeeNewsReliability; // 캠페인 C등급부터 뉴스 신뢰도 수치 제공
 
         internal void WaitMinutes(int minutes) // 행동 시간과 같은 프레임의 중복 경과 방지
         {

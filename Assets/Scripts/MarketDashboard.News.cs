@@ -8,6 +8,7 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
         private const int HeadlineCount = 2; // 동시에 표시할 최근 뉴스 개수
         private readonly Button[] newsRows = new Button[HeadlineCount]; // 최근 뉴스에 연결된 버튼
         private readonly Text[] newsSources = new Text[HeadlineCount]; // 신뢰도 표시 조건의 갱신 대상
+        private readonly Text[] newsTiming = new Text[HeadlineCount]; // 기사마다 현재 시세 반영 상태 표시
         private RectTransform newsBar; // 하단 뉴스 배치 영역
         private Text emptyNews; // 개장 직후의 뉴스 대기 상태
         private int renderedNewsCount; // 현재 표시까지 발행한 전체 뉴스 수
@@ -56,7 +57,8 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
                 Label(row.rectTransform, "News time", TimeText(item.PublishedTime), 11, 0, 48, 36, 14, Muted); // 뉴스 공개 시각
                 newsSources[slot] = Label(row.rectTransform, "News source", "", 66, 0, 136, 36, 14, NewsSourceColor(item.Source), bold: true); // 출처 제목과 해금된 신뢰도
                 Label(row.rectTransform, "News market target", item.TargetLabel, 209, 0, 104, 36, 14, Accent, bold: true); // 실제 대상인 종목 또는 산업군과 시장 표시
-                Label(row.rectTransform, "News headline", item.Headline, 317, 0, 282, 36, 15, Foreground); // 공개된 헤드라인
+                Label(row.rectTransform, "News headline", item.Headline, 317, 0, 282, 20, 15, Foreground); // 공개된 헤드라인
+                newsTiming[slot] = Label(row.rectTransform, "News timing", "", 317, 19, 282, 16, 12, Muted); // 공개 뉴스의 가격 반영 예정과 진행 상태
                 newsRows[slot] = button; // 다음 뉴스 발행 시 교체할 버튼 보관
             }
             renderedNewsCount = items.Count; // 현재 헤드라인까지 처리한 전체 뉴스 수 저장
@@ -75,8 +77,16 @@ namespace ProjectGamma.Market // 프로젝트 감마 시장 영역
             {
                 var item = items[items.Count - 1 - slot]; // 기사 버튼에 연결된 뉴스
                 newsSources[slot].text = marketSession.ShowNewsReliability ? $"{item.SourceName} · {item.ReliabilityPercent}%" : item.SourceName; // 해금 정책에 따른 신뢰도 표시
+                newsTiming[slot].text = NewsTimingText(item); // 최신 시장 틱에 맞춘 공개 이후 가격 반영 상태
             }
         }
+
+        private string NewsTimingText(MarketNews item) => item.GetImpactPhase(engine.TickCount) switch // 뉴스 공개와 시세 반영을 구분하는 상태 문구
+        {
+            MarketNewsImpactPhase.Waiting => $"반영 대기 · {TimeText(item.FirstImpactTime)} 시작", // 첫 가격 영향 전에 볼 수 있는 안내
+            MarketNewsImpactPhase.Applying => $"반영 중 · {TimeText(item.LastImpactTime)}까지", // 잔여 충격을 적용하는 마지막 시각
+            _ => $"반영 완료 · {TimeText(item.LastImpactTime)}" // 지정한 마지막 틱의 가격 반영 완료
+        };
 
         private void SelectNewsStock(string ticker) // 클릭한 뉴스의 종목 선택
         {

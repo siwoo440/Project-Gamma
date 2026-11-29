@@ -7,10 +7,11 @@ internal static class MarketNewsChecks // 뉴스 기능 검증 묶음
     {
         CheckPublicationBeforePriceImpact(); // 공개 틱과 첫 충격 틱의 차이 검증
         CheckSourceProfilesAndDecay(); // 출처별 정책과 감쇠 가중치 검증
+        CheckDecisionBeforeImpact(); // 헤드라인을 확인한 장중 진입 시점의 차이 검증
         CheckOverlappingHeadlines(); // 중복 뉴스와 한 프레임의 여러 틱 검증
         CheckPriceLimitAndUnaffectedStocks(); // 가격 제한과 나머지 종목의 변동 검증
         CheckPrototypeSchedule(); // 일반 게임 세션의 뉴스 일정 검증
-        Console.WriteLine("시장 뉴스 검증 5개 통과"); // 뉴스 검증 결과 출력
+        Console.WriteLine("시장 뉴스 검증 6개 통과"); // 뉴스 검증 결과 출력
     }
 
     private static void CheckPublicationBeforePriceImpact() // 뉴스 공개와 체결가 반영 경계 검증
@@ -46,6 +47,8 @@ internal static class MarketNewsChecks // 뉴스 기능 검증 묶음
         {
             var item = new MarketNews("DBEN", "시험 뉴스", sources[index], 3, -0.12d); // 하락 뉴스의 충격 가중치 검증 대상
             Require(item.ReliabilityPercent == credibility[index] && item.ImpactTicks == durations[index], "출처별 신뢰도 또는 반영 기간 불일치"); // 기획서 수치 확인
+            Require(item.FirstImpactTick == 4 && item.LastImpactTick == 3 + durations[index] && item.FirstImpactTime == TimeSpan.FromMinutes(580) && item.LastImpactTime == TimeSpan.FromMinutes(570 + durations[index] * 10), "실제 충격 구간과 표시 시각 불일치"); // 헤드라인의 최초·최종 반영 시각 확인
+            Require(item.GetImpactPhase(3) == MarketNewsImpactPhase.Waiting && item.GetImpactPhase(3 + durations[index]) == MarketNewsImpactPhase.Finished, "대기 또는 반영 종료 표기 불일치"); // 공개 시점과 최종 가격 틱의 단계 확인
             Require(item.GetReturnAt(3) == 0d && item.GetReturnAt(4 + durations[index]) == 0d, "반영 구간 바깥의 충격 발생"); // 시작과 종료 경계 확인
             var total = 0d; // 분할 충격의 합계
             var previous = double.PositiveInfinity; // 첫 구간의 비교 기준
@@ -62,6 +65,23 @@ internal static class MarketNewsChecks // 뉴스 기능 검증 묶음
                 Require(Math.Abs(item.GetReturnAt(4) + 0.048d) < 1e-10d, "긴 반영 구간의 첫 틱 가중치 불일치"); // 첫 틱 40% 확인
             }
         }
+    }
+
+    private static void CheckDecisionBeforeImpact() // 뉴스 공개 직후와 반영 종료 후의 진입 가격 검증
+    {
+        var report = new MarketNews("DBEN", "생산 계약의 경제지 기사", MarketNewsSource.EconomyArticle, 3, 0.10d); // 두 틱 반영의 상승 기사 준비
+        var engine = new MarketEngine(new CalmRandom(), new[] { report }); // 통제 가격에서 실제 거래 가능한 시장
+        var early = new MarketAccount(engine); // 공시를 읽은 즉시 진입할 계좌
+        var late = new MarketAccount(engine); // 모든 반영 뒤 진입할 대조 계좌
+        engine.Advance(6d); // 09시 30분에 기사가 공개되도록 진행
+        var published = engine.PublishedNews[0]; // 화면에 제공하는 공개 뉴스 한 건
+        Require(published.ReportedDirection == 1 && published.GetImpactPhase(engine.TickCount) == MarketNewsImpactPhase.Waiting && !early.CanSeeNewsReliability, "신규 계좌의 공개 뉴스 상태 또는 신뢰도 해금 오류"); // 방향과 반영 단계가 표시 가능한 상태인지 확인
+        var first = early.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true); // 첫 충격 전에 들어가는 매수
+        engine.Advance(2d); // 첫 60% 반영 틱 진행
+        Require(engine.Quotes[0].Price == 37100 && published.GetImpactPhase(engine.TickCount) == MarketNewsImpactPhase.Applying, "첫 충격과 진행 단계 불일치"); // 실제 시세와 표시 상태 동기화 확인
+        engine.Advance(2d); // 나머지 40% 반영 틱 진행
+        var second = late.ExecuteMarketOrder(OrderSide.Buy, 0, 1, confirmed: true); // 영향이 종료된 시가에서 뒤늦게 주문
+        Require(first.UnitPrice == 35000 && second.UnitPrice == 38584 && early.GetPosition(0).UnrealizedProfit > late.GetPosition(0).UnrealizedProfit && published.GetImpactPhase(engine.TickCount) == MarketNewsImpactPhase.Finished, "뉴스 공개 후 선행 진입과 반영 종료 주문의 차이 누락"); // 뉴스 해석이 실제 거래 결과에 영향을 미치는지 검증
     }
 
     private static void CheckOverlappingHeadlines() // 같은 틱의 상쇄 충격과 지연 프레임 검증
