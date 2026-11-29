@@ -23,6 +23,7 @@ internal static class Program // 검증 실행 진입점
         ReservedOrderChecks.Run(); // 예약 주문의 자금·수량·개장 체결 검증
         PortfolioChecks.Run(); // 포트폴리오의 평가액과 거래 이력 검증
         CampaignResultChecks.Run(); // 원금 상환과 캠페인 종료를 검증
+        FullCampaignChecks.Run(); // 252거래일의 전체 가격·경제·시각 흐름 검증
         Console.WriteLine("가격 엔진 검증 7개 통과"); // 검증 결과 표시
         Console.WriteLine("캔들 이력 검증 2개 통과"); // 캔들 검증 결과 표시
     }
